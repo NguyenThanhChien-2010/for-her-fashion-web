@@ -43,6 +43,16 @@ import { AdminOrderDetailService } from './tracking/admin-order-detail.service';
 import { AdminOrderHistoryService } from './tracking/admin-order-history.service';
 import { AdminAccountOrderListService } from './tracking/admin-account-order-list.service';
 
+import { OrderLifecyclePersistenceService } from './lifecycle/order-lifecycle-persistence.service';
+import { OrderLifecycleHistoryService } from './lifecycle/order-lifecycle-history.service';
+import { OrderDeliveryReceiptService } from './lifecycle/order-delivery-receipt.service';
+import { OrderDeliveryReturnService } from './lifecycle/order-delivery-return.service';
+import { OrderLifecycleOutboxService } from './lifecycle/order-lifecycle-outbox.service';
+import { OrderLifecycleOrchestrationService } from './lifecycle/order-lifecycle-orchestration.service';
+
+import { OrderLifecycleReplayService } from './lifecycle/order-lifecycle-replay.service';
+import { OrderLifecycleReplayTransactionService } from './lifecycle/order-lifecycle-replay-transaction.service';
+
 @Module({
   imports: [
     KiotVietModule,
@@ -59,6 +69,14 @@ import { AdminAccountOrderListService } from './tracking/admin-account-order-lis
     AdminAccountOrdersController,
   ],
   providers: [
+    OrderLifecycleReplayService,
+    OrderLifecycleReplayTransactionService,
+    OrderLifecyclePersistenceService,
+    OrderLifecycleHistoryService,
+    OrderDeliveryReceiptService,
+    OrderDeliveryReturnService,
+    OrderLifecycleOutboxService,
+    OrderLifecycleOrchestrationService,
     // M06 Checkout.
     CheckoutQuoteService,
     CheckoutQuoteApplicationService,
