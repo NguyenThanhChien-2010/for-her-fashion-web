@@ -2,7 +2,6 @@ import { MODULE_METADATA } from '@nestjs/common/constants';
 import { Test } from '@nestjs/testing';
 
 import { PrismaService } from '../../prisma/prisma.service';
-
 import { OrdersModule } from '../orders.module';
 
 import {
@@ -35,10 +34,10 @@ import {
 
 import { OrderLifecycleReplayService } from './order-lifecycle-replay.service';
 import { OrderLifecycleReplayTransactionService } from './order-lifecycle-replay-transaction.service';
+import { OrderLifecyclePaymentTransactionService } from './order-lifecycle-payment-transaction.service';
 
 const lifecycleProviders = [
   OrderLifecycleReplayService,
-  OrderLifecycleReplayTransactionService,
   OrderLifecyclePersistenceService,
   OrderLifecycleHistoryService,
   OrderDeliveryReceiptService,
@@ -62,11 +61,40 @@ describe('M06 lifecycle replay dependency injection', () => {
     },
   );
 
-  it('does not register the legacy transaction owner', () => {
+  it('does not register the original legacy transaction owner', () => {
     const registered = Reflect.getMetadata(
-      MODULE_METADATA.PROVIDERS, OrdersModule,
+      MODULE_METADATA.PROVIDERS,
+      OrdersModule,
     ) as unknown[];
-    expect(registered).not.toContain(OrderLifecycleTransactionService);
+
+    expect(registered).not.toContain(
+      OrderLifecycleTransactionService,
+    );
+  });
+
+  it('does not register the boolean-based replay transaction owner', () => {
+    const registered = Reflect.getMetadata(
+      MODULE_METADATA.PROVIDERS,
+      OrdersModule,
+    ) as unknown[];
+
+    expect(registered).not.toContain(
+      OrderLifecycleReplayTransactionService,
+    );
+  });
+
+  it('registers the guarded payment transaction owner exactly once', () => {
+    const registered = Reflect.getMetadata(
+      MODULE_METADATA.PROVIDERS,
+      OrdersModule,
+    ) as unknown[];
+
+    expect(
+      registered.filter(
+        item =>
+          item === OrderLifecyclePaymentTransactionService,
+      ),
+    ).toHaveLength(1);
   });
 
   it('resolves the real lifecycle dependency chain', async () => {
@@ -99,7 +127,7 @@ describe('M06 lifecycle replay dependency injection', () => {
     }
   });
 
-  it('keeps lifecycle transaction owner internal', () => {
+  it('keeps all lifecycle providers internal', () => {
     const exported = (
       Reflect.getMetadata(
         MODULE_METADATA.EXPORTS,
@@ -107,7 +135,12 @@ describe('M06 lifecycle replay dependency injection', () => {
       ) ?? []
     ) as unknown[];
 
-    for (const provider of lifecycleProviders) {
+    for (const provider of [
+      ...lifecycleProviders,
+      OrderLifecycleTransactionService,
+      OrderLifecycleReplayTransactionService,
+      OrderLifecyclePaymentTransactionService,
+    ]) {
       expect(exported).not.toContain(provider);
     }
   });

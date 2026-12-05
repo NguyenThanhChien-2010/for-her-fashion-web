@@ -50,8 +50,13 @@ import { OrderDeliveryReturnService } from './lifecycle/order-delivery-return.se
 import { OrderLifecycleOutboxService } from './lifecycle/order-lifecycle-outbox.service';
 import { OrderLifecycleOrchestrationService } from './lifecycle/order-lifecycle-orchestration.service';
 
+import { OrderLifecycleEvidenceProvider, OrderLifecycleVerificationService } from './lifecycle/order-lifecycle-verification.service';
+import { OrderLifecycleKiotVietSourceService } from './lifecycle/order-lifecycle-kiotviet-source.service';
+import { OrderLifecyclePaymentTransactionService } from './lifecycle/order-lifecycle-payment-transaction.service';
+import { OrderLifecyclePromotionService } from './lifecycle/order-lifecycle-promotion.service';
+import { OrderLifecyclePaymentService } from './lifecycle/order-lifecycle-payment.service';
+import { OrderLifecycleInventoryService } from './lifecycle/order-lifecycle-inventory.service';
 import { OrderLifecycleReplayService } from './lifecycle/order-lifecycle-replay.service';
-import { OrderLifecycleReplayTransactionService } from './lifecycle/order-lifecycle-replay-transaction.service';
 
 @Module({
   imports: [
@@ -69,8 +74,14 @@ import { OrderLifecycleReplayTransactionService } from './lifecycle/order-lifecy
     AdminAccountOrdersController,
   ],
   providers: [
+    OrderLifecycleEvidenceProvider,
+    OrderLifecycleVerificationService,
+    OrderLifecycleKiotVietSourceService,
+    OrderLifecyclePaymentTransactionService,
+    OrderLifecyclePromotionService,
+    OrderLifecyclePaymentService,
+    OrderLifecycleInventoryService,
     OrderLifecycleReplayService,
-    OrderLifecycleReplayTransactionService,
     OrderLifecyclePersistenceService,
     OrderLifecycleHistoryService,
     OrderDeliveryReceiptService,
