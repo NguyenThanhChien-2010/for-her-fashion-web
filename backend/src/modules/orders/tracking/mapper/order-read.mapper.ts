@@ -117,7 +117,7 @@ function mapImage(
 ): { fileId: string; url: string } {
   if (
     !image ||
-    !/^[1-9][0-9]*$/.test(image.fileId)
+    !/^[1-9]\d*$/.test(image.fileId)
   ) {
     return invalidResponse('items.image.fileId');
   }
@@ -287,7 +287,7 @@ export function mapOrderReadResponse(
 
   const phone = order.shipPhone;
 
-  if (!/^\+?[0-9]{9,15}$/.test(phone)) {
+  if (!/^\+?\d{9,15}$/.test(phone)) {
     return invalidResponse('address.phone');
   }
 

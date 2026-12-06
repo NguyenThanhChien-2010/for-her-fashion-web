@@ -21,6 +21,47 @@ function isPositiveInt32(value: number): boolean {
   );
 }
 
+function isDeliveryOnlyTransition(result: Readonly<LifecyclePersistenceResult>): boolean {
+  return (
+    result.fromStatus === 'SHIPPING' &&
+    result.toStatus === 'SHIPPING' &&
+    result.historySource === 'KIOTVIET' &&
+    result.reason === null &&
+    result.requiresReturnReconciliation === false &&
+    (result.deliveryStatus === DeliveryStatus.FAILED ||
+      result.deliveryStatus === DeliveryStatus.RETURNING)
+  );
+}
+
+function assertCancellationHistory(result: Readonly<LifecyclePersistenceResult>): void {
+  const validSource =
+    (
+      result.historySource === 'KIOTVIET' &&
+      (
+        result.fromStatus === 'AWAITING_CONFIRMATION' ||
+        result.fromStatus === 'CONFIRMED'
+      )
+    ) ||
+    (
+      result.historySource === 'SYSTEM' &&
+      result.fromStatus === 'AWAITING_PAYMENT' &&
+      result.reason === 'Payment expired'
+    );
+
+  if (
+    !validSource ||
+    result.deliveryStatus !== DeliveryStatus.NOT_SHIPPED ||
+    result.requiresReturnReconciliation !== false ||
+    typeof result.reason !== 'string' ||
+    result.reason.trim().length === 0 ||
+    Array.from(result.reason).length > 255
+  ) {
+    throw new InternalServerErrorException(
+      'Invalid cancellation history transition.',
+    );
+  }
+}
+
 @Injectable()
 export class OrderLifecycleHistoryService {
   async record(
@@ -40,39 +81,12 @@ export class OrderLifecycleHistoryService {
       );
     }
 
-    if (!result.changed) {
-      if (
-        result.fromStatus !== 'SHIPPING' ||
-        result.toStatus !== 'SHIPPING' ||
-        result.historySource !== 'KIOTVIET' ||
-        result.reason !== null ||
-        result.requiresReturnReconciliation !== false ||
-        (
-          result.deliveryStatus !== DeliveryStatus.FAILED &&
-          result.deliveryStatus !== DeliveryStatus.RETURNING
-        )
-      ) {
+    if (!result.changed || result.fromStatus === result.toStatus) {
+      if (!isDeliveryOnlyTransition(result)) {
         throw new InternalServerErrorException(
-          'Inconsistent unchanged lifecycle result.',
-        );
-      }
-
-      return false;
-    }
-
-    if (result.fromStatus === result.toStatus) {
-      if (
-        result.toStatus !== 'SHIPPING' ||
-        result.historySource !== 'KIOTVIET' ||
-        result.reason !== null ||
-        result.requiresReturnReconciliation !== false ||
-        (
-          result.deliveryStatus !== DeliveryStatus.FAILED &&
-          result.deliveryStatus !== DeliveryStatus.RETURNING
-        )
-      ) {
-        throw new InternalServerErrorException(
-          'Invalid delivery-only transition.',
+          result.changed
+            ? 'Invalid delivery-only transition.'
+            : 'Inconsistent unchanged lifecycle result.',
         );
       }
 
@@ -80,32 +94,7 @@ export class OrderLifecycleHistoryService {
     }
 
     if (result.toStatus === 'CANCELLED') {
-      const validSource =
-        (
-          result.historySource === 'KIOTVIET' &&
-          (
-            result.fromStatus === 'AWAITING_CONFIRMATION' ||
-            result.fromStatus === 'CONFIRMED'
-          )
-        ) ||
-        (
-          result.historySource === 'SYSTEM' &&
-          result.fromStatus === 'AWAITING_PAYMENT' &&
-          result.reason === 'Payment expired'
-        );
-
-      if (
-        !validSource ||
-        result.deliveryStatus !== DeliveryStatus.NOT_SHIPPED ||
-        result.requiresReturnReconciliation !== false ||
-        typeof result.reason !== 'string' ||
-        result.reason.trim().length === 0 ||
-        Array.from(result.reason).length > 255
-      ) {
-        throw new InternalServerErrorException(
-          'Invalid cancellation history transition.',
-        );
-      }
+      assertCancellationHistory(result);
     } else if (
       result.toStatus === 'DELIVERY_UNSUCCESSFUL'
     ) {

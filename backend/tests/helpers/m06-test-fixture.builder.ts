@@ -233,22 +233,11 @@ export async function createM06BaseFixture(
           },
         });
 
-        const variants: M06FixtureVariant[] = [];
-
-        const colors = [
-          {
-            prefix: 'R',
-            label: 'Red',
-            hex: '#FF0000',
-          },
-          {
-            prefix: 'B',
-            label: 'Blue',
-            hex: '#0000FF',
-          },
-        ];
-
-        for (const entry of colors) {
+        const createVariant = async (entry: {
+          prefix: string;
+          label: string;
+          hex: string;
+        }): Promise<M06FixtureVariant> => {
           // 7. Color
 
           const color = await tx.color.create({
@@ -324,7 +313,7 @@ export async function createM06BaseFixture(
               },
             });
 
-          variants.push({
+          return {
             variantId: variant.id,
             colorId: color.id,
             colorName: color.name,
@@ -337,8 +326,13 @@ export async function createM06BaseFixture(
               inventory.quantity,
             initialInventoryVersion:
               inventory.version,
-          });
-        }
+          };
+        };
+
+        const variants = [
+          await createVariant({ prefix: 'R', label: 'Red', hex: '#FF0000' }),
+          await createVariant({ prefix: 'B', label: 'Blue', hex: '#0000FF' }),
+        ];
 
         return {
           runId,

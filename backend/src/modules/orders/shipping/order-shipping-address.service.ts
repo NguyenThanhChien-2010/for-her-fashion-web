@@ -53,7 +53,7 @@ export class OrderShippingAddressService {
       },
     });
 
-    if (!user || user.id !== userId) {
+    if (user?.id !== userId) {
       throw new UnauthorizedException(
         apiErrorPayload(
           ErrorCode.UNAUTHORIZED,

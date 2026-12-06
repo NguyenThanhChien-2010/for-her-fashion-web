@@ -56,9 +56,8 @@ export type TrustedLifecycleEvidence =
 export class OrderLifecycleEvidenceProvider {
   verify(
     query: Readonly<LifecycleVerificationQuery>,
-  ): Promise<TrustedLifecycleEvidence> {
-    void query;
-
+  ): Promise<TrustedLifecycleEvidence>;
+  verify(): Promise<TrustedLifecycleEvidence> {
     return Promise.reject(
       new ServiceUnavailableException(
         'Trusted lifecycle evidence provider is unavailable.',
@@ -113,9 +112,7 @@ export class OrderLifecycleVerificationService {
     });
 
     if (
-      !verified ||
-      !verified.request ||
-      verified.request.orderId !== input.orderId ||
+      verified?.request?.orderId !== input.orderId ||
       verified.request.sourceEventId !== input.sourceEventId ||
       verified.expectedVersion !== input.expectedVersion
     ) {
@@ -146,7 +143,7 @@ export class OrderLifecycleVerificationService {
         sourceVerified: true,
         paymentVerified: true,
         evaluatedAt: new Date(
-          verified.evaluatedAt.getTime(),
+          verified.evaluatedAt,
         ),
       };
     }
@@ -185,7 +182,7 @@ export class OrderLifecycleVerificationService {
         request: {
           ...request,
           occurredAt: new Date(
-            request.occurredAt.getTime(),
+            request.occurredAt,
           ),
         },
         expectedVersion: input.expectedVersion,

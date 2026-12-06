@@ -18,7 +18,7 @@ export class AdminOrderListService {
     const where = buildAdminOrderWhere(query);
     const orderBy = adminOrderSort(query.sort);
     const skip = (page - 1) * limit;
-    return this.prisma.$transaction(async tx => {
+    return await this.prisma.$transaction(async tx => {
       const total = await tx.order.count({ where });
       if (skip >= total) return { items: [], pagination: { page, limit, total } };
       if (skip > 2_147_483_647) throw new BadRequestException('Order page offset is too large.');

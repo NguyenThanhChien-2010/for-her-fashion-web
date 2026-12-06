@@ -41,6 +41,37 @@ function isPositiveInt32(value: number): boolean {
   );
 }
 
+function cancellationEventTypes(
+  result: Readonly<LifecyclePersistenceResult>,
+): OrderLifecycleEvent['eventType'][] {
+  if (
+    result.deliveryStatus !== 'NOT_SHIPPED' ||
+    result.requiresReturnReconciliation !== false ||
+    typeof result.reason !== 'string' ||
+    result.reason.trim().length === 0 ||
+    Array.from(result.reason).length > 255
+  ) {
+    return invalid();
+  }
+
+  if (
+    result.historySource === 'KIOTVIET' &&
+    (result.fromStatus === 'AWAITING_CONFIRMATION' || result.fromStatus === 'CONFIRMED')
+  ) {
+    return ['OrderStatusChanged', 'OrderCancelled'];
+  }
+
+  if (
+    result.historySource === 'SYSTEM' &&
+    result.fromStatus === 'AWAITING_PAYMENT' &&
+    result.reason === 'Payment expired'
+  ) {
+    return ['OrderCancelled'];
+  }
+
+  return invalid();
+}
+
 export function buildOrderLifecycleEvents(
   result: Readonly<LifecyclePersistenceResult>,
 ): OrderLifecycleEvent[] {
@@ -78,8 +109,6 @@ export function buildOrderLifecycleEvents(
     return invalid();
   }
 
-  const events: OrderLifecycleEvent[] = [];
-
   const makeEvent = (
     eventType: OrderLifecycleEvent['eventType'],
   ): OrderLifecycleEvent => ({
@@ -100,45 +129,7 @@ export function buildOrderLifecycleEvents(
   });
 
   if (result.toStatus === 'CANCELLED') {
-    if (
-      result.deliveryStatus !== 'NOT_SHIPPED' ||
-      result.requiresReturnReconciliation !== false ||
-      typeof result.reason !== 'string' ||
-      result.reason.trim().length === 0 ||
-      Array.from(result.reason).length > 255
-    ) {
-      return invalid();
-    }
-
-    if (result.historySource === 'KIOTVIET') {
-      if (
-        result.fromStatus !== 'AWAITING_CONFIRMATION' &&
-        result.fromStatus !== 'CONFIRMED'
-      ) {
-        return invalid();
-      }
-
-      events.push(
-        makeEvent('OrderStatusChanged'),
-        makeEvent('OrderCancelled'),
-      );
-
-      return events;
-    }
-
-    if (
-      result.historySource === 'SYSTEM' &&
-      result.fromStatus === 'AWAITING_PAYMENT' &&
-      result.reason === 'Payment expired'
-    ) {
-      events.push(
-        makeEvent('OrderCancelled'),
-      );
-
-      return events;
-    }
-
-    return invalid();
+    return cancellationEventTypes(result).map(makeEvent);
   }
 
   if (
@@ -149,11 +140,7 @@ export function buildOrderLifecycleEvents(
     result.reason === null &&
     result.requiresReturnReconciliation === true
   ) {
-    events.push(
-      makeEvent('OrderStatusChanged'),
-    );
-
-    return events;
+    return [makeEvent('OrderStatusChanged')];
   }
 
   return invalid();

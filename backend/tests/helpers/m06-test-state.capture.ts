@@ -88,7 +88,7 @@ export function normalizeM06StateValue(
   }
 
   if (Prisma.Decimal.isDecimal(value)) {
-    return value.toString();
+    return value.isZero() ? '0' : value.toJSON();
   }
 
   if (Array.isArray(value)) {
@@ -106,7 +106,7 @@ export function normalizeM06StateValue(
 
     return Object.fromEntries(
       Object.keys(source)
-        .sort()
+        .sort((a, b) => a.localeCompare(b))
         .map((key) => [
           key,
           normalizeM06StateValue(
@@ -219,8 +219,7 @@ export async function captureM06DatabaseState(
           });
 
         if (
-          !customer ||
-          customer.email !== fixture.email ||
+          customer?.email !== fixture.email ||
           customer.fullName !==
             fixture.customerName
         ) {
@@ -240,8 +239,7 @@ export async function captureM06DatabaseState(
           });
 
         if (
-          !product ||
-          product.baseCode !== fixture.marker ||
+          product?.baseCode !== fixture.marker ||
           product.name !== fixture.productName
         ) {
           return invalidState('product ownership');

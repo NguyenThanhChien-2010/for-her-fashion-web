@@ -75,7 +75,7 @@ export class OrderLifecyclePersistenceService {
       select: lifecycleOrderSelect,
     });
 
-    if (!order || order.id !== orderId) {
+    if (order?.id !== orderId) {
       throw new NotFoundException('Order not found.');
     }
 

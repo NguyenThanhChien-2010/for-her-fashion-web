@@ -278,8 +278,7 @@ export async function createM06CheckoutFixture(
         });
 
         if (
-          !customer ||
-          customer.email !== fixture.email ||
+          customer?.email !== fixture.email ||
           customer.fullName !== fixture.customerName ||
           customer.role !== UserRole.CUSTOMER ||
           customer.status !== UserStatus.ACTIVE ||
@@ -303,8 +302,7 @@ export async function createM06CheckoutFixture(
         });
 
         if (
-          !product ||
-          product.baseCode !== fixture.marker ||
+          product?.baseCode !== fixture.marker ||
           product.name !== fixture.productName ||
           product.status !== ProductStatus.ACTIVE
         ) {
@@ -375,8 +373,7 @@ export async function createM06CheckoutFixture(
           });
 
         if (
-          !address ||
-          address.recipientName !==
+          address?.recipientName !==
             fixture.customerName ||
           address.phone !== fixture.phone
         ) {
@@ -469,7 +466,7 @@ export async function createM06CheckoutFixture(
         // 7. Verify the quote response.
 
         if (
-          !/^[1-9][0-9]*$/.test(quote.id) ||
+          !/^[1-9]\d*$/.test(quote.id) ||
           !isPositiveInt32(Number(quote.id)) ||
           quote.checkoutContextId !==
             String(context.id) ||

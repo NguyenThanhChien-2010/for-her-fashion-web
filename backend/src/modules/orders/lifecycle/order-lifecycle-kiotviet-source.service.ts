@@ -17,7 +17,7 @@ export interface KiotVietSourceInspection {
   readonly requiresTrustedVerification: true;
 }
 
-const supportedStatuses = [
+const supportedStatuses = new Set<string>([
   'AWAITING_PAYMENT',
   'AWAITING_CONFIRMATION',
   'CONFIRMED',
@@ -26,7 +26,59 @@ const supportedStatuses = [
   'DELIVERED',
   'CANCELLED',
   'DELIVERY_UNSUCCESSFUL',
-] as const;
+]);
+
+function readSourceModifiedAt(rawTimestamp: unknown): Date {
+  // Require an explicit timezone and a modification timestamp.
+  // Never substitute local time or the creation timestamp.
+  if (
+    typeof rawTimestamp !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(
+      rawTimestamp,
+    )
+  ) {
+    throw new BadRequestException(
+      'Invalid source modification timestamp.',
+    );
+  }
+
+  const year = Number(rawTimestamp.slice(0, 4));
+  const month = Number(rawTimestamp.slice(5, 7));
+  const day = Number(rawTimestamp.slice(8, 10));
+  const hour = Number(rawTimestamp.slice(11, 13));
+  const minute = Number(rawTimestamp.slice(14, 16));
+  const second = Number(rawTimestamp.slice(17, 19));
+
+  const leapYear =
+    year % 4 === 0 &&
+    (year % 100 !== 0 || year % 400 === 0);
+
+  const monthDays = [
+    31, leapYear ? 29 : 28, 31, 30, 31, 30,
+    31, 31, 30, 31, 30, 31,
+  ];
+
+  const sourceModifiedAt = new Date(rawTimestamp);
+
+  if (
+    year < 1000 ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > monthDays[month - 1] ||
+    hour > 23 ||
+    minute > 59 ||
+    second > 59 ||
+    !Number.isFinite(sourceModifiedAt.getTime()) ||
+    sourceModifiedAt.getTime() > Date.now()
+  ) {
+    throw new BadRequestException(
+      'Invalid source modification timestamp.',
+    );
+  }
+
+  return sourceModifiedAt;
+}
 
 /**
  * Read-only source consistency guard.
@@ -69,55 +121,7 @@ export class OrderLifecycleKiotVietSourceService {
       );
     }
 
-    const rawTimestamp = snapshot.modifiedDate;
-
-    // Require an explicit timezone and a modification timestamp.
-    // Never substitute local time or the creation timestamp.
-    if (
-      typeof rawTimestamp !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(
-        rawTimestamp,
-      )
-    ) {
-      throw new BadRequestException(
-        'Invalid source modification timestamp.',
-      );
-    }
-
-    const year = Number(rawTimestamp.slice(0, 4));
-    const month = Number(rawTimestamp.slice(5, 7));
-    const day = Number(rawTimestamp.slice(8, 10));
-    const hour = Number(rawTimestamp.slice(11, 13));
-    const minute = Number(rawTimestamp.slice(14, 16));
-    const second = Number(rawTimestamp.slice(17, 19));
-
-    const leapYear =
-      year % 4 === 0 &&
-      (year % 100 !== 0 || year % 400 === 0);
-
-    const monthDays = [
-      31, leapYear ? 29 : 28, 31, 30, 31, 30,
-      31, 31, 30, 31, 30, 31,
-    ];
-
-    const sourceModifiedAt = new Date(rawTimestamp);
-
-    if (
-      year < 1000 ||
-      month < 1 ||
-      month > 12 ||
-      day < 1 ||
-      day > monthDays[month - 1] ||
-      hour > 23 ||
-      minute > 59 ||
-      second > 59 ||
-      !Number.isFinite(sourceModifiedAt.getTime()) ||
-      sourceModifiedAt.getTime() > Date.now()
-    ) {
-      throw new BadRequestException(
-        'Invalid source modification timestamp.',
-      );
-    }
+    const sourceModifiedAt = readSourceModifiedAt(snapshot.modifiedDate);
 
     const sourceOrderId = String(snapshot.id);
     const sourceCode = snapshot.code;
@@ -138,8 +142,7 @@ export class OrderLifecycleKiotVietSourceService {
     });
 
     if (
-      !link ||
-      link.orderId !== orderId ||
+      link?.orderId !== orderId ||
       link.kiotvietOrderId !== sourceOrderId ||
       link.kiotvietCode !== sourceCode
     ) {
@@ -156,12 +159,9 @@ export class OrderLifecycleKiotVietSourceService {
     });
 
     if (
-      !mapping ||
-      mapping.isActive !== true ||
+      mapping?.isActive !== true ||
       mapping.kiotvietStatus !== sourceStatus ||
-      !supportedStatuses.some(
-        status => status === mapping.orderStatus,
-      )
+      !supportedStatuses.has(mapping.orderStatus)
     ) {
       throw new ConflictException(
         'KiotViet status mapping requires reconciliation.',

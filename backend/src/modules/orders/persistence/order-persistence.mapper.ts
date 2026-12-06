@@ -119,8 +119,7 @@ export function buildOrderPersistenceData(
       );
 
       if (
-        !line ||
-        line.quantity !== item.quantity ||
+        line?.quantity !== item.quantity ||
         line.unitPrice !== item.originalUnitPrice ||
         line.lineTotal !== item.originalUnitPrice * item.quantity ||
         line.discountAmount !==
@@ -275,7 +274,7 @@ export function buildOrderPersistenceData(
     // Preserve the exact note used in the request hash.
     note: identity.request.note,
 
-    createdAt: new Date(createdAt.getTime()),
+    createdAt: new Date(createdAt),
 
     items: {
       create: items,

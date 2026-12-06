@@ -34,7 +34,7 @@ export class OrderLifecyclePromotionService {
         birthdayUsage: { select: { status: true, activeSlot: true, sourceInvoiceId: true } },
       },
     });
-    if (!order || order.status !== 'CANCELLED' ||
+    if (order?.status !== 'CANCELLED' ||
         order.version !== transition.version || order.paymentStatus !== 'UNPAID' ||
         order.paymentMethod !== 'MOMO' || order.deliveryStatus !== 'NOT_SHIPPED' ||
         order.deliveredAt !== null) {
@@ -45,7 +45,7 @@ export class OrderLifecyclePromotionService {
       if (usage) return 'REVIEW_REQUIRED';
       return 'NONE';
     }
-    if (!usage || usage.status !== 'HELD' || usage.activeSlot !== 1 ||
+    if (usage?.status !== 'HELD' || usage.activeSlot !== 1 ||
         usage.sourceInvoiceId !== null) return 'REVIEW_REQUIRED';
     const released = await this.membership.releaseBirthday(tx, transition.orderId);
     if (!released) throw new ConflictException('Birthday release was not applied.');

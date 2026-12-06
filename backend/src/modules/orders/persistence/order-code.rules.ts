@@ -50,9 +50,9 @@ export function formatOrderCodeDate(
     !year ||
     !month ||
     !day ||
-    !/^[0-9]{4}$/.test(year) ||
-    !/^[0-9]{2}$/.test(month) ||
-    !/^[0-9]{2}$/.test(day)
+    !/^\d{4}$/.test(year) ||
+    !/^\d{2}$/.test(month) ||
+    !/^\d{2}$/.test(day)
   ) {
     throw new RangeError(
       'Unable to format order creation date.',

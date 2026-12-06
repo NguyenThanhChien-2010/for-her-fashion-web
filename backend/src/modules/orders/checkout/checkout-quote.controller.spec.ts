@@ -232,9 +232,8 @@ describe('M06 CheckoutQuoteController HTTP', () => {
       new NotFoundException('Context not found'),
     );
 
-    await postQuote(UserRole.CUSTOMER)
-      .send(validRequest)
-      .expect(404);
+    const response = await postQuote(UserRole.CUSTOMER).send(validRequest);
+    expect(response.status).toBe(404);
   });
 
   it('CTL-07 propagates checkout conflict', async () => {
@@ -242,9 +241,8 @@ describe('M06 CheckoutQuoteController HTTP', () => {
       new ConflictException('Insufficient stock'),
     );
 
-    await postQuote(UserRole.CUSTOMER)
-      .send(validRequest)
-      .expect(409);
+    const response = await postQuote(UserRole.CUSTOMER).send(validRequest);
+    expect(response.status).toBe(409);
   });
 
   it('CTL-08 propagates business rule violation', async () => {
@@ -252,9 +250,8 @@ describe('M06 CheckoutQuoteController HTTP', () => {
       new UnprocessableEntityException('Invalid promotion'),
     );
 
-    await postQuote(UserRole.CUSTOMER)
-      .send(validRequest)
-      .expect(422);
+    const response = await postQuote(UserRole.CUSTOMER).send(validRequest);
+    expect(response.status).toBe(422);
   });
 
   it.each([

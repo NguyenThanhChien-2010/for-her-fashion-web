@@ -50,7 +50,7 @@ export function orderSyncWhere(state: SyncState): Prisma.OrderWhereInput {
 
 // Business dates use contemporary Vietnam time (UTC+07:00).
 function localMidnight(value: string): Date {
-  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$(?![\s\S])/.test(value) || Number(value.slice(0, 4)) < 1000) {
+  if (!/^\d{4}-\d{2}-\d{2}$(?![\s\S])/.test(value) || Number(value.slice(0, 4)) < 1000) {
     throw new BadRequestException('Invalid order date.');
   }
   const calendar = new Date(`${value}T00:00:00.000Z`);
@@ -63,7 +63,7 @@ function localMidnight(value: string): Date {
 export function buildAdminOrderWhere(query: Readonly<AdminOrderQueryDto>): Prisma.OrderWhereInput {
   const and: Prisma.OrderWhereInput[] = [];
   if (query.q !== undefined) {
-    const contains = query.q.replace(/[\\%_]/g, '\\$&');
+    const contains = query.q.replace(/[\\%_]/g, String.raw`\$&`);
     and.push({ OR: [{ code: { contains } }, { user: { is: { fullName: { contains } } } }] });
   }
   if (query.status !== undefined) and.push({ status: query.status });

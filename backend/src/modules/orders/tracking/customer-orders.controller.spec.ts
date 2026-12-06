@@ -106,10 +106,12 @@ describe('M06 customer tracking HTTP boundary', () => {
   });
   it('propagates inaccessible detail', async () => {
     detail.mockRejectedValueOnce(new NotFoundException());
-    await get(routes[1]).expect(404);
+    const response = await get(routes[1]);
+    expect(response.status).toBe(404);
   });
   it('propagates inaccessible history', async () => {
     history.mockRejectedValueOnce(new NotFoundException());
-    await get(routes[2]).expect(404);
+    const response = await get(routes[2]);
+    expect(response.status).toBe(404);
   });
 });

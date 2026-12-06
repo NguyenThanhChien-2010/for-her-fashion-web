@@ -21,7 +21,7 @@ export class OrderCreatedEventService {
            Number.isFinite(order.paymentExpiresAt.getTime())))) {
       throw new InternalServerErrorException('Inconsistent OrderCreated event data.');
     }
-    return tx.eventOutbox.create({
+    return await tx.eventOutbox.create({
       data: {
         eventType: 'OrderCreated',
         aggregateType: 'Order',

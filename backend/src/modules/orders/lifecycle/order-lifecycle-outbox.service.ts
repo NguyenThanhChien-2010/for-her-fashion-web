@@ -13,7 +13,8 @@ export class OrderLifecycleOutboxService {
     result: Readonly<LifecyclePersistenceResult>,
   ): Promise<number> {
     const events = buildOrderLifecycleEvents(result);
-    for (const event of events) {
+    await events.reduce(async (pending, event) => {
+      await pending;
       await tx.eventOutbox.create({
         data: {
           eventType: event.eventType,
@@ -22,7 +23,7 @@ export class OrderLifecycleOutboxService {
           payload: { ...event.payload },
         },
       });
-    }
+    }, Promise.resolve());
     return events.length;
   }
 }

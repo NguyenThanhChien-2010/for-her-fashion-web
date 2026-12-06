@@ -180,7 +180,7 @@ function rejectFields(
 ): void {
   for (const field of fields) {
     if (
-      Object.prototype.hasOwnProperty.call(
+      Object.hasOwn(
         snapshot,
         field,
       )
@@ -335,6 +335,41 @@ export function readOrderSnapshotItems(
   });
 }
 
+function readVoucherMetadata(
+  snapshot: Record<string, unknown>,
+  result: OrderPromotionSnapshot,
+): void {
+  const code = readText(
+    snapshot.voucherCode,
+    'promotionSnapshot.voucherCode',
+    40,
+  );
+
+  if (!VOUCHER_CODE_PATTERN.test(code)) {
+    return conflict(
+      'promotionSnapshot.voucherCode',
+    );
+  }
+
+  result.voucherCode = code;
+
+  result.voucherId = readPositiveInt(
+    snapshot.voucherId,
+    'promotionSnapshot.voucherId',
+  );
+
+  result.voucherVersion = readPositiveInt(
+    snapshot.voucherVersion,
+    'promotionSnapshot.voucherVersion',
+  );
+
+  if (result.promotionPercent <= 0) {
+    return conflict(
+      'promotionSnapshot.promotionPercent',
+    );
+  }
+}
+
 export function readOrderPromotionSnapshot(
   value: unknown,
 ): OrderPromotionSnapshot {
@@ -446,37 +481,7 @@ export function readOrderPromotionSnapshot(
 
   if (promotionType === PromotionType.VOUCHER) {
     rejectFields(snapshot, membershipFields);
-
-    const code = readText(
-      snapshot.voucherCode,
-      'promotionSnapshot.voucherCode',
-      40,
-    );
-
-    if (!VOUCHER_CODE_PATTERN.test(code)) {
-      return conflict(
-        'promotionSnapshot.voucherCode',
-      );
-    }
-
-    result.voucherCode = code;
-
-    result.voucherId = readPositiveInt(
-      snapshot.voucherId,
-      'promotionSnapshot.voucherId',
-    );
-
-    result.voucherVersion = readPositiveInt(
-      snapshot.voucherVersion,
-      'promotionSnapshot.voucherVersion',
-    );
-
-    if (promotionPercent <= 0) {
-      return conflict(
-        'promotionSnapshot.promotionPercent',
-      );
-    }
-
+    readVoucherMetadata(snapshot, result);
     return result;
   }
 
@@ -539,68 +544,16 @@ export function readOrderPromotionSnapshot(
   return result;
 }
 
-export function validateOrderSnapshot(
-  input: OrderSnapshotInput,
-): ValidatedOrderSnapshot {
-  const items = readOrderSnapshotItems(
-    input.itemsSnapshot,
-  );
-
-  const promotion = readOrderPromotionSnapshot(
-    input.promotionSnapshot,
-  );
-
-  const source = readSource(input.source);
-
-  if (source !== promotion.source) {
-    return conflict(
-      'promotionSnapshot.source',
-    );
-  }
-
-  if (
-    source === 'BUY_NOW' &&
-    (
-      items.length !== 1 ||
-      items[0].id !== items[0].variantId
-    )
-  ) {
-    return conflict('itemsSnapshot');
-  }
-
-  let totals: ReturnType<
-    typeof calculateQuoteTotals
-  >;
-
-  try {
-    totals = calculateQuoteTotals(
-      items,
-      promotion.promotionDiscount,
-    );
-  } catch (error) {
-    if (
-      error instanceof UnprocessableEntityException
-    ) {
-      return conflict('totals');
-    }
-
-    throw error;
-  }
-
-  if (
-    promotion.merchandiseSubtotal !==
-      totals.merchandiseSubtotal ||
-    promotion.productDiscountAmount !==
-      totals.subtotal - totals.merchandiseSubtotal
-  ) {
-    return conflict('promotionSnapshot');
-  }
-
+function assertPromotionDiscount(
+  promotion: Readonly<OrderPromotionSnapshot>,
+  items: readonly OrderSnapshotItem[],
+  merchandiseSubtotal: number,
+): void {
   if (
     promotion.promotionType === PromotionType.VOUCHER
   ) {
     const maximumDiscount = new Prisma.Decimal(
-      totals.merchandiseSubtotal,
+      merchandiseSubtotal,
     )
       .mul(promotion.promotionPercent)
       .div(100)
@@ -664,6 +617,66 @@ export function validateOrderSnapshot(
       );
     }
   }
+}
+
+export function validateOrderSnapshot(
+  input: OrderSnapshotInput,
+): ValidatedOrderSnapshot {
+  const items = readOrderSnapshotItems(
+    input.itemsSnapshot,
+  );
+
+  const promotion = readOrderPromotionSnapshot(
+    input.promotionSnapshot,
+  );
+
+  const source = readSource(input.source);
+
+  if (source !== promotion.source) {
+    return conflict(
+      'promotionSnapshot.source',
+    );
+  }
+
+  if (
+    source === 'BUY_NOW' &&
+    (
+      items.length !== 1 ||
+      items[0].id !== items[0].variantId
+    )
+  ) {
+    return conflict('itemsSnapshot');
+  }
+
+  let totals: ReturnType<
+    typeof calculateQuoteTotals
+  >;
+
+  try {
+    totals = calculateQuoteTotals(
+      items,
+      promotion.promotionDiscount,
+    );
+  } catch (error) {
+    if (
+      error instanceof UnprocessableEntityException
+    ) {
+      return conflict('totals');
+    }
+
+    throw error;
+  }
+
+  if (
+    promotion.merchandiseSubtotal !==
+      totals.merchandiseSubtotal ||
+    promotion.productDiscountAmount !==
+      totals.subtotal - totals.merchandiseSubtotal
+  ) {
+    return conflict('promotionSnapshot');
+  }
+
+  assertPromotionDiscount(promotion, items, totals.merchandiseSubtotal);
 
   const fields = [
     'subtotal',

@@ -27,14 +27,14 @@ export class AdminOrderDetailService {
 
     const id = Number(orderId);
 
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async tx => {
         const row = await tx.order.findUnique({
           where: { id },
           include: orderReadInclude,
         });
 
-        if (!row || row.id !== id) {
+        if (row?.id !== id) {
           throw new NotFoundException('Order not found.');
         }
 

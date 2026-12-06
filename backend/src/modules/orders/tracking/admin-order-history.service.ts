@@ -39,14 +39,14 @@ export class AdminOrderHistoryService {
     const id = Number(orderId);
     const skip = (page - 1) * limit;
 
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async tx => {
         const order = await tx.order.findUnique({
           where: { id },
           select: { id: true },
         });
 
-        if (!order || order.id !== id) {
+        if (order?.id !== id) {
           throw new NotFoundException('Order not found.');
         }
 
