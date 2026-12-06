@@ -30,7 +30,7 @@ import {
   type LifecycleOrchestrationResult,
 } from './order-lifecycle-orchestration.service';
 
-const deliveryStatuses: readonly string[] = Object.values(DeliveryStatus);
+const deliveryStatuses = new Set<string>(Object.values(DeliveryStatus));
 
 export interface LifecycleReplayCommand {
   readonly request: LifecycleHashRequest;
@@ -252,7 +252,7 @@ export class OrderLifecycleReplayTransactionService {
       typeof r.previousVersion !== 'number' || typeof r.version !== 'number' ||
       typeof r.fromStatus !== 'string' || typeof r.toStatus !== 'string' ||
       typeof r.deliveryStatus !== 'string' ||
-      !deliveryStatuses.includes(r.deliveryStatus) ||
+      !deliveryStatuses.has(r.deliveryStatus) ||
       (r.reason !== null && typeof r.reason !== 'string') ||
       (r.historySource !== 'KIOTVIET' && r.historySource !== 'SYSTEM') ||
       typeof r.requiresReturnReconciliation !== 'boolean' ||

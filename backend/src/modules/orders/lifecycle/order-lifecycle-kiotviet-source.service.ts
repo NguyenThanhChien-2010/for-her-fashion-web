@@ -17,7 +17,7 @@ export interface KiotVietSourceInspection {
   readonly requiresTrustedVerification: true;
 }
 
-const supportedStatuses: readonly string[] = [
+const supportedStatuses = new Set<string>([
   'AWAITING_PAYMENT',
   'AWAITING_CONFIRMATION',
   'CONFIRMED',
@@ -26,7 +26,7 @@ const supportedStatuses: readonly string[] = [
   'DELIVERED',
   'CANCELLED',
   'DELIVERY_UNSUCCESSFUL',
-];
+]);
 
 function readSourceModifiedAt(rawTimestamp: unknown): Date {
   // Require an explicit timezone and a modification timestamp.
@@ -161,7 +161,7 @@ export class OrderLifecycleKiotVietSourceService {
     if (
       mapping?.isActive !== true ||
       mapping.kiotvietStatus !== sourceStatus ||
-      !supportedStatuses.includes(mapping.orderStatus)
+      !supportedStatuses.has(mapping.orderStatus)
     ) {
       throw new ConflictException(
         'KiotViet status mapping requires reconciliation.',
