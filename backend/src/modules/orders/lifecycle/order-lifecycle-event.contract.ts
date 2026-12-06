@@ -7,10 +7,13 @@ import type {
   LifecyclePersistenceResult,
 } from './order-lifecycle-persistence.service';
 
+import { isKiotVietProgress } from './order-kiotviet-progress.rules';
+
 export interface OrderLifecycleEvent {
   readonly eventType:
     | 'OrderCancelled'
-    | 'OrderStatusChanged';
+    | 'OrderStatusChanged'
+    | 'OrderDelivered';
 
   readonly aggregateType: 'Order';
   readonly aggregateId: string;
@@ -24,6 +27,7 @@ export interface OrderLifecycleEvent {
     deliveryStatus: string;
     source: 'KIOTVIET' | 'SYSTEM';
     reason: string | null;
+    deliveredAt?: string;
   };
 }
 
@@ -70,6 +74,25 @@ function cancellationEventTypes(
   }
 
   return invalid();
+}
+
+function progressEvents(
+  result: Readonly<LifecyclePersistenceResult>,
+  makeEvent: (eventType: OrderLifecycleEvent['eventType']) => OrderLifecycleEvent,
+): OrderLifecycleEvent[] {
+  const statusChanged = makeEvent('OrderStatusChanged');
+  if (result.toStatus !== 'DELIVERED') return [statusChanged];
+
+  const deliveredAt = result.deliveredAt;
+  if (!(deliveredAt instanceof Date) || !Number.isFinite(deliveredAt.getTime())) {
+    return invalid();
+  }
+
+  const delivered = makeEvent('OrderDelivered');
+  return [statusChanged, {
+    ...delivered,
+    payload: { ...delivered.payload, deliveredAt: deliveredAt.toISOString() },
+  }];
 }
 
 export function buildOrderLifecycleEvents(
@@ -141,6 +164,10 @@ export function buildOrderLifecycleEvents(
     result.requiresReturnReconciliation === true
   ) {
     return [makeEvent('OrderStatusChanged')];
+  }
+
+  if (isKiotVietProgress(result)) {
+    return progressEvents(result, makeEvent);
   }
 
   return invalid();

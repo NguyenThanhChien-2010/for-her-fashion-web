@@ -7,6 +7,7 @@ import { OrderPromotionIntegrationService } from '../promotion/order-promotion-i
 import { OrderOutboxIntegrationService } from '../outbox/order-outbox-integration.service';
 
 import { OrderCreatedEventService } from '../outbox/order-created-event.service';
+import { OrderCartCheckoutService } from './order-cart-checkout.service';
 
 import type { PersistedOrder } from '../persistence/order-persistence.service';
 
@@ -32,6 +33,7 @@ export class OrderCreationOrchestrationService {
     private readonly promotion: OrderPromotionIntegrationService,
     private readonly outbox: OrderOutboxIntegrationService,
     private readonly events: OrderCreatedEventService,
+    private readonly cartCheckout: OrderCartCheckoutService,
   ) {}
 
   /**
@@ -46,6 +48,8 @@ export class OrderCreationOrchestrationService {
   async execute(
     context: Readonly<OrderPlacementTransactionContext>,
   ): Promise<OrderCreationOrchestrationResult> {
+    await this.cartCheckout.consume(context);
+
     const { order, inventory } =
       await this.inventory.createAndDeduct(context);
 

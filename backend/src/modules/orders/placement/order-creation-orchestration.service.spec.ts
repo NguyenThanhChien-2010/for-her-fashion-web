@@ -9,6 +9,7 @@ import type { OrderInventoryIntegrationService } from '../inventory/order-invent
 import type { OrderPromotionIntegrationService } from '../promotion/order-promotion-integration.service';
 import type { OrderOutboxIntegrationService } from '../outbox/order-outbox-integration.service';
 import type { OrderCreatedEventService } from '../outbox/order-created-event.service';
+import type { OrderCartCheckoutService } from './order-cart-checkout.service';
 
 describe('OrderCreationOrchestrationService', () => {
   function setup(
@@ -76,11 +77,17 @@ describe('OrderCreationOrchestrationService', () => {
       }),
     };
 
+    const cart = { consume: jest.fn().mockImplementation(() => {
+      sequence.push('cart');
+      return Promise.resolve();
+    }) };
+
     const service = new OrderCreationOrchestrationService(
       inventory as unknown as OrderInventoryIntegrationService,
       promotion as unknown as OrderPromotionIntegrationService,
       outbox as unknown as OrderOutboxIntegrationService,
       events as unknown as OrderCreatedEventService,
+      cart as unknown as OrderCartCheckoutService,
     );
 
     return {
@@ -132,6 +139,7 @@ describe('OrderCreationOrchestrationService', () => {
     await s.service.execute(s.context);
 
     expect(s.sequence).toEqual([
+      'cart',
       'inventory',
       'promotion',
       'outbox',

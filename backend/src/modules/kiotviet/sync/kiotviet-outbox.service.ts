@@ -75,10 +75,7 @@ export class KiotVietOutboxService {
       if (row.type === SyncType.PUSH_ORDER) {
         await this.pushOrder(row.orderId, row.attempts);
       } else if (row.type === SyncType.SYNC_STATUS) {
-        const result = await this.orders.syncStatus(row.orderId);
-        if (result === 'UNMAPPED') {
-          throw new KiotVietApiError('Trạng thái KiotViet chưa được ánh xạ.');
-        }
+        await this.orders.syncStatus(row.orderId);
       } else {
         throw new KiotVietApiError(
           `Loại đồng bộ ${row.type} cần service nghiệp vụ xác nhận trước khi xử lý.`,

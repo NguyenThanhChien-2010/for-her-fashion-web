@@ -17,6 +17,7 @@ Supported lifecycle events:
 
 - OrderCancelled
 - OrderStatusChanged
+- OrderDelivered (includes `deliveredAt`, the confirmed source timestamp as ISO 8601)
 
 Aggregate type: Order.
 Aggregate ID: canonical local order ID as a string.
@@ -115,11 +116,18 @@ Source inspection alone does not authorize a transition.
 Unknown mapping must not advance a successful
 processing watermark.
 
-Source watermark updates must coordinate with lifecycle
-writes in an agreed atomic integration design.
+The M08 status job fetches the current source order by its
+link and delegates to the M06 status service. M06 keeps
+the order update, history, events and source watermark in
+one transaction. A verified forward jump records one
+history entry with the reconciliation reason.
 
-Existing M08 direct status updates remain a known
-integration dependency outside this M06 change.
+Operational cancellation requires an explicit verified
+reason. The current KiotViet lookup adapter does not
+provide it. The M06 boundary accepts verified failure or
+returning details separately from the order status;
+transport-return finalization additionally revalidates
+an identified receipt saved in the database.
 
 ## 7. Membership ownership - M09
 
@@ -195,7 +203,6 @@ The following dependencies remain unresolved:
 - Real trusted M07 payment evidence provider.
 - Payment finality and shared writer locking protocol.
 - Trusted M08 operation-specific evidence provider.
-- Atomic source watermark integration.
 - Verified physical return receipt ingestion.
 - Durable consumer delivery and acknowledgement.
 - Cross-module acceptance and reconciliation procedures.

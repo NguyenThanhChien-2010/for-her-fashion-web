@@ -28,6 +28,7 @@ import { OrderPromotionIntegrationService } from './promotion/order-promotion-in
 import { OrderOutboxIntegrationService } from './outbox/order-outbox-integration.service';
 import { OrderCreatedEventService } from './outbox/order-created-event.service';
 import { OrderCreationOrchestrationService } from './placement/order-creation-orchestration.service';
+import { OrderCartCheckoutService } from './placement/order-cart-checkout.service';
 import { OrderCreationMetadataService } from './placement/order-creation-metadata.service';
 import { OrderCreationApplicationService } from './placement/order-creation-application.service';
 
@@ -119,6 +120,7 @@ import { OrderLifecycleReplayService } from './lifecycle/order-lifecycle-replay.
 
     // M06 order creation orchestration.
     OrderCreationOrchestrationService,
+    OrderCartCheckoutService,
 
     // M06 complete order creation application.
     OrderCreationMetadataService,
