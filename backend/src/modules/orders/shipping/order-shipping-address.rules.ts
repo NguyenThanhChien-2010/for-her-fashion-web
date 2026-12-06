@@ -22,7 +22,7 @@ export const ORDER_SHIPPING_LIMITS = {
 } as const;
 
 export const ORDER_SHIPPING_PHONE_PATTERN =
-  /^\+?[0-9]{9,15}$/;
+  /^\+?\d{9,15}$/;
 
 export interface OrderShippingAddress {
   recipientName: string;
@@ -224,7 +224,7 @@ export function buildOrderShippingAddress(
   const address = readObject(input, 'REQUEST');
 
   if (
-    Object.prototype.hasOwnProperty.call(
+    Object.hasOwn(
       address,
       'email',
     )

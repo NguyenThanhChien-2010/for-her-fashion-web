@@ -80,7 +80,7 @@ export class OrderLifecyclePaymentService {
       },
     });
 
-    if (!order || order.id !== orderId) {
+    if (order?.id !== orderId) {
       throw new NotFoundException('Order not found.');
     }
 

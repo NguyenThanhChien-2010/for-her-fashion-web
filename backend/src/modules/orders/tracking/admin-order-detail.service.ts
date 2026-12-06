@@ -34,7 +34,7 @@ export class AdminOrderDetailService {
           include: orderReadInclude,
         });
 
-        if (!row || row.id !== id) {
+        if (row?.id !== id) {
           throw new NotFoundException('Order not found.');
         }
 

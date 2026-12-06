@@ -110,7 +110,7 @@ export function evaluateDeliveryFailure(
         status: 'DELIVERY_UNSUCCESSFUL',
         deliveryStatus: 'RETURNED',
         deliveryUnsuccessfulAt: new Date(
-          evidence.occurredAt.getTime(),
+          evidence.occurredAt,
         ),
         historySource: 'KIOTVIET',
         requiresReturnReconciliation: true,

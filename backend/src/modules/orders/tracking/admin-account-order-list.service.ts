@@ -23,7 +23,7 @@ export class AdminAccountOrderListService {
         where: { id: userId, role: UserRole.CUSTOMER },
         select: { id: true },
       });
-      if (!account || account.id !== userId) {
+      if (account?.id !== userId) {
         throw new NotFoundException('Customer account not found.');
       }
       const where = { userId };

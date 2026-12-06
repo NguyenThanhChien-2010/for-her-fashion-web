@@ -450,29 +450,12 @@ describe('M06 Order Persistence Service', () => {
     ).rejects.toBe(error);
   });
 
-  it('PS-13 preserves a unique violation without metadata', async () => {
-    const error = knownError('P2002');
-
-    create.mockRejectedValueOnce(error);
-
-    await expect(
-      service.create(makeContext()),
-    ).rejects.toBe(error);
-  });
-
-  it('PS-14 delegates transaction conflicts to the caller', async () => {
-    const error = knownError('P2034');
-
-    create.mockRejectedValueOnce(error);
-
-    await expect(
-      service.create(makeContext()),
-    ).rejects.toBe(error);
-  });
-
-  it('PS-15 preserves foreign key violations', async () => {
-    const error = knownError('P2003');
-
+  it.each([
+    ['PS-13 preserves a unique violation without metadata', 'P2002'],
+    ['PS-14 delegates transaction conflicts to the caller', 'P2034'],
+    ['PS-15 preserves foreign key violations', 'P2003'],
+  ])('%s', async (_description, code) => {
+    const error = knownError(code);
     create.mockRejectedValueOnce(error);
 
     await expect(

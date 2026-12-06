@@ -16,7 +16,7 @@ export class CustomerOrderDetailService {
     const id = Number(orderId);
     return await this.prisma.$transaction(async tx => {
       const row = await tx.order.findFirst({ where: { id, userId }, include: orderReadInclude });
-      if (!row || row.userId !== userId || row.id !== id) {
+      if (row?.userId !== userId || row.id !== id) {
         throw new NotFoundException('Order not found.');
       }
       return mapOrderReadRow(row);

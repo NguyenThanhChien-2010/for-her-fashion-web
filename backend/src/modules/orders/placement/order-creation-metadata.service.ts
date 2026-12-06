@@ -33,6 +33,48 @@ function isPositiveId(value: number): boolean {
   );
 }
 
+function resolveVariantImage(
+  images: readonly Parameters<typeof toProductImage>[0][],
+  colorId: number,
+): OrderCreationImage {
+  // M02 already sorts by sortOrder and id.
+  // Prefer the exact variant color.
+  const selected =
+    images.find(
+      (image) => image.colorId === colorId,
+    ) ??
+    images.find(
+      (image) => image.colorId === null,
+    );
+
+  // Never invent a File ID or display
+  // another color as the ordered variant.
+  if (!selected) {
+    return invalidMetadata('variant.image');
+  }
+
+  if (
+    !isPositiveId(selected.fileId) ||
+    !selected.file ||
+    typeof selected.file.storageKey !== 'string' ||
+    selected.file.storageKey.trim() === ''
+  ) {
+    return invalidMetadata('variant.image.file');
+  }
+
+  const image = toProductImage(selected);
+
+  if (
+    image.fileId !== String(selected.fileId) ||
+    !image.url.startsWith('/uploads/') ||
+    image.url === '/uploads/'
+  ) {
+    return invalidMetadata('variant.image.url');
+  }
+
+  return { fileId: image.fileId, url: image.url };
+}
+
 @Injectable()
 export class OrderCreationMetadataService {
   /**
@@ -125,50 +167,8 @@ export class OrderCreationMetadataService {
         return invalidMetadata('variant.identity');
       }
 
-      const images = variant.product.images;
-
-      // M02 already sorts by sortOrder and id.
-      // Prefer the exact variant color.
-      const selected =
-        images.find(
-          (image) => image.colorId === variant.colorId,
-        ) ??
-        images.find(
-          (image) => image.colorId === null,
-        );
-
-      // Never invent a File ID or display
-      // another color as the ordered variant.
-      if (!selected) {
-        return invalidMetadata('variant.image');
-      }
-
-      if (
-        !isPositiveId(selected.fileId) ||
-        !selected.file ||
-        typeof selected.file.storageKey !== 'string' ||
-        selected.file.storageKey.trim() === ''
-      ) {
-        return invalidMetadata('variant.image.file');
-      }
-
-      const image = toProductImage(selected);
-
-      if (
-        image.fileId !== String(selected.fileId) ||
-        !image.url.startsWith('/uploads/') ||
-        image.url === '/uploads/'
-      ) {
-        return invalidMetadata('variant.image.url');
-      }
-
-      imagesByVariantId.set(
-        variant.id,
-        {
-          fileId: image.fileId,
-          url: image.url,
-        },
-      );
+      const image = resolveVariantImage(variant.product.images, variant.colorId);
+      imagesByVariantId.set(variant.id, image);
     }
 
     if (imagesByVariantId.size !== variantIds.size) {

@@ -74,7 +74,7 @@ export class OrderLifecyclePaymentTransactionService {
     const orderId = request.orderId;
     const expectedVersion = command.expectedVersion;
     const sourceEventId = request.sourceEventId;
-    const evaluationTime = new Date(evaluatedAt.getTime());
+    const evaluationTime = new Date(evaluatedAt);
 
     // Preserve the existing replay scope; reject legacy responses.
     const identity = {

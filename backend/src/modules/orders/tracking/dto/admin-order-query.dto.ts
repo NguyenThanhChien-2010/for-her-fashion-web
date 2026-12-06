@@ -8,7 +8,7 @@ export const ADMIN_ORDER_STATUSES = [
   'SHIPPING', 'DELIVERED', 'CANCELLED', 'DELIVERY_UNSUCCESSFUL',
 ] as const;
 export type AdminOrderStatus = (typeof ADMIN_ORDER_STATUSES)[number];
-const datePattern = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$(?![\s\S])/;
+const datePattern = /^\d{4}-\d{2}-\d{2}$(?![\s\S])/;
 
 export class AdminOrderQueryDto extends CustomerOrderQueryDto {
   @ValidateIf((_object, value: unknown) => value !== undefined)
@@ -48,6 +48,6 @@ export class AdminOrderQueryDto extends CustomerOrderQueryDto {
 export class AdminAccountOrderParamsDto {
   @IsString()
   @Matches(POSITIVE_INT32_ID_PATTERN)
-  @Matches(/^[0-9]+$(?![\s\S])/)
+  @Matches(/^\d+$(?![\s\S])/)
   accountId!: string;
 }

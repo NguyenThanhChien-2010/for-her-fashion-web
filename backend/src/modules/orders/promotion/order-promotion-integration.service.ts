@@ -162,8 +162,7 @@ export class OrderPromotionIntegrationService {
     }
 
     if (
-      !verification ||
-      verification.status !== 'CLEAR' ||
+      verification?.status !== 'CLEAR' ||
       typeof verification.sourceCustomerId !== 'string' ||
       verification.sourceCustomerId.trim() === '' ||
       verification.birthdayYear !== expected.birthdayYear

@@ -77,131 +77,28 @@ export class OrderPromotionRevalidationService {
       );
     }
 
-    let current: CheckoutPromotionResult;
-
-    try {
-      current = await this.promotions.evaluate(
-        {
-          promotionType: expected.promotionType,
-          voucherCode: expected.voucherCode,
-        },
-        prepared.merchandiseSubtotal,
-        tx,
-        {
-          userId,
-          lines: prepared.items,
-        },
-      );
-    } catch (error) {
-      // A previously valid promotion may no longer
-      // satisfy the current business conditions.
-      if (
-        error instanceof UnprocessableEntityException
-      ) {
-        return this.conflict(
-          'promotion',
-        );
-      }
-
-      // Preserve infrastructure errors and other
-      // exceptions from the existing services.
-      throw error;
-    }
+    const current = await this.evaluatePromotion(tx, userId, prepared, expected);
 
     if (current.requiresVerification !== false) {
       return this.verificationRequired();
     }
 
-    if (
-      current.promotionType !==
-      expected.promotionType
-    ) {
-      return this.conflict(
-        'promotionType',
-      );
-    }
-
-    if (
-      current.promotionPercent !==
-      expected.promotionPercent
-    ) {
-      return this.conflict(
-        'promotionPercent',
-      );
-    }
-
-    if (
-      current.discountAmount !==
-      expected.promotionDiscount
-    ) {
-      return this.conflict(
-        'promotionDiscount',
-      );
-    }
-
-    if (
-      current.voucherCode !==
-      expected.voucherCode
-    ) {
-      return this.conflict(
-        'voucherCode',
-      );
-    }
-
-    // Voucher metadata must remain unchanged.
-    if (
-      current.voucherId !==
-      expected.voucherId
-    ) {
-      return this.conflict(
-        'voucherId',
-      );
-    }
-
-    if (
-      current.voucherVersion !==
-      expected.voucherVersion
-    ) {
-      return this.conflict(
-        'voucherVersion',
-      );
-    }
-
-    // Membership metadata must remain unchanged.
-    if (
-      current.membershipTier !==
-      expected.membershipTier
-    ) {
-      return this.conflict(
-        'membershipTier',
-      );
-    }
-
-    if (
-      current.membershipPolicyVersion !==
-      expected.membershipPolicyVersion
-    ) {
-      return this.conflict(
-        'membershipPolicyVersion',
-      );
-    }
-
-    if (
-      current.memberProfileId !==
-      expected.memberProfileId
-    ) {
-      return this.conflict(
-        'memberProfileId',
-      );
-    }
-
-    if (
-      current.birthdayYear !==
-      expected.birthdayYear
-    ) {
-      return this.conflict(
-        'birthdayYear',
-      );
+    const promotionValues = {
+      promotionType: current.promotionType,
+      promotionPercent: current.promotionPercent,
+      promotionDiscount: current.discountAmount,
+      voucherCode: current.voucherCode,
+      voucherId: current.voucherId,
+      voucherVersion: current.voucherVersion,
+      membershipTier: current.membershipTier,
+      membershipPolicyVersion: current.membershipPolicyVersion,
+      memberProfileId: current.memberProfileId,
+      birthdayYear: current.birthdayYear,
+    };
+    for (const [field, value] of Object.entries(promotionValues)) {
+      if (value !== expected[field as keyof typeof promotionValues]) {
+        return this.conflict(field);
+      }
     }
 
     // Defensive invariant for birthday placement.
@@ -218,24 +115,7 @@ export class OrderPromotionRevalidationService {
       return this.verificationRequired();
     }
 
-    let totals: ReturnType<
-      typeof calculateQuoteTotals
-    >;
-
-    try {
-      totals = calculateQuoteTotals(
-        prepared.items,
-        current.discountAmount,
-      );
-    } catch (error) {
-      if (
-        error instanceof UnprocessableEntityException
-      ) {
-        return this.conflict('totals');
-      }
-
-      throw error;
-    }
+    const totals = this.recalculateTotals(prepared.items, current.discountAmount);
 
     const fields = [
       'subtotal',
@@ -266,6 +146,59 @@ export class OrderPromotionRevalidationService {
       promotion: current,
       totals,
     };
+  }
+
+  private async evaluatePromotion(
+    tx: Prisma.TransactionClient,
+    userId: number,
+    prepared: PreparedOrderCheckout,
+    expected: ValidatedOrderSnapshot['promotion'],
+  ): Promise<CheckoutPromotionResult> {
+    try {
+      return await this.promotions.evaluate(
+        {
+          promotionType: expected.promotionType,
+          voucherCode: expected.voucherCode,
+        },
+        prepared.merchandiseSubtotal,
+        tx,
+        {
+          userId,
+          lines: prepared.items,
+        },
+      );
+    } catch (error) {
+      // A previously valid promotion may no longer
+      // satisfy the current business conditions.
+      if (
+        error instanceof UnprocessableEntityException
+      ) {
+        return this.conflict(
+          'promotion',
+        );
+      }
+
+      // Preserve infrastructure errors and other
+      // exceptions from the existing services.
+      throw error;
+    }
+  }
+
+  private recalculateTotals(
+    items: PreparedOrderCheckout['items'],
+    discountAmount: number,
+  ): ReturnType<typeof calculateQuoteTotals> {
+    try {
+      return calculateQuoteTotals(items, discountAmount);
+    } catch (error) {
+      if (
+        error instanceof UnprocessableEntityException
+      ) {
+        return this.conflict('totals');
+      }
+
+      throw error;
+    }
   }
 
   private verificationRequired(): never {

@@ -49,7 +49,7 @@ export class CustomerOrderHistoryService {
     const skip = (page - 1) * limit;
     return await this.prisma.$transaction(async tx => {
       const order = await tx.order.findFirst({ where: { id, userId }, select: { id: true, userId: true } });
-      if (!order || order.id !== id || order.userId !== userId) {
+      if (order?.id !== id || order.userId !== userId) {
         throw new NotFoundException('Order not found.');
       }
       const where = { orderId: id, order: { userId } };

@@ -316,15 +316,12 @@ export function buildOrderFinancials(
       variantId: item.variantId,
 
       weight:
-        promotionType === 'NONE'
+        promotionType === 'NONE' ||
+        (memberPromotion &&
+          (item.discountPercent !== 0 ||
+            item.unitPrice !== item.originalUnitPrice))
           ? 0
-          : memberPromotion &&
-              (
-                item.discountPercent !== 0 ||
-                item.unitPrice !== item.originalUnitPrice
-              )
-            ? 0
-            : item.lineTotal,
+          : item.lineTotal,
     })),
     promotionDiscount,
   );

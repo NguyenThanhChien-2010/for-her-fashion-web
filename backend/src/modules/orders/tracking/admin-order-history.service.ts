@@ -46,7 +46,7 @@ export class AdminOrderHistoryService {
           select: { id: true },
         });
 
-        if (!order || order.id !== id) {
+        if (order?.id !== id) {
           throw new NotFoundException('Order not found.');
         }
 

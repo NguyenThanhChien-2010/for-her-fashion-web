@@ -5,7 +5,7 @@ import { POSITIVE_INT32_ID_PATTERN } from '../../../../common/validators/positiv
 
 // Parse only decimal integer query strings; never coerce arrays or booleans.
 function parseQueryInteger(value: unknown): unknown {
-  if (typeof value === 'string' && /^[0-9]+$(?![\s\S])/.test(value)) {
+  if (typeof value === 'string' && /^\d+$(?![\s\S])/.test(value)) {
     return Number(value);
   }
   return value;
@@ -28,6 +28,6 @@ export class CustomerOrderQueryDto {
 export class CustomerOrderParamsDto {
   @IsString()
   @Matches(POSITIVE_INT32_ID_PATTERN)
-  @Matches(/^[0-9]+$(?![\s\S])/)
+  @Matches(/^\d+$(?![\s\S])/)
   orderId!: string;
 }

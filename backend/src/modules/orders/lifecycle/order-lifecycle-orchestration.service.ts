@@ -1,5 +1,6 @@
 
 import {
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
@@ -41,8 +42,6 @@ import {
 import {
   buildOrderLifecycleEvents,
 } from './order-lifecycle-event.contract';
-
-import { BadRequestException } from '@nestjs/common';
 
 export interface LifecycleOrchestrationResult {
   readonly transition: LifecyclePersistenceResult;
