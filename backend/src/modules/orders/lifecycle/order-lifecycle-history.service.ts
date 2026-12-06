@@ -13,6 +13,8 @@ import type {
   LifecyclePersistenceResult,
 } from './order-lifecycle-persistence.service';
 
+import { isKiotVietProgress } from './order-kiotviet-progress.rules';
+
 function isPositiveInt32(value: number): boolean {
   return (
     Number.isInteger(value) &&
@@ -109,7 +111,7 @@ export class OrderLifecycleHistoryService {
           'Invalid unsuccessful delivery transition.',
         );
       }
-    } else {
+    } else if (!isKiotVietProgress(result)) {
       throw new InternalServerErrorException(
         'Unsupported lifecycle history transition.',
       );

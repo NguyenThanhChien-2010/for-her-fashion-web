@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { StatusSource } from '@prisma/client';
+import { OrderKiotVietStatusService } from '../../orders/lifecycle/order-kiotviet-status.service';
 
 import { PrismaService } from '../../prisma/prisma.service';
 import { KiotVietClient } from '../client/kiotviet-client.service';
@@ -27,6 +27,7 @@ export class KiotVietOrderService {
     private readonly prisma: PrismaService,
     private readonly client: KiotVietClient,
     private readonly config: ConfigService,
+    private readonly orderStatus: OrderKiotVietStatusService,
   ) {}
 
   async getLocalOrder(orderId: number) {
@@ -80,79 +81,41 @@ export class KiotVietOrderService {
     orderId: number,
     snapshot: KiotVietOrderSnapshot,
   ): Promise<void> {
-    const sourceModifiedAt = this.sourceModifiedAt(snapshot);
+    // Creating a source link does not acknowledge a processed order status.
     await this.prisma.kiotvietOrderLink.upsert({
       where: { orderId },
       create: {
         orderId,
         kiotvietOrderId: String(snapshot.id),
         kiotvietCode: snapshot.code,
-        lastKvStatus: snapshot.statusValue,
         lastSyncedAt: new Date(),
-        lastSourceModifiedAt: sourceModifiedAt,
       },
       update: {
         kiotvietOrderId: String(snapshot.id),
         kiotvietCode: snapshot.code,
-        lastKvStatus: snapshot.statusValue,
         lastSyncedAt: new Date(),
-        lastSourceModifiedAt: sourceModifiedAt,
       },
     });
   }
 
-  async syncStatus(orderId: number): Promise<'UPDATED' | 'STALE' | 'UNMAPPED'> {
-    const local = await this.prisma.order.findUniqueOrThrow({
-      where: { id: orderId },
-      include: { kiotvietLink: true },
-    });
-    const link = local.kiotvietLink;
+  async syncStatus(orderId: number): Promise<'UPDATED' | 'STALE'> {
+    const link = await this.prisma.kiotvietOrderLink.findUnique({ where: { orderId } });
     if (!link?.kiotvietOrderId && !link?.kiotvietCode) {
       throw new KiotVietApiError('Đơn chưa có liên kết KiotViet.');
     }
+
+    const branchId = this.config.get<number>('KIOT_BRANCH_ID');
+    if (!branchId || !Number.isSafeInteger(branchId) || branchId < 1) {
+      throw new KiotVietApiError('Thiếu hoặc sai cấu hình KIOT_BRANCH_ID.');
+    }
+
+    // The current status is fetched directly from the configured source.
     const snapshot = link.kiotvietOrderId
       ? await this.getById(link.kiotvietOrderId)
       : await this.getByCode(link.kiotvietCode!);
-    const sourceModifiedAt = this.sourceModifiedAt(snapshot);
-    if (
-      sourceModifiedAt &&
-      link.lastSourceModifiedAt &&
-      sourceModifiedAt <= link.lastSourceModifiedAt
-    ) {
-      return 'STALE';
-    }
-
-    const mapping = await this.prisma.kiotvietStatusMapping.findFirst({
-      where: { kiotvietStatus: snapshot.statusValue, isActive: true },
-    });
-    await this.prisma.$transaction(async (tx) => {
-      await tx.kiotvietOrderLink.update({
-        where: { orderId },
-        data: {
-          lastKvStatus: snapshot.statusValue,
-          lastSyncedAt: new Date(),
-          lastSourceModifiedAt: sourceModifiedAt,
-        },
-      });
-      if (!mapping || mapping.orderStatus === local.status) return;
-      // Return processing must not move a delivered order backwards.
-      if (local.status === 'DELIVERED' && mapping.orderStatus !== 'DELIVERED')
-        return;
-      await tx.order.update({
-        where: { id: orderId, version: local.version },
-        data: { status: mapping.orderStatus, version: { increment: 1 } },
-      });
-      await tx.orderStatusHistory.create({
-        data: {
-          orderId,
-          fromStatus: local.status,
-          toStatus: mapping.orderStatus,
-          source: StatusSource.KIOTVIET,
-          note: `Đồng bộ trạng thái KiotViet ${snapshot.statusValue}`,
-        },
-      });
-    });
-    return mapping ? 'UPDATED' : 'UNMAPPED';
+    return this.prisma.$transaction(tx =>
+      this.orderStatus.apply(tx, orderId, branchId, snapshot),
+    );
   }
 
   private sameOrder(
@@ -216,10 +179,4 @@ export class KiotVietOrderService {
     return goods + request.orderDelivery.price - request.discount;
   }
 
-  private sourceModifiedAt(snapshot: KiotVietOrderSnapshot): Date | null {
-    const raw = snapshot.modifiedDate ?? snapshot.createdDate;
-    if (!raw) return null;
-    const date = new Date(raw);
-    return Number.isNaN(date.getTime()) ? null : date;
-  }
 }

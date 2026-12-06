@@ -17,6 +17,8 @@ import {
   type DeliveryFailureEvidence,
 } from './order-delivery-failure.rules';
 
+import { kiotVietProgressDeliveryStatus, kiotVietProgressSteps } from './order-kiotviet-progress.rules';
+
 export const lifecycleOrderSelect = {
   id: true,
   version: true,
@@ -43,6 +45,7 @@ export interface LifecyclePersistenceResult {
   readonly fromStatus: string;
   readonly toStatus: string;
   readonly deliveryStatus: DeliveryStatus;
+  readonly deliveredAt?: Date;
   readonly reason: string | null;
   readonly historySource: 'KIOTVIET' | 'SYSTEM';
   readonly requiresReturnReconciliation: boolean;
@@ -121,6 +124,45 @@ export class OrderLifecyclePersistenceService {
         'Order changed concurrently.',
       );
     }
+  }
+
+  async applyKiotVietProgress(
+    tx: Prisma.TransactionClient,
+    order: Readonly<LifecycleOrder>,
+    status: string,
+    sourceModifiedAt: Date,
+  ): Promise<LifecyclePersistenceResult> {
+    const steps = kiotVietProgressSteps(order.status, status);
+    if (steps < 1 || order.deliveredAt !== null || order.deliveryUnsuccessfulAt !== null) {
+      throw new ConflictException('Order status does not permit KiotViet progression.');
+    }
+
+    if (order.paymentMethod === 'MOMO' && order.paymentStatus !== 'PAID') {
+      throw new ConflictException('MoMo payment must be confirmed before order progression.');
+    }
+
+    const deliveryStatus = kiotVietProgressDeliveryStatus(status);
+    if (order.deliveryStatus === 'RETURNING' || order.deliveryStatus === 'RETURNED' ||
+        order.deliveryStatus === 'DELIVERED' || order.cancelReason !== null) {
+      throw new ConflictException('Order requires delivery reconciliation.');
+    }
+
+    const deliveryTime = status === 'DELIVERED' ? { deliveredAt: sourceModifiedAt } : {};
+    await this.persist(tx, order, { status, deliveryStatus, ...deliveryTime });
+
+    return {
+      changed: true,
+      orderId: order.id,
+      previousVersion: order.version,
+      version: order.version + 1,
+      fromStatus: order.status,
+      toStatus: status,
+      deliveryStatus,
+      ...deliveryTime,
+      reason: steps > 1 ? 'Tiến trạng thái sau khi đối soát trực tiếp từ KiotViet.' : null,
+      historySource: 'KIOTVIET',
+      requiresReturnReconciliation: false,
+    };
   }
 
   async cancel(

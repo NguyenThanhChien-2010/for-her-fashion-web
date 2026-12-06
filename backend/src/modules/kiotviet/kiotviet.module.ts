@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 
+import { OrderKiotVietStatusModule } from '../orders/lifecycle/order-kiotviet-status.module';
+
 import { AdminSyncJobsController } from './admin/admin-sync-jobs.controller';
 import { KiotVietSyncJobsService } from './admin/kiotviet-sync-jobs.service';
 import { KiotVietCatalogService } from './catalog/kiotviet-catalog.service';
@@ -11,6 +13,7 @@ import { KiotVietSyncLogService } from './sync/kiotviet-sync-log.service';
 import { KiotVietWorkerService } from './sync/kiotviet-worker.service';
 
 @Module({
+  imports: [OrderKiotVietStatusModule],
   controllers: [AdminSyncJobsController],
   providers: [
     KiotVietTokenService,
