@@ -1,17 +1,10 @@
-import type { OrderShippingAddress } from '../../shipping/order-shipping-address.rules';
+import type { OrderShippingAddress } from "../../shipping/order-shipping-address.rules";
 
-import type {
-  PaymentMethod,
-  PromotionType,
-} from '@prisma/client';
+import type { PaymentMethod, PromotionType } from "@prisma/client";
 
-export type OrderCheckoutSource = 'CART' | 'BUY_NOW';
+export type OrderCheckoutSource = "CART" | "BUY_NOW";
 
-export type OrderMembershipTier =
-  | 'UNRANKED'
-  | 'LOYAL'
-  | 'VIP'
-  | 'SUPER_VIP';
+export type OrderMembershipTier = "UNRANKED" | "LOYAL" | "VIP" | "SUPER_VIP";
 
 export interface OrderSnapshotItem {
   id: string;

@@ -1,27 +1,27 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable } from "@nestjs/common";
 
-import { OrderInventoryIntegrationService } from '../inventory/order-inventory-integration.service';
+import { OrderInventoryIntegrationService } from "../inventory/order-inventory-integration.service";
 
-import { OrderPromotionIntegrationService } from '../promotion/order-promotion-integration.service';
+import { OrderPromotionIntegrationService } from "../promotion/order-promotion-integration.service";
 
-import { OrderOutboxIntegrationService } from '../outbox/order-outbox-integration.service';
+import { OrderOutboxIntegrationService } from "../outbox/order-outbox-integration.service";
 
-import { OrderCreatedEventService } from '../outbox/order-created-event.service';
-import { OrderCartCheckoutService } from './order-cart-checkout.service';
+import { OrderCreatedEventService } from "../outbox/order-created-event.service";
+import { OrderCartCheckoutService } from "./order-cart-checkout.service";
 
-import type { PersistedOrder } from '../persistence/order-persistence.service';
+import type { PersistedOrder } from "../persistence/order-persistence.service";
 
-import type { OrderPlacementTransactionContext } from './order-placement-application.service';
+import type { OrderPlacementTransactionContext } from "./order-placement-application.service";
 
-import type { OrderInventoryIntegrationResult } from '../inventory/order-inventory-integration.service';
+import type { OrderInventoryIntegrationResult } from "../inventory/order-inventory-integration.service";
 
-import type { OrderPromotionIntegrationResult } from '../promotion/order-promotion-integration.service';
+import type { OrderPromotionIntegrationResult } from "../promotion/order-promotion-integration.service";
 
-import type { OrderOutboxResult } from '../outbox/order-outbox-integration.service';
+import type { OrderOutboxResult } from "../outbox/order-outbox-integration.service";
 
 export interface OrderCreationOrchestrationResult {
   order: PersistedOrder;
-  inventory: OrderInventoryIntegrationResult['inventory'];
+  inventory: OrderInventoryIntegrationResult["inventory"];
   promotion: OrderPromotionIntegrationResult;
   outbox: OrderOutboxResult;
 }
@@ -50,23 +50,13 @@ export class OrderCreationOrchestrationService {
   ): Promise<OrderCreationOrchestrationResult> {
     await this.cartCheckout.consume(context);
 
-    const { order, inventory } =
-      await this.inventory.createAndDeduct(context);
+    const { order, inventory } = await this.inventory.createAndDeduct(context);
 
-    const promotion = await this.promotion.apply(
-      context,
-      order,
-    );
+    const promotion = await this.promotion.apply(context, order);
 
-    const outbox = await this.outbox.enqueueForNewOrder(
-      context.tx,
-      order,
-    );
+    const outbox = await this.outbox.enqueueForNewOrder(context.tx, order);
 
-    await this.events.record(
-      context.tx,
-      order,
-    );
+    await this.events.record(context.tx, order);
 
     return {
       order,

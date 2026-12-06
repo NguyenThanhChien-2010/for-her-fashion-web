@@ -1,11 +1,24 @@
-import { IsIn, IsString, Length, Matches, ValidateIf, IsDateString } from 'class-validator';
-import { PaymentMethod, SyncState } from '@prisma/client';
-import { POSITIVE_INT32_ID_PATTERN } from '../../../../common/validators/positive-int32-id';
-import { CustomerOrderQueryDto } from './customer-order-query.dto';
+import {
+  IsIn,
+  IsString,
+  Length,
+  Matches,
+  ValidateIf,
+  IsDateString,
+} from "class-validator";
+import { PaymentMethod, SyncState } from "@prisma/client";
+import { POSITIVE_INT32_ID_PATTERN } from "../../../../common/validators/positive-int32-id";
+import { CustomerOrderQueryDto } from "./customer-order-query.dto";
 
 export const ADMIN_ORDER_STATUSES = [
-  'AWAITING_PAYMENT', 'AWAITING_CONFIRMATION', 'CONFIRMED', 'PREPARING',
-  'SHIPPING', 'DELIVERED', 'CANCELLED', 'DELIVERY_UNSUCCESSFUL',
+  "AWAITING_PAYMENT",
+  "AWAITING_CONFIRMATION",
+  "CONFIRMED",
+  "PREPARING",
+  "SHIPPING",
+  "DELIVERED",
+  "CANCELLED",
+  "DELIVERY_UNSUCCESSFUL",
 ] as const;
 export type AdminOrderStatus = (typeof ADMIN_ORDER_STATUSES)[number];
 const datePattern = /^\d{4}-\d{2}-\d{2}$(?![\s\S])/;
@@ -41,8 +54,8 @@ export class AdminOrderQueryDto extends CustomerOrderQueryDto {
   @IsDateString({ strict: true })
   createdTo?: string;
 
-  @IsIn(['NEWEST', 'OLDEST'])
-  sort: 'NEWEST' | 'OLDEST' = 'NEWEST';
+  @IsIn(["NEWEST", "OLDEST"])
+  sort: "NEWEST" | "OLDEST" = "NEWEST";
 }
 
 export class AdminAccountOrderParamsDto {

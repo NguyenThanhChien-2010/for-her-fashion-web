@@ -3,12 +3,12 @@ import {
   Injectable,
   InternalServerErrorException,
   UnprocessableEntityException,
-} from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+} from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 
-import { apiErrorPayload, ErrorCode } from '../../common/errors/api-error';
-import { PrismaService } from '../prisma/prisma.service';
-import type { MembershipPolicyUpdateDto } from './dto/membership.dto';
+import { apiErrorPayload, ErrorCode } from "../../../common/errors/api-error";
+import { PrismaService } from "../../prisma/prisma.service";
+import type { MembershipPolicyUpdateDto } from "../dto/membership.dto";
 import {
   defaultTierRules,
   initialPolicy,
@@ -16,29 +16,29 @@ import {
   maxMembershipThreshold,
   rankedTiers,
   tierNames,
-} from './membership.rules';
+} from "../membership.rules";
 import type {
   MembershipPolicyView,
   MembershipTierRule,
-} from './membership.rules';
+} from "../membership.rules";
 
 type TierRuleFields = Partial<Record<keyof MembershipTierRule, unknown>>;
 
 function matchesTier(
   value: unknown,
-  tier: MembershipTierRule['tier'],
+  tier: MembershipTierRule["tier"],
 ): value is TierRuleFields {
   return (
-    typeof value === 'object' &&
+    typeof value === "object" &&
     value !== null &&
-    'tier' in value &&
+    "tier" in value &&
     value.tier === tier
   );
 }
 
 function isDiscountPercent(value: unknown): value is number {
   return (
-    typeof value === 'number' &&
+    typeof value === "number" &&
     value >= 0 &&
     value <= 100 &&
     new Prisma.Decimal(value).decimalPlaces() <= 2
@@ -58,7 +58,7 @@ function readTierRules(value: unknown): MembershipTierRule[] | undefined {
 
     const { threshold, regularDiscountPercent, birthdayDiscountPercent } = rule;
     if (
-      typeof threshold !== 'number' ||
+      typeof threshold !== "number" ||
       !Number.isSafeInteger(threshold) ||
       threshold <= previousThreshold ||
       threshold > maxMembershipThreshold ||
@@ -87,7 +87,7 @@ export class MembershipPolicyService {
   ): Promise<MembershipPolicyView> {
     const policy = await tx.membershipPolicy.findFirst({
       where: { effectiveFrom: { lte: new Date() } },
-      orderBy: { version: 'desc' },
+      orderBy: { version: "desc" },
     });
     const tiers = policy
       ? readTierRules(policy.tierRules)
@@ -96,7 +96,7 @@ export class MembershipPolicyService {
       throw new InternalServerErrorException(
         apiErrorPayload(
           ErrorCode.INTERNAL_SERVER_ERROR,
-          'Cấu hình hạng của chính sách thành viên đang hiệu lực không hợp lệ.',
+          "Cấu hình hạng của chính sách thành viên đang hiệu lực không hợp lệ.",
         ),
       );
     }
@@ -120,7 +120,7 @@ export class MembershipPolicyService {
       throw new UnprocessableEntityException(
         apiErrorPayload(
           ErrorCode.BUSINESS_RULE_VIOLATION,
-          'Cần đủ ba hạng LOYAL, VIP và SUPER_VIP với ngưỡng tăng dần. Mức giảm từ 0 đến 100% và tối đa hai chữ số thập phân.',
+          "Cần đủ ba hạng LOYAL, VIP và SUPER_VIP với ngưỡng tăng dần. Mức giảm từ 0 đến 100% và tối đa hai chữ số thập phân.",
         ),
       );
     }
@@ -131,7 +131,7 @@ export class MembershipPolicyService {
         if (before.version !== dto.version) throw this.versionConflict();
 
         const latest = await tx.membershipPolicy.findFirst({
-          orderBy: { version: 'desc' },
+          orderBy: { version: "desc" },
         });
         if (latest && latest.version !== before.version)
           throw this.versionConflict();
@@ -162,29 +162,39 @@ export class MembershipPolicyService {
             createdBy: actorId,
           },
         });
-        for (const [index, rule] of tiers.entries()) {
-          const fields = {
+        const tierUpdates = tiers.map((rule, index) => ({
+          rule,
+          index,
+          fields: {
             minSpent: rule.threshold,
             regularDiscountPercent: rule.regularDiscountPercent,
             birthdayDiscountPercent: rule.birthdayDiscountPercent,
-          };
-          const existing = await tx.membershipTier.updateMany({
-            where: { name: { in: tierNames[rule.tier] } },
-            data: fields,
-          });
-          if (existing.count === 0) {
-            await tx.membershipTier.upsert({
-              where: { name: rule.tier },
-              create: { name: rule.tier, sortOrder: index + 1, ...fields },
-              update: fields,
-            });
-          }
-        }
+          },
+        }));
+        const updatedTiers = await Promise.all(
+          tierUpdates.map(({ rule, fields }) =>
+            tx.membershipTier.updateMany({
+              where: { name: { in: tierNames[rule.tier] } },
+              data: fields,
+            }),
+          ),
+        );
+        await Promise.all(
+          tierUpdates.map(({ rule, index, fields }, tierIndex) =>
+            updatedTiers[tierIndex].count === 0
+              ? tx.membershipTier.upsert({
+                  where: { name: rule.tier },
+                  create: { name: rule.tier, sortOrder: index + 1, ...fields },
+                  update: fields,
+                })
+              : Promise.resolve(),
+          ),
+        );
         await tx.auditLog.create({
           data: {
             actorId,
-            action: 'MEMBERSHIP_POLICY_UPDATE',
-            entityType: 'MEMBERSHIP_POLICY',
+            action: "MEMBERSHIP_POLICY_UPDATE",
+            entityType: "MEMBERSHIP_POLICY",
             entityId: String(after.version),
             before: { ...before },
             after: { ...after, reason: dto.reason },
@@ -202,7 +212,7 @@ export class MembershipPolicyService {
     return new ConflictException(
       apiErrorPayload(
         ErrorCode.VERSION_CONFLICT,
-        'Phiên bản chính sách đã thay đổi. Vui lòng tải lại chính sách thành viên.',
+        "Phiên bản chính sách đã thay đổi. Vui lòng tải lại chính sách thành viên.",
       ),
     );
   }

@@ -4,7 +4,7 @@ import {
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 
-import { PrismaService } from "../prisma/prisma.service";
+import { PrismaService } from "../../prisma/prisma.service";
 import { MembershipPolicyService } from "./membership-policy.service";
 
 const tiers = [

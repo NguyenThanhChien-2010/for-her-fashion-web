@@ -1,7 +1,7 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import { DeliveryStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
-import type { Prisma } from '@prisma/client';
-import type { PersistedOrder } from '../persistence/order-persistence.service';
+import { Injectable, InternalServerErrorException } from "@nestjs/common";
+import { DeliveryStatus, PaymentMethod, PaymentStatus } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+import type { PersistedOrder } from "../persistence/order-persistence.service";
 
 /** Only call once within the original order-creation transaction.
  * EventOutbox has no uniqueness constraint; idempotency is enforced by the
@@ -10,23 +10,36 @@ import type { PersistedOrder } from '../persistence/order-persistence.service';
 @Injectable()
 export class OrderCreatedEventService {
   async record(tx: Prisma.TransactionClient, order: Readonly<PersistedOrder>) {
-    if (!Number.isSafeInteger(order.id) || order.id <= 0 || order.id > 2147483647 ||
-        order.version !== 1 || order.paymentStatus !== PaymentStatus.UNPAID ||
-        order.deliveryStatus !== DeliveryStatus.NOT_SHIPPED ||
-        !((order.paymentMethod === PaymentMethod.COD &&
-           order.status === 'AWAITING_CONFIRMATION' && order.paymentExpiresAt === null) ||
-          (order.paymentMethod === PaymentMethod.MOMO &&
-           order.status === 'AWAITING_PAYMENT' &&
-           order.paymentExpiresAt instanceof Date &&
-           Number.isFinite(order.paymentExpiresAt.getTime())))) {
-      throw new InternalServerErrorException('Inconsistent OrderCreated event data.');
+    if (
+      !Number.isSafeInteger(order.id) ||
+      order.id <= 0 ||
+      order.id > 2147483647 ||
+      order.version !== 1 ||
+      order.paymentStatus !== PaymentStatus.UNPAID ||
+      order.deliveryStatus !== DeliveryStatus.NOT_SHIPPED ||
+      !(
+        (order.paymentMethod === PaymentMethod.COD &&
+          order.status === "AWAITING_CONFIRMATION" &&
+          order.paymentExpiresAt === null) ||
+        (order.paymentMethod === PaymentMethod.MOMO &&
+          order.status === "AWAITING_PAYMENT" &&
+          order.paymentExpiresAt instanceof Date &&
+          Number.isFinite(order.paymentExpiresAt.getTime()))
+      )
+    ) {
+      throw new InternalServerErrorException(
+        "Inconsistent OrderCreated event data.",
+      );
     }
     return await tx.eventOutbox.create({
       data: {
-        eventType: 'OrderCreated',
-        aggregateType: 'Order',
+        eventType: "OrderCreated",
+        aggregateType: "Order",
         aggregateId: String(order.id),
-        payload: { orderId: String(order.id), paymentMethod: order.paymentMethod },
+        payload: {
+          orderId: String(order.id),
+          paymentMethod: order.paymentMethod,
+        },
       },
     });
   }

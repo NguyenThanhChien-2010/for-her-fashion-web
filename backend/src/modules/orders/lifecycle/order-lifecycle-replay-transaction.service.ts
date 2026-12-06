@@ -1,34 +1,29 @@
-
 import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import { DeliveryStatus, Prisma } from '@prisma/client';
-import { buildOrderLifecycleEvents } from './order-lifecycle-event.contract';
-import { evaluateLifecycleEffects } from './order-lifecycle-effects.policy';
-import type { LifecyclePersistenceResult } from './order-lifecycle-persistence.service';
+import { DeliveryStatus, Prisma } from "@prisma/client";
+import { buildOrderLifecycleEvents } from "./order-lifecycle-event.contract";
+import { evaluateLifecycleEffects } from "./order-lifecycle-effects.policy";
+import type { LifecyclePersistenceResult } from "./order-lifecycle-persistence.service";
 
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from "../../prisma/prisma.service";
 
-import {
-  buildLifecycleEventIdentity,
-} from './order-lifecycle-event.identity';
+import { buildLifecycleEventIdentity } from "./order-lifecycle-event.identity";
 
 import {
   buildLifecycleRequestHash,
   type LifecycleHashRequest,
-} from './order-lifecycle-request-hash';
+} from "./order-lifecycle-request-hash";
 
-import {
-  OrderLifecycleReplayService,
-} from './order-lifecycle-replay.service';
+import { OrderLifecycleReplayService } from "./order-lifecycle-replay.service";
 
 import {
   OrderLifecycleOrchestrationService,
   type LifecycleOrchestrationResult,
-} from './order-lifecycle-orchestration.service';
+} from "./order-lifecycle-orchestration.service";
 
 const deliveryStatuses = new Set<string>(Object.values(DeliveryStatus));
 
@@ -52,17 +47,26 @@ function matchesResponseOperation(
   request: LifecycleHashRequest,
 ): boolean {
   switch (request.operation) {
-    case 'CANCEL':
-      return result.toStatus === 'CANCELLED' && result.historySource === 'KIOTVIET' &&
-        result.reason === request.reason.trim();
-    case 'PAYMENT_EXPIRED':
-      return result.toStatus === 'CANCELLED' && result.historySource === 'SYSTEM';
-    case 'DELIVERY_FAILED':
-      return result.toStatus === 'SHIPPING' && result.deliveryStatus === 'FAILED';
-    case 'DELIVERY_RETURNING':
-      return result.toStatus === 'SHIPPING' && result.deliveryStatus === 'RETURNING';
-    case 'DELIVERY_RETURN_RECEIVED':
-      return result.toStatus === 'DELIVERY_UNSUCCESSFUL';
+    case "CANCEL":
+      return (
+        result.toStatus === "CANCELLED" &&
+        result.historySource === "KIOTVIET" &&
+        result.reason === request.reason.trim()
+      );
+    case "PAYMENT_EXPIRED":
+      return (
+        result.toStatus === "CANCELLED" && result.historySource === "SYSTEM"
+      );
+    case "DELIVERY_FAILED":
+      return (
+        result.toStatus === "SHIPPING" && result.deliveryStatus === "FAILED"
+      );
+    case "DELIVERY_RETURNING":
+      return (
+        result.toStatus === "SHIPPING" && result.deliveryStatus === "RETURNING"
+      );
+    case "DELIVERY_RETURN_RECEIVED":
+      return result.toStatus === "DELIVERY_UNSUCCESSFUL";
   }
 }
 
@@ -74,43 +78,30 @@ export class OrderLifecycleReplayTransactionService {
     private readonly orchestration: OrderLifecycleOrchestrationService,
   ) {}
 
-  private validateCommand(
-    command: Readonly<LifecycleReplayCommand>,
-  ): void {
+  private validateCommand(command: Readonly<LifecycleReplayCommand>): void {
     if (
       command.sourceVerified !== true ||
       !Number.isInteger(command.expectedVersion) ||
       command.expectedVersion < 1 ||
       command.expectedVersion > 2_147_483_647
     ) {
-      throw new BadRequestException(
-        'Invalid verified lifecycle command.',
-      );
+      throw new BadRequestException("Invalid verified lifecycle command.");
     }
 
     if (
-      command.request.operation === 'PAYMENT_EXPIRED' &&
-      (
-        command.paymentVerified !== true ||
+      command.request.operation === "PAYMENT_EXPIRED" &&
+      (command.paymentVerified !== true ||
         !(command.evaluatedAt instanceof Date) ||
-        !Number.isFinite(command.evaluatedAt.getTime())
-      )
+        !Number.isFinite(command.evaluatedAt.getTime()))
     ) {
-      throw new BadRequestException(
-        'Payment expiry evidence is incomplete.',
-      );
+      throw new BadRequestException("Payment expiry evidence is incomplete.");
     }
 
     if (
-      command.request.operation === 'DELIVERY_RETURN_RECEIVED' &&
-      (
-        command.deliveryTerminated !== true ||
-        command.receiptVerified !== true
-      )
+      command.request.operation === "DELIVERY_RETURN_RECEIVED" &&
+      (command.deliveryTerminated !== true || command.receiptVerified !== true)
     ) {
-      throw new BadRequestException(
-        'Delivery return evidence is incomplete.',
-      );
+      throw new BadRequestException("Delivery return evidence is incomplete.");
     }
   }
 
@@ -121,23 +112,23 @@ export class OrderLifecycleReplayTransactionService {
     const request = command.request;
 
     switch (request.operation) {
-      case 'CANCEL':
+      case "CANCEL":
         return this.orchestration.cancel(
           tx,
           request.orderId,
           command.expectedVersion,
           {
-            source: 'KIOTVIET',
+            source: "KIOTVIET",
             verified: true,
             reason: request.reason.trim(),
           },
           request.disposition,
         );
 
-      case 'PAYMENT_EXPIRED': {
+      case "PAYMENT_EXPIRED": {
         if (!command.evaluatedAt) {
           throw new BadRequestException(
-            'Missing payment evaluation timestamp.',
+            "Missing payment evaluation timestamp.",
           );
         }
 
@@ -146,7 +137,7 @@ export class OrderLifecycleReplayTransactionService {
           request.orderId,
           command.expectedVersion,
           {
-            source: 'PAYMENT_EXPIRED',
+            source: "PAYMENT_EXPIRED",
             verified: true,
             paymentOutcome: request.paymentOutcome,
             now: command.evaluatedAt,
@@ -155,41 +146,34 @@ export class OrderLifecycleReplayTransactionService {
         );
       }
 
-      case 'DELIVERY_FAILED':
-      case 'DELIVERY_RETURNING':
+      case "DELIVERY_FAILED":
+      case "DELIVERY_RETURNING":
         return this.orchestration.recordDeliveryFailure(
           tx,
           request.orderId,
           command.expectedVersion,
           {
-            source: 'KIOTVIET',
+            source: "KIOTVIET",
             verified: true,
             kind:
-              request.operation === 'DELIVERY_FAILED'
-                ? 'FAILED'
-                : 'RETURNING',
+              request.operation === "DELIVERY_FAILED" ? "FAILED" : "RETURNING",
             occurredAt: request.occurredAt,
           },
         );
 
-      case 'DELIVERY_RETURN_RECEIVED':
-        return this.orchestration.finalizeDeliveryReturn(
-          tx,
-          {
-            orderId: request.orderId,
-            expectedVersion: command.expectedVersion,
-            receiptId: request.receiptId,
-            sourceDocumentId: request.sourceDocumentId,
-            sourceVerified: true,
-            deliveryTerminated: true,
-            receiptVerified: true,
-          },
-        );
+      case "DELIVERY_RETURN_RECEIVED":
+        return this.orchestration.finalizeDeliveryReturn(tx, {
+          orderId: request.orderId,
+          expectedVersion: command.expectedVersion,
+          receiptId: request.receiptId,
+          sourceDocumentId: request.sourceDocumentId,
+          sourceVerified: true,
+          deliveryTerminated: true,
+          receiptVerified: true,
+        });
     }
 
-    throw new BadRequestException(
-      'Unsupported lifecycle operation.',
-    );
+    throw new BadRequestException("Unsupported lifecycle operation.");
   }
 
   private serialize(
@@ -200,14 +184,12 @@ export class OrderLifecycleReplayTransactionService {
 
     if (
       transition.orderId !== command.request.orderId ||
-      transition.previousVersion !==
-        command.expectedVersion ||
+      transition.previousVersion !== command.expectedVersion ||
       transition.version !==
-        transition.previousVersion +
-          (transition.changed ? 1 : 0)
+        transition.previousVersion + (transition.changed ? 1 : 0)
     ) {
       throw new InternalServerErrorException(
-        'Invalid lifecycle transaction result.',
+        "Invalid lifecycle transaction result.",
       );
     }
 
@@ -223,8 +205,7 @@ export class OrderLifecycleReplayTransactionService {
       deliveryStatus: transition.deliveryStatus,
       reason: transition.reason,
       historySource: transition.historySource,
-      requiresReturnReconciliation:
-        transition.requiresReturnReconciliation,
+      requiresReturnReconciliation: transition.requiresReturnReconciliation,
       historyRecorded: result.historyRecorded,
       eventsRecorded: result.eventsRecorded,
       effects: {
@@ -239,24 +220,28 @@ export class OrderLifecycleReplayTransactionService {
     response: Prisma.JsonValue,
     request: LifecycleHashRequest,
   ): void {
-    const invalid = () => new InternalServerErrorException(
-      'Invalid stored lifecycle response.',
-    );
-    if (!response || typeof response !== 'object' || Array.isArray(response)) {
+    const invalid = () =>
+      new InternalServerErrorException("Invalid stored lifecycle response.");
+    if (!response || typeof response !== "object" || Array.isArray(response)) {
       throw invalid();
     }
     const r = response;
     if (
-      r.schemaVersion !== 1 || r.orderId !== request.orderId ||
-      r.operation !== request.operation || typeof r.changed !== 'boolean' ||
-      typeof r.previousVersion !== 'number' || typeof r.version !== 'number' ||
-      typeof r.fromStatus !== 'string' || typeof r.toStatus !== 'string' ||
-      typeof r.deliveryStatus !== 'string' ||
+      r.schemaVersion !== 1 ||
+      r.orderId !== request.orderId ||
+      r.operation !== request.operation ||
+      typeof r.changed !== "boolean" ||
+      typeof r.previousVersion !== "number" ||
+      typeof r.version !== "number" ||
+      typeof r.fromStatus !== "string" ||
+      typeof r.toStatus !== "string" ||
+      typeof r.deliveryStatus !== "string" ||
       !deliveryStatuses.has(r.deliveryStatus) ||
-      (r.reason !== null && typeof r.reason !== 'string') ||
-      (r.historySource !== 'KIOTVIET' && r.historySource !== 'SYSTEM') ||
-      typeof r.requiresReturnReconciliation !== 'boolean' ||
-      typeof r.historyRecorded !== 'boolean' || typeof r.eventsRecorded !== 'number'
+      (r.reason !== null && typeof r.reason !== "string") ||
+      (r.historySource !== "KIOTVIET" && r.historySource !== "SYSTEM") ||
+      typeof r.requiresReturnReconciliation !== "boolean" ||
+      typeof r.historyRecorded !== "boolean" ||
+      typeof r.eventsRecorded !== "number"
     ) {
       throw invalid();
     }
@@ -269,7 +254,7 @@ export class OrderLifecycleReplayTransactionService {
       toStatus: r.toStatus,
       deliveryStatus: r.deliveryStatus as DeliveryStatus,
       reason: r.reason,
-      historySource: r.historySource as 'KIOTVIET' | 'SYSTEM',
+      historySource: r.historySource as "KIOTVIET" | "SYSTEM",
       requiresReturnReconciliation: r.requiresReturnReconciliation,
     };
     const events = buildOrderLifecycleEvents(transition);
@@ -284,13 +269,19 @@ export class OrderLifecycleReplayTransactionService {
     }
     const effects = evaluateLifecycleEffects(
       transition,
-      request.operation === 'CANCEL' || request.operation === 'PAYMENT_EXPIRED'
-        ? request.disposition : 'VERIFIED_KIOTVIET',
+      request.operation === "CANCEL" || request.operation === "PAYMENT_EXPIRED"
+        ? request.disposition
+        : "VERIFIED_KIOTVIET",
     );
     const actual = r.effects;
-    if (!actual || typeof actual !== 'object' || Array.isArray(actual) ||
-        actual.inventory !== effects.inventory || actual.promotion !== effects.promotion ||
-        actual.payment !== effects.payment) {
+    if (
+      !actual ||
+      typeof actual !== "object" ||
+      Array.isArray(actual) ||
+      actual.inventory !== effects.inventory ||
+      actual.promotion !== effects.promotion ||
+      actual.payment !== effects.payment
+    ) {
       throw invalid();
     }
   }
@@ -305,8 +296,8 @@ export class OrderLifecycleReplayTransactionService {
     buildLifecycleRequestHash(command.request);
     const incoming = command.request;
     const request: LifecycleHashRequest =
-      incoming.operation === 'DELIVERY_FAILED' ||
-      incoming.operation === 'DELIVERY_RETURNING'
+      incoming.operation === "DELIVERY_FAILED" ||
+      incoming.operation === "DELIVERY_RETURNING"
         ? {
             ...incoming,
             occurredAt: new Date(incoming.occurredAt),
@@ -323,26 +314,18 @@ export class OrderLifecycleReplayTransactionService {
 
     const identity = buildLifecycleEventIdentity({
       orderId: request.orderId,
-      source:
-        request.operation === 'PAYMENT_EXPIRED'
-          ? 'PAYMENT'
-          : 'KIOTVIET',
+      source: request.operation === "PAYMENT_EXPIRED" ? "PAYMENT" : "KIOTVIET",
       sourceEventId: request.sourceEventId,
       operation: request.operation,
     });
 
-    const requestHash =
-      buildLifecycleRequestHash(request);
+    const requestHash = buildLifecycleRequestHash(request);
 
     return await this.prisma.$transaction(
-      async tx => {
-        const claim = await this.replay.claim(
-          tx,
-          identity,
-          requestHash,
-        );
+      async (tx) => {
+        const claim = await this.replay.claim(tx, identity, requestHash);
 
-        if (claim.kind === 'REPLAY') {
+        if (claim.kind === "REPLAY") {
           const response = claim.response;
 
           this.validateResponse(response, request);
@@ -353,15 +336,9 @@ export class OrderLifecycleReplayTransactionService {
           };
         }
 
-        const result = await this.dispatch(
-          tx,
-          snapshot,
-        );
+        const result = await this.dispatch(tx, snapshot);
 
-        const response = this.serialize(
-          result,
-          snapshot,
-        );
+        const response = this.serialize(result, snapshot);
 
         this.validateResponse(response, request);
 
@@ -379,8 +356,7 @@ export class OrderLifecycleReplayTransactionService {
         };
       },
       {
-        isolationLevel:
-          Prisma.TransactionIsolationLevel.ReadCommitted,
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
         maxWait: 5000,
         timeout: 15000,
       },

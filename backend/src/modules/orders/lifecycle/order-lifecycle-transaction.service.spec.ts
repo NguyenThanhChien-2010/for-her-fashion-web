@@ -1,45 +1,37 @@
+import { ConflictException } from "@nestjs/common";
 
-import { ConflictException } from '@nestjs/common';
+import { DeliveryStatus, Prisma } from "@prisma/client";
 
-import {
-  DeliveryStatus,
-  Prisma,
-} from '@prisma/client';
+import { PrismaService } from "../../prisma/prisma.service";
 
-import { PrismaService } from '../../prisma/prisma.service';
-
-import type {
-  FinalizeDeliveryReturnCommand,
-} from './order-delivery-return.service';
+import type { FinalizeDeliveryReturnCommand } from "./order-delivery-return.service";
 
 import {
   OrderLifecycleOrchestrationService,
   type LifecycleOrchestrationResult,
-} from './order-lifecycle-orchestration.service';
+} from "./order-lifecycle-orchestration.service";
 
-import {
-  OrderLifecycleTransactionService,
-} from './order-lifecycle-transaction.service';
+import { OrderLifecycleTransactionService } from "./order-lifecycle-transaction.service";
 
-const now = new Date('2026-12-01T09:00:00Z');
+const now = new Date("2026-12-01T09:00:00Z");
 
 const kiot = {
-  source: 'KIOTVIET',
+  source: "KIOTVIET",
   verified: true,
-  reason: 'Verified cancellation',
+  reason: "Verified cancellation",
 } as const;
 
 const expired = {
-  source: 'PAYMENT_EXPIRED',
+  source: "PAYMENT_EXPIRED",
   verified: true,
-  paymentOutcome: 'NOT_COLLECTED',
+  paymentOutcome: "NOT_COLLECTED",
   now,
 } as const;
 
 const failed = {
-  source: 'KIOTVIET',
+  source: "KIOTVIET",
   verified: true,
-  kind: 'FAILED',
+  kind: "FAILED",
   occurredAt: now,
 } as const;
 
@@ -47,7 +39,7 @@ const command: FinalizeDeliveryReturnCommand = {
   orderId: 1,
   expectedVersion: 3,
   receiptId: 7,
-  sourceDocumentId: 'KV-RETURN-7',
+  sourceDocumentId: "KV-RETURN-7",
   sourceVerified: true,
   deliveryTerminated: true,
   receiptVerified: true,
@@ -60,24 +52,24 @@ function result(): LifecycleOrchestrationResult {
       orderId: 1,
       previousVersion: 3,
       version: 4,
-      fromStatus: 'AWAITING_CONFIRMATION',
-      toStatus: 'CANCELLED',
+      fromStatus: "AWAITING_CONFIRMATION",
+      toStatus: "CANCELLED",
       deliveryStatus: DeliveryStatus.NOT_SHIPPED,
       reason: kiot.reason,
-      historySource: 'KIOTVIET',
+      historySource: "KIOTVIET",
       requiresReturnReconciliation: false,
     },
     historyRecorded: true,
     eventsRecorded: 2,
     effects: {
-      inventory: 'CANCELLATION_RECONCILIATION_REQUIRED',
-      promotion: 'CANCELLATION_REVIEW_REQUIRED',
-      payment: 'PAYMENT_REVIEW_REQUIRED',
+      inventory: "CANCELLATION_RECONCILIATION_REQUIRED",
+      promotion: "CANCELLATION_REVIEW_REQUIRED",
+      payment: "PAYMENT_REVIEW_REQUIRED",
     },
   };
 }
 
-describe('M06 lifecycle transaction owner', () => {
+describe("M06 lifecycle transaction owner", () => {
   const transaction = jest.fn();
 
   const cancel = jest.fn();
@@ -96,10 +88,7 @@ describe('M06 lifecycle transaction owner', () => {
     finalizeDeliveryReturn,
   } as unknown as OrderLifecycleOrchestrationService;
 
-  const service = new OrderLifecycleTransactionService(
-    prisma,
-    orchestration,
-  );
+  const service = new OrderLifecycleTransactionService(prisma, orchestration);
 
   beforeEach(() => {
     jest.resetAllMocks();
@@ -120,45 +109,25 @@ describe('M06 lifecycle transaction owner', () => {
   });
 
   function cancelOrder() {
-    return service.cancel(
-      1,
-      3,
-      kiot,
-      'VERIFIED_KIOTVIET',
-    );
+    return service.cancel(1, 3, kiot, "VERIFIED_KIOTVIET");
   }
 
-  it('opens one ReadCommitted transaction for cancellation', async () => {
+  it("opens one ReadCommitted transaction for cancellation", async () => {
     expect(await cancelOrder()).toEqual(result());
 
     expect(transaction).toHaveBeenCalledTimes(1);
 
-    expect(transaction).toHaveBeenCalledWith(
-      expect.any(Function),
-      {
-        isolationLevel:
-          Prisma.TransactionIsolationLevel.ReadCommitted,
-        maxWait: 5000,
-        timeout: 15000,
-      },
-    );
+    expect(transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      maxWait: 5000,
+      timeout: 15000,
+    });
 
-    expect(cancel).toHaveBeenCalledWith(
-      tx,
-      1,
-      3,
-      kiot,
-      'VERIFIED_KIOTVIET',
-    );
+    expect(cancel).toHaveBeenCalledWith(tx, 1, 3, kiot, "VERIFIED_KIOTVIET");
   });
 
-  it('forwards payment expiry evidence unchanged', async () => {
-    await service.cancel(
-      1,
-      3,
-      expired,
-      'VERIFIED_LOCAL_ONLY',
-    );
+  it("forwards payment expiry evidence unchanged", async () => {
+    await service.cancel(1, 3, expired, "VERIFIED_LOCAL_ONLY");
 
     expect(transaction).toHaveBeenCalledTimes(1);
 
@@ -167,50 +136,30 @@ describe('M06 lifecycle transaction owner', () => {
       1,
       3,
       expired,
-      'VERIFIED_LOCAL_ONLY',
+      "VERIFIED_LOCAL_ONLY",
     );
   });
 
-  it('opens one transaction for delivery failure', async () => {
-    expect(await service.recordDeliveryFailure(
-      1,
-      3,
-      failed,
-    )).toEqual(result());
+  it("opens one transaction for delivery failure", async () => {
+    expect(await service.recordDeliveryFailure(1, 3, failed)).toEqual(result());
 
     expect(transaction).toHaveBeenCalledTimes(1);
 
-    expect(
-      recordDeliveryFailure,
-    ).toHaveBeenCalledWith(
-      tx,
-      1,
-      3,
-      failed,
-    );
+    expect(recordDeliveryFailure).toHaveBeenCalledWith(tx, 1, 3, failed);
 
     expect(cancel).not.toHaveBeenCalled();
   });
 
-  it('opens one transaction for delivery return finalization', async () => {
-    expect(
-      await service.finalizeDeliveryReturn(command),
-    ).toEqual(result());
+  it("opens one transaction for delivery return finalization", async () => {
+    expect(await service.finalizeDeliveryReturn(command)).toEqual(result());
 
     expect(transaction).toHaveBeenCalledTimes(1);
 
-    expect(
-      finalizeDeliveryReturn,
-    ).toHaveBeenCalledWith(
-      tx,
-      command,
-    );
+    expect(finalizeDeliveryReturn).toHaveBeenCalledWith(tx, command);
   });
 
-  it('propagates cancellation conflict without retrying', async () => {
-    const failure = new ConflictException(
-      'Order version changed.',
-    );
+  it("propagates cancellation conflict without retrying", async () => {
+    const failure = new ConflictException("Order version changed.");
 
     cancel.mockRejectedValueOnce(failure);
 
@@ -220,8 +169,8 @@ describe('M06 lifecycle transaction owner', () => {
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
-  it('propagates history failure outside the transaction', async () => {
-    const failure = new Error('History write failure');
+  it("propagates history failure outside the transaction", async () => {
+    const failure = new Error("History write failure");
 
     cancel.mockRejectedValueOnce(failure);
 
@@ -230,8 +179,8 @@ describe('M06 lifecycle transaction owner', () => {
     expect(transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('propagates outbox failure outside the transaction', async () => {
-    const failure = new Error('Outbox write failure');
+  it("propagates outbox failure outside the transaction", async () => {
+    const failure = new Error("Outbox write failure");
 
     cancel.mockRejectedValueOnce(failure);
 
@@ -240,44 +189,30 @@ describe('M06 lifecycle transaction owner', () => {
     expect(transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('propagates delivery failure errors', async () => {
-    const failure = new Error(
-      'Delivery persistence failed',
-    );
+  it("propagates delivery failure errors", async () => {
+    const failure = new Error("Delivery persistence failed");
 
-    recordDeliveryFailure.mockRejectedValueOnce(
+    recordDeliveryFailure.mockRejectedValueOnce(failure);
+
+    await expect(service.recordDeliveryFailure(1, 3, failed)).rejects.toBe(
       failure,
     );
-
-    await expect(service.recordDeliveryFailure(
-      1,
-      3,
-      failed,
-    )).rejects.toBe(failure);
 
     expect(transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('propagates return finalization errors', async () => {
-    const failure = new Error(
-      'Return finalization failed',
-    );
+  it("propagates return finalization errors", async () => {
+    const failure = new Error("Return finalization failed");
 
-    finalizeDeliveryReturn.mockRejectedValueOnce(
-      failure,
-    );
+    finalizeDeliveryReturn.mockRejectedValueOnce(failure);
 
-    await expect(
-      service.finalizeDeliveryReturn(command),
-    ).rejects.toBe(failure);
+    await expect(service.finalizeDeliveryReturn(command)).rejects.toBe(failure);
 
     expect(transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('does not execute orchestration if transaction cannot start', async () => {
-    const failure = new Error(
-      'Transaction connection unavailable',
-    );
+  it("does not execute orchestration if transaction cannot start", async () => {
+    const failure = new Error("Transaction connection unavailable");
 
     transaction.mockRejectedValueOnce(failure);
 
@@ -286,10 +221,8 @@ describe('M06 lifecycle transaction owner', () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
-  it('does not report success when commit fails', async () => {
-    const failure = new Error(
-      'Transaction commit failed',
-    );
+  it("does not report success when commit fails", async () => {
+    const failure = new Error("Transaction commit failed");
 
     transaction.mockImplementationOnce(
       async (
@@ -308,7 +241,7 @@ describe('M06 lifecycle transaction owner', () => {
     expect(transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('does not mutate the return command', async () => {
+  it("does not mutate the return command", async () => {
     const frozen = Object.freeze({
       ...command,
     });

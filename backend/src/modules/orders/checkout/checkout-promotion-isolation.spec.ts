@@ -1,15 +1,15 @@
-import { UnprocessableEntityException } from '@nestjs/common';
+import { UnprocessableEntityException } from "@nestjs/common";
 
-import { PromotionType } from '@prisma/client';
-import type { Prisma } from '@prisma/client';
+import { PromotionType } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
-import { VoucherDiscountService } from '../../vouchers/voucher-discount.service';
+import { VoucherDiscountService } from "../../vouchers/voucher-discount.service";
 
-import { MembershipBenefitsService } from '../../membership/membership-benefits.service';
+import { MembershipBenefitsService } from "../../membership/benefits/membership-benefits.service";
 
-import { CheckoutPromotionService } from './checkout-promotion.service';
+import { CheckoutPromotionService } from "./checkout-promotion.service";
 
-describe('M06 Checkout Promotion Isolation', () => {
+describe("M06 Checkout Promotion Isolation", () => {
   let service: CheckoutPromotionService;
 
   const evaluateVoucher = jest.fn();
@@ -42,33 +42,24 @@ describe('M06 Checkout Promotion Isolation', () => {
       evaluate: evaluateMembership,
     } as unknown as MembershipBenefitsService;
 
-    service = new CheckoutPromotionService(
-      vouchers,
-      membership,
-    );
+    service = new CheckoutPromotionService(vouchers, membership);
   });
 
-  describe('invalid promotion combinations', () => {
-    it.each([
-      PromotionType.NONE,
-      PromotionType.MEMBER,
-      PromotionType.BIRTHDAY,
-    ])(
-      'rejects %s with a voucher before calling dependencies',
+  describe("invalid promotion combinations", () => {
+    it.each([PromotionType.NONE, PromotionType.MEMBER, PromotionType.BIRTHDAY])(
+      "rejects %s with a voucher before calling dependencies",
       async (promotionType) => {
         await expect(
           service.evaluate(
             {
               promotionType,
-              voucherCode: 'FORHER10',
+              voucherCode: "FORHER10",
             },
             subtotal,
             tx,
             context,
           ),
-        ).rejects.toBeInstanceOf(
-          UnprocessableEntityException,
-        );
+        ).rejects.toBeInstanceOf(UnprocessableEntityException);
 
         expect(evaluateVoucher).not.toHaveBeenCalled();
 
@@ -77,8 +68,8 @@ describe('M06 Checkout Promotion Isolation', () => {
     );
   });
 
-  describe('NONE isolation', () => {
-    it('does not call either promotion dependency', async () => {
+  describe("NONE isolation", () => {
+    it("does not call either promotion dependency", async () => {
       const result = await service.evaluate(
         {
           promotionType: PromotionType.NONE,
@@ -102,13 +93,13 @@ describe('M06 Checkout Promotion Isolation', () => {
     });
   });
 
-  describe('VOUCHER isolation', () => {
-    it('delegates exclusively to M05', async () => {
+  describe("VOUCHER isolation", () => {
+    it("delegates exclusively to M05", async () => {
       evaluateVoucher.mockResolvedValue({
         promotionType: PromotionType.VOUCHER,
         promotionPercent: 10,
         discountAmount: 70_000,
-        voucherCode: 'FORHER10',
+        voucherCode: "FORHER10",
         voucherId: 1,
         voucherVersion: 1,
       });
@@ -116,7 +107,7 @@ describe('M06 Checkout Promotion Isolation', () => {
       const result = await service.evaluate(
         {
           promotionType: PromotionType.VOUCHER,
-          voucherCode: 'FORHER10',
+          voucherCode: "FORHER10",
         },
         subtotal,
         tx,
@@ -127,7 +118,7 @@ describe('M06 Checkout Promotion Isolation', () => {
 
       expect(evaluateVoucher).toHaveBeenCalledWith(
         {
-          code: 'FORHER10',
+          code: "FORHER10",
           merchandiseSubtotal: subtotal,
           promotionType: PromotionType.VOUCHER,
         },
@@ -141,20 +132,18 @@ describe('M06 Checkout Promotion Isolation', () => {
         promotionPercent: 10,
         discountAmount: 70_000,
         requiresVerification: false,
-        voucherCode: 'FORHER10',
+        voucherCode: "FORHER10",
         voucherId: 1,
         voucherVersion: 1,
       });
 
-      expect(result).not.toHaveProperty('birthdayYear');
+      expect(result).not.toHaveProperty("birthdayYear");
 
-      expect(result).not.toHaveProperty('membershipTier');
+      expect(result).not.toHaveProperty("membershipTier");
     });
 
-    it('does not fall back to MEMBER or BIRTHDAY after voucher rejection', async () => {
-      const error = new UnprocessableEntityException(
-        'Voucher unavailable',
-      );
+    it("does not fall back to MEMBER or BIRTHDAY after voucher rejection", async () => {
+      const error = new UnprocessableEntityException("Voucher unavailable");
 
       evaluateVoucher.mockRejectedValue(error);
 
@@ -162,7 +151,7 @@ describe('M06 Checkout Promotion Isolation', () => {
         service.evaluate(
           {
             promotionType: PromotionType.VOUCHER,
-            voucherCode: 'INVALID',
+            voucherCode: "INVALID",
           },
           subtotal,
           tx,
@@ -176,11 +165,11 @@ describe('M06 Checkout Promotion Isolation', () => {
     });
   });
 
-  describe('MEMBER isolation', () => {
-    it('delegates exclusively to M09 MEMBER', async () => {
+  describe("MEMBER isolation", () => {
+    it("delegates exclusively to M09 MEMBER", async () => {
       evaluateMembership.mockResolvedValue({
         eligible: true,
-        tier: 'SUPER_VIP',
+        tier: "SUPER_VIP",
         discountPercent: 15,
         discountAmount: 105_000,
         requiresVerification: false,
@@ -202,7 +191,7 @@ describe('M06 Checkout Promotion Isolation', () => {
       expect(evaluateMembership).toHaveBeenCalledWith(
         {
           userId: context.userId,
-          promotionType: 'MEMBER',
+          promotionType: "MEMBER",
           lines: context.lines,
           hasVoucher: false,
         },
@@ -217,20 +206,20 @@ describe('M06 Checkout Promotion Isolation', () => {
         discountAmount: 105_000,
         requiresVerification: false,
         voucherCode: null,
-        membershipTier: 'SUPER_VIP',
+        membershipTier: "SUPER_VIP",
         membershipPolicyVersion: 1,
         memberProfileId: 1,
       });
 
-      expect(result).not.toHaveProperty('birthdayYear');
+      expect(result).not.toHaveProperty("birthdayYear");
 
-      expect(result).not.toHaveProperty('voucherId');
+      expect(result).not.toHaveProperty("voucherId");
     });
 
-    it('does not fall back to another promotion when MEMBER is unavailable', async () => {
+    it("does not fall back to another promotion when MEMBER is unavailable", async () => {
       evaluateMembership.mockResolvedValue({
         eligible: false,
-        reason: 'NOT_ELIGIBLE',
+        reason: "NOT_ELIGIBLE",
       });
 
       await expect(
@@ -242,9 +231,7 @@ describe('M06 Checkout Promotion Isolation', () => {
           tx,
           context,
         ),
-      ).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
+      ).rejects.toBeInstanceOf(UnprocessableEntityException);
 
       expect(evaluateMembership).toHaveBeenCalledTimes(1);
 
@@ -252,12 +239,12 @@ describe('M06 Checkout Promotion Isolation', () => {
     });
   });
 
-  describe('BIRTHDAY isolation', () => {
-    it('delegates exclusively to M09 BIRTHDAY when verification is pending', async () => {
+  describe("BIRTHDAY isolation", () => {
+    it("delegates exclusively to M09 BIRTHDAY when verification is pending", async () => {
       evaluateMembership.mockResolvedValue({
         eligible: false,
-        reason: 'VERIFICATION_REQUIRED',
-        tier: 'SUPER_VIP',
+        reason: "VERIFICATION_REQUIRED",
+        tier: "SUPER_VIP",
         discountPercent: 0,
         discountAmount: 0,
         requiresVerification: true,
@@ -280,7 +267,7 @@ describe('M06 Checkout Promotion Isolation', () => {
       expect(evaluateMembership).toHaveBeenCalledWith(
         {
           userId: context.userId,
-          promotionType: 'BIRTHDAY',
+          promotionType: "BIRTHDAY",
           lines: context.lines,
           hasVoucher: false,
         },
@@ -295,19 +282,19 @@ describe('M06 Checkout Promotion Isolation', () => {
         discountAmount: 0,
         requiresVerification: true,
         voucherCode: null,
-        membershipTier: 'SUPER_VIP',
+        membershipTier: "SUPER_VIP",
         membershipPolicyVersion: 1,
         memberProfileId: 1,
         birthdayYear: 2026,
       });
 
-      expect(result).not.toHaveProperty('voucherId');
+      expect(result).not.toHaveProperty("voucherId");
     });
 
-    it('does not combine a confirmed birthday discount with MEMBER or VOUCHER', async () => {
+    it("does not combine a confirmed birthday discount with MEMBER or VOUCHER", async () => {
       evaluateMembership.mockResolvedValue({
         eligible: true,
-        tier: 'SUPER_VIP',
+        tier: "SUPER_VIP",
         discountPercent: 20,
         discountAmount: 140_000,
         requiresVerification: false,
@@ -338,11 +325,11 @@ describe('M06 Checkout Promotion Isolation', () => {
       });
     });
 
-    it('does not fall back to MEMBER when birthday usage has already been claimed', async () => {
+    it("does not fall back to MEMBER when birthday usage has already been claimed", async () => {
       evaluateMembership.mockResolvedValue({
         eligible: false,
-        reason: 'BIRTHDAY_ALREADY_CLAIMED',
-        tier: 'SUPER_VIP',
+        reason: "BIRTHDAY_ALREADY_CLAIMED",
+        tier: "SUPER_VIP",
         profileId: 1,
         birthdayYear: 2026,
         policyVersion: 1,
@@ -357,9 +344,7 @@ describe('M06 Checkout Promotion Isolation', () => {
           tx,
           context,
         ),
-      ).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
+      ).rejects.toBeInstanceOf(UnprocessableEntityException);
 
       expect(evaluateMembership).toHaveBeenCalledTimes(1);
 

@@ -3,16 +3,14 @@ import {
   ConflictException,
   Injectable,
   ServiceUnavailableException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
 import {
   buildLifecycleRequestHash,
   type LifecycleHashRequest,
-} from './order-lifecycle-request-hash';
+} from "./order-lifecycle-request-hash";
 
-import type {
-  LifecycleReplayCommand,
-} from './order-lifecycle-replay-transaction.service';
+import type { LifecycleReplayCommand } from "./order-lifecycle-replay-transaction.service";
 
 export interface LifecycleVerificationQuery {
   readonly orderId: number;
@@ -22,19 +20,19 @@ export interface LifecycleVerificationQuery {
 
 export type TrustedLifecycleEvidence =
   | {
-      readonly source: 'PAYMENT';
+      readonly source: "PAYMENT";
       readonly request: Extract<
         LifecycleHashRequest,
-        { operation: 'PAYMENT_EXPIRED' }
+        { operation: "PAYMENT_EXPIRED" }
       >;
       readonly expectedVersion: number;
       readonly evaluatedAt: Date;
     }
   | {
-      readonly source: 'KIOTVIET';
+      readonly source: "KIOTVIET";
       readonly request: Exclude<
         LifecycleHashRequest,
-        { operation: 'PAYMENT_EXPIRED' }
+        { operation: "PAYMENT_EXPIRED" }
       >;
       readonly expectedVersion: number;
       readonly deliveryTerminated?: boolean;
@@ -60,7 +58,7 @@ export class OrderLifecycleEvidenceProvider {
   verify(): Promise<TrustedLifecycleEvidence> {
     return Promise.reject(
       new ServiceUnavailableException(
-        'Trusted lifecycle evidence provider is unavailable.',
+        "Trusted lifecycle evidence provider is unavailable.",
       ),
     );
   }
@@ -76,29 +74,23 @@ export class OrderLifecycleEvidenceProvider {
  */
 @Injectable()
 export class OrderLifecycleVerificationService {
-  constructor(
-    private readonly evidence: OrderLifecycleEvidenceProvider,
-  ) {}
+  constructor(private readonly evidence: OrderLifecycleEvidenceProvider) {}
 
   async prepare(
     query: Readonly<LifecycleVerificationQuery>,
   ): Promise<LifecycleReplayCommand> {
     const validInt = (value: number): boolean =>
-      Number.isInteger(value) &&
-      value >= 1 &&
-      value <= 2_147_483_647;
+      Number.isInteger(value) && value >= 1 && value <= 2_147_483_647;
 
     if (
       !validInt(query.orderId) ||
       !validInt(query.expectedVersion) ||
-      typeof query.sourceEventId !== 'string' ||
+      typeof query.sourceEventId !== "string" ||
       query.sourceEventId.length < 1 ||
       query.sourceEventId.length > 128 ||
       /[^\x21-\x7e]/.test(query.sourceEventId)
     ) {
-      throw new BadRequestException(
-        'Invalid lifecycle verification query.',
-      );
+      throw new BadRequestException("Invalid lifecycle verification query.");
     }
 
     const input = {
@@ -117,7 +109,7 @@ export class OrderLifecycleVerificationService {
       verified.expectedVersion !== input.expectedVersion
     ) {
       throw new ConflictException(
-        'Verified evidence does not match the lifecycle request.',
+        "Verified evidence does not match the lifecycle request.",
       );
     }
 
@@ -125,16 +117,14 @@ export class OrderLifecycleVerificationService {
 
     buildLifecycleRequestHash(request);
 
-    if (verified.source === 'PAYMENT') {
+    if (verified.source === "PAYMENT") {
       if (
-        request.operation !== 'PAYMENT_EXPIRED' ||
+        request.operation !== "PAYMENT_EXPIRED" ||
         !(verified.evaluatedAt instanceof Date) ||
         !Number.isFinite(verified.evaluatedAt.getTime()) ||
         verified.evaluatedAt.getTime() > Date.now()
       ) {
-        throw new ConflictException(
-          'Invalid trusted payment expiry evidence.',
-        );
+        throw new ConflictException("Invalid trusted payment expiry evidence.");
       }
 
       return {
@@ -142,22 +132,18 @@ export class OrderLifecycleVerificationService {
         expectedVersion: input.expectedVersion,
         sourceVerified: true,
         paymentVerified: true,
-        evaluatedAt: new Date(
-          verified.evaluatedAt,
-        ),
+        evaluatedAt: new Date(verified.evaluatedAt),
       };
     }
 
-    if (verified.source !== 'KIOTVIET') {
-      throw new ConflictException(
-        'Unsupported trusted lifecycle source.',
-      );
+    if (verified.source !== "KIOTVIET") {
+      throw new ConflictException("Unsupported trusted lifecycle source.");
     }
 
-    if (request.operation === 'CANCEL') {
-      if (request.disposition !== 'VERIFIED_KIOTVIET') {
+    if (request.operation === "CANCEL") {
+      if (request.disposition !== "VERIFIED_KIOTVIET") {
         throw new ConflictException(
-          'Invalid KiotViet cancellation disposition.',
+          "Invalid KiotViet cancellation disposition.",
         );
       }
 
@@ -169,35 +155,29 @@ export class OrderLifecycleVerificationService {
     }
 
     if (
-      request.operation === 'DELIVERY_FAILED' ||
-      request.operation === 'DELIVERY_RETURNING'
+      request.operation === "DELIVERY_FAILED" ||
+      request.operation === "DELIVERY_RETURNING"
     ) {
       if (request.occurredAt.getTime() > Date.now()) {
-        throw new ConflictException(
-          'Future delivery event is not supported.',
-        );
+        throw new ConflictException("Future delivery event is not supported.");
       }
 
       return {
         request: {
           ...request,
-          occurredAt: new Date(
-            request.occurredAt,
-          ),
+          occurredAt: new Date(request.occurredAt),
         },
         expectedVersion: input.expectedVersion,
         sourceVerified: true,
       };
     }
 
-    if (request.operation === 'DELIVERY_RETURN_RECEIVED') {
+    if (request.operation === "DELIVERY_RETURN_RECEIVED") {
       if (
         verified.deliveryTerminated !== true ||
         verified.receiptVerified !== true
       ) {
-        throw new ConflictException(
-          'Verified return evidence is incomplete.',
-        );
+        throw new ConflictException("Verified return evidence is incomplete.");
       }
 
       return {
@@ -209,8 +189,6 @@ export class OrderLifecycleVerificationService {
       };
     }
 
-    throw new ConflictException(
-      'Unsupported trusted lifecycle operation.',
-    );
+    throw new ConflictException("Unsupported trusted lifecycle operation.");
   }
 }

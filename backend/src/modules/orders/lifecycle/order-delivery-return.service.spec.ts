@@ -1,40 +1,34 @@
-
 import {
   ConflictException,
   InternalServerErrorException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import {
-  DeliveryStatus,
-  type Prisma,
-} from '@prisma/client';
+import { DeliveryStatus, type Prisma } from "@prisma/client";
 
 import {
   OrderDeliveryReceiptService,
   type DeliveryReceiptVerification,
-} from './order-delivery-receipt.service';
+} from "./order-delivery-receipt.service";
 
 import {
   OrderLifecyclePersistenceService,
   type LifecyclePersistenceResult,
-} from './order-lifecycle-persistence.service';
+} from "./order-lifecycle-persistence.service";
 
-import {
-  OrderLifecycleHistoryService,
-} from './order-lifecycle-history.service';
+import { OrderLifecycleHistoryService } from "./order-lifecycle-history.service";
 
 import {
   OrderDeliveryReturnService,
   type FinalizeDeliveryReturnCommand,
-} from './order-delivery-return.service';
+} from "./order-delivery-return.service";
 
-const receivedAt = new Date('2026-12-01T09:00:00Z');
+const receivedAt = new Date("2026-12-01T09:00:00Z");
 
 const command: FinalizeDeliveryReturnCommand = {
   orderId: 1,
   expectedVersion: 3,
   receiptId: 7,
-  sourceDocumentId: 'KV-RETURN-7',
+  sourceDocumentId: "KV-RETURN-7",
   sourceVerified: true,
   deliveryTerminated: true,
   receiptVerified: true,
@@ -46,7 +40,7 @@ function receipt(
   return {
     orderId: 1,
     receiptId: 7,
-    sourceDocumentId: 'KV-RETURN-7',
+    sourceDocumentId: "KV-RETURN-7",
     receivedAt,
     receivedQuantity: 2,
     resalableQuantity: 1,
@@ -62,17 +56,17 @@ function transition(
     orderId: 1,
     previousVersion: 3,
     version: 4,
-    fromStatus: 'SHIPPING',
-    toStatus: 'DELIVERY_UNSUCCESSFUL',
+    fromStatus: "SHIPPING",
+    toStatus: "DELIVERY_UNSUCCESSFUL",
     deliveryStatus: DeliveryStatus.RETURNED,
     reason: null,
-    historySource: 'KIOTVIET',
+    historySource: "KIOTVIET",
     requiresReturnReconciliation: true,
     ...overrides,
   };
 }
 
-describe('M06 delivery return integration', () => {
+describe("M06 delivery return integration", () => {
   const validate = jest.fn();
   const recordDeliveryFailure = jest.fn();
   const record = jest.fn();
@@ -102,50 +96,33 @@ describe('M06 delivery return integration', () => {
 
     validate.mockResolvedValue(receipt());
 
-    recordDeliveryFailure.mockResolvedValue(
-      transition(),
-    );
+    recordDeliveryFailure.mockResolvedValue(transition());
 
     record.mockResolvedValue(true);
   });
 
-  it('validates receipt, persists status and records history', async () => {
-    expect(
-      await service.finalize(tx, command),
-    ).toEqual({
+  it("validates receipt, persists status and records history", async () => {
+    expect(await service.finalize(tx, command)).toEqual({
       transition: transition(),
       receipt: receipt(),
       historyRecorded: true,
     });
 
-    expect(validate).toHaveBeenCalledWith(
-      tx,
-      1,
-      7,
-      'KV-RETURN-7',
-    );
+    expect(validate).toHaveBeenCalledWith(tx, 1, 7, "KV-RETURN-7");
 
-    expect(recordDeliveryFailure).toHaveBeenCalledWith(
-      tx,
-      1,
-      3,
-      {
-        source: 'KIOTVIET',
-        verified: true,
-        kind: 'RETURN_RECEIVED',
-        deliveryTerminated: true,
-        receiptVerified: true,
-        occurredAt: receivedAt,
-      },
-    );
+    expect(recordDeliveryFailure).toHaveBeenCalledWith(tx, 1, 3, {
+      source: "KIOTVIET",
+      verified: true,
+      kind: "RETURN_RECEIVED",
+      deliveryTerminated: true,
+      receiptVerified: true,
+      occurredAt: receivedAt,
+    });
 
-    expect(record).toHaveBeenCalledWith(
-      tx,
-      transition(),
-    );
+    expect(record).toHaveBeenCalledWith(tx, transition());
   });
 
-  it('uses the same transaction for all three services', async () => {
+  it("uses the same transaction for all three services", async () => {
     await service.finalize(tx, command);
 
     expect(validate).toHaveBeenCalledTimes(1);
@@ -154,25 +131,19 @@ describe('M06 delivery return integration', () => {
 
     expect(validate.mock.calls[0][0]).toBe(tx);
 
-    expect(
-      recordDeliveryFailure.mock.calls[0][0],
-    ).toBe(tx);
+    expect(recordDeliveryFailure.mock.calls[0][0]).toBe(tx);
 
     expect(record.mock.calls[0][0]).toBe(tx);
   });
 
-  it('executes validation before persistence and history', async () => {
+  it("executes validation before persistence and history", async () => {
     await service.finalize(tx, command);
 
-    expect(
-      validate.mock.invocationCallOrder[0],
-    ).toBeLessThan(
+    expect(validate.mock.invocationCallOrder[0]).toBeLessThan(
       recordDeliveryFailure.mock.invocationCallOrder[0],
     );
 
-    expect(
-      recordDeliveryFailure.mock.invocationCallOrder[0],
-    ).toBeLessThan(
+    expect(recordDeliveryFailure.mock.invocationCallOrder[0]).toBeLessThan(
       record.mock.invocationCallOrder[0],
     );
   });
@@ -181,7 +152,7 @@ describe('M06 delivery return integration', () => {
     { sourceVerified: false },
     { deliveryTerminated: false },
     { receiptVerified: false },
-  ])('rejects unverified return evidence %j', async overrides => {
+  ])("rejects unverified return evidence %j", async (overrides) => {
     await expect(
       service.finalize(tx, {
         ...command,
@@ -197,13 +168,11 @@ describe('M06 delivery return integration', () => {
   it.each([
     { orderId: 2 },
     { receiptId: 8 },
-    { sourceDocumentId: 'OTHER-DOCUMENT' },
-  ])('rejects a mismatched validated receipt %j', async overrides => {
+    { sourceDocumentId: "OTHER-DOCUMENT" },
+  ])("rejects a mismatched validated receipt %j", async (overrides) => {
     validate.mockResolvedValue(receipt(overrides));
 
-    await expect(
-      service.finalize(tx, command),
-    ).rejects.toBeInstanceOf(
+    await expect(service.finalize(tx, command)).rejects.toBeInstanceOf(
       InternalServerErrorException,
     );
 
@@ -211,21 +180,18 @@ describe('M06 delivery return integration', () => {
     expect(record).not.toHaveBeenCalled();
   });
 
-  it('supports received goods that are not resalable', async () => {
-    validate.mockResolvedValue(receipt({
-      resalableQuantity: 0,
-    }));
-
-    const result = await service.finalize(
-      tx,
-      command,
+  it("supports received goods that are not resalable", async () => {
+    validate.mockResolvedValue(
+      receipt({
+        resalableQuantity: 0,
+      }),
     );
+
+    const result = await service.finalize(tx, command);
 
     expect(result.receipt.resalableQuantity).toBe(0);
 
-    expect(
-      result.transition.requiresReturnReconciliation,
-    ).toBe(true);
+    expect(result.transition.requiresReturnReconciliation).toBe(true);
   });
 
   it.each([
@@ -233,74 +199,60 @@ describe('M06 delivery return integration', () => {
     { orderId: 2 },
     { previousVersion: 2 },
     { version: 5 },
-    { fromStatus: 'DELIVERED' },
-    { toStatus: 'CANCELLED' },
+    { fromStatus: "DELIVERED" },
+    { toStatus: "CANCELLED" },
     { deliveryStatus: DeliveryStatus.FAILED },
-    { historySource: 'SYSTEM' as const },
-    { reason: 'Unexpected reason' },
+    { historySource: "SYSTEM" as const },
+    { reason: "Unexpected reason" },
     { requiresReturnReconciliation: false },
-  ])('rejects an inconsistent transition %j', async overrides => {
-    recordDeliveryFailure.mockResolvedValue(
-      transition(overrides),
-    );
+  ])("rejects an inconsistent transition %j", async (overrides) => {
+    recordDeliveryFailure.mockResolvedValue(transition(overrides));
 
-    await expect(
-      service.finalize(tx, command),
-    ).rejects.toBeInstanceOf(
+    await expect(service.finalize(tx, command)).rejects.toBeInstanceOf(
       InternalServerErrorException,
     );
 
     expect(record).not.toHaveBeenCalled();
   });
 
-  it('rejects a missing history write', async () => {
+  it("rejects a missing history write", async () => {
     record.mockResolvedValue(false);
 
-    await expect(
-      service.finalize(tx, command),
-    ).rejects.toBeInstanceOf(
+    await expect(service.finalize(tx, command)).rejects.toBeInstanceOf(
       InternalServerErrorException,
     );
   });
 
-  it('propagates receipt validation failure', async () => {
-    const failure = new Error('Invalid receipt');
+  it("propagates receipt validation failure", async () => {
+    const failure = new Error("Invalid receipt");
 
     validate.mockRejectedValueOnce(failure);
 
-    await expect(
-      service.finalize(tx, command),
-    ).rejects.toBe(failure);
+    await expect(service.finalize(tx, command)).rejects.toBe(failure);
 
     expect(recordDeliveryFailure).not.toHaveBeenCalled();
     expect(record).not.toHaveBeenCalled();
   });
 
-  it('propagates persistence conflict to the transaction owner', async () => {
-    const failure = new ConflictException(
-      'Order version changed.',
-    );
+  it("propagates persistence conflict to the transaction owner", async () => {
+    const failure = new ConflictException("Order version changed.");
 
     recordDeliveryFailure.mockRejectedValueOnce(failure);
 
-    await expect(
-      service.finalize(tx, command),
-    ).rejects.toBe(failure);
+    await expect(service.finalize(tx, command)).rejects.toBe(failure);
 
     expect(record).not.toHaveBeenCalled();
   });
 
-  it('propagates history failure to the transaction owner', async () => {
-    const failure = new Error('History write failed');
+  it("propagates history failure to the transaction owner", async () => {
+    const failure = new Error("History write failed");
 
     record.mockRejectedValueOnce(failure);
 
-    await expect(
-      service.finalize(tx, command),
-    ).rejects.toBe(failure);
+    await expect(service.finalize(tx, command)).rejects.toBe(failure);
   });
 
-  it('does not mutate the command', async () => {
+  it("does not mutate the command", async () => {
     const frozen = Object.freeze({
       ...command,
     });

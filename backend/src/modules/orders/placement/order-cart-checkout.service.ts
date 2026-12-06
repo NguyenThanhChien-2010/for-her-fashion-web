@@ -1,7 +1,7 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from "@nestjs/common";
 
-import { apiErrorPayload, ErrorCode } from '../../../common/errors/api-error';
-import type { OrderPlacementTransactionContext } from './order-placement-application.service';
+import { apiErrorPayload, ErrorCode } from "../../../common/errors/api-error";
+import type { OrderPlacementTransactionContext } from "./order-placement-application.service";
 
 @Injectable()
 export class OrderCartCheckoutService {
@@ -9,7 +9,7 @@ export class OrderCartCheckoutService {
     context: Readonly<OrderPlacementTransactionContext>,
   ): Promise<void> {
     const { tx, placement } = context;
-    if (placement.snapshot.promotion.source !== 'CART') return;
+    if (placement.snapshot.promotion.source !== "CART") return;
 
     // Cart mutations also write the parent cart before changing its rows.
     const [cart] = await tx.$queryRaw<{ id: number }[]>`
@@ -72,7 +72,7 @@ export class OrderCartCheckoutService {
     return new ConflictException(
       apiErrorPayload(
         ErrorCode.CONFLICT,
-        'Giỏ hàng đã thay đổi. Vui lòng chọn lại sản phẩm và tạo báo giá mới.',
+        "Giỏ hàng đã thay đổi. Vui lòng chọn lại sản phẩm và tạo báo giá mới.",
       ),
     );
   }

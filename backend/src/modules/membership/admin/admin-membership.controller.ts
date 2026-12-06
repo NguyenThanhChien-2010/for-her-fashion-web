@@ -10,9 +10,9 @@ import {
   MembershipPageDto,
   MembershipPolicyUpdateDto,
 } from '../dto/membership.dto';
-import { MembershipPolicyService } from '../membership-policy.service';
+import { MembershipPolicyService } from '../policy/membership-policy.service';
 import type { MembershipPolicyView } from '../membership.rules';
-import { MembershipService } from '../membership.service';
+import { MembershipService } from '../history/membership.service';
 
 function toMembershipPolicyResponse({
   version,

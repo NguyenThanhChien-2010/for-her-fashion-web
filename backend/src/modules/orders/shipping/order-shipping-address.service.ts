@@ -2,22 +2,15 @@ import {
   ForbiddenException,
   Injectable,
   UnauthorizedException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from "@prisma/client";
 
-import {
-  apiErrorPayload,
-  ErrorCode,
-} from '../../../common/errors/api-error';
+import { apiErrorPayload, ErrorCode } from "../../../common/errors/api-error";
 
-import {
-  buildOrderShippingAddress,
-} from './order-shipping-address.rules';
+import { buildOrderShippingAddress } from "./order-shipping-address.rules";
 
-import type {
-  OrderShippingAddress,
-} from './order-shipping-address.rules';
+import type { OrderShippingAddress } from "./order-shipping-address.rules";
 
 @Injectable()
 export class OrderShippingAddressService {
@@ -26,15 +19,11 @@ export class OrderShippingAddressService {
     userId: number,
     address: unknown,
   ): Promise<OrderShippingAddress> {
-    if (
-      !Number.isSafeInteger(userId) ||
-      userId < 1 ||
-      userId > 2_147_483_647
-    ) {
+    if (!Number.isSafeInteger(userId) || userId < 1 || userId > 2_147_483_647) {
       throw new UnauthorizedException(
         apiErrorPayload(
           ErrorCode.UNAUTHORIZED,
-          'Tài khoản xác thực không hợp lệ.',
+          "Tài khoản xác thực không hợp lệ.",
         ),
       );
     }
@@ -57,27 +46,24 @@ export class OrderShippingAddressService {
       throw new UnauthorizedException(
         apiErrorPayload(
           ErrorCode.UNAUTHORIZED,
-          'Không tìm thấy tài khoản xác thực.',
+          "Không tìm thấy tài khoản xác thực.",
         ),
       );
     }
 
     if (
-      user.role !== 'CUSTOMER' ||
-      user.status !== 'ACTIVE' ||
+      user.role !== "CUSTOMER" ||
+      user.status !== "ACTIVE" ||
       user.emailVerifiedAt == null
     ) {
       throw new ForbiddenException(
         apiErrorPayload(
           ErrorCode.FORBIDDEN,
-          'Tài khoản chưa đủ điều kiện đặt hàng.',
+          "Tài khoản chưa đủ điều kiện đặt hàng.",
         ),
       );
     }
 
-    return buildOrderShippingAddress(
-      address,
-      user.email,
-    );
+    return buildOrderShippingAddress(address, user.email);
   }
 }

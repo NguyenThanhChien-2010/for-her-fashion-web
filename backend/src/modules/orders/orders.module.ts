@@ -1,67 +1,68 @@
-import { OrderShippingAddressService } from './shipping/order-shipping-address.service';
+import { OrderShippingAddressService } from "./shipping/order-shipping-address.service";
 
-import { Module } from '@nestjs/common';
+import { Module } from "@nestjs/common";
 
-import { PrismaModule } from '../prisma/prisma.module';
-import { InventoryModule } from '../inventory/inventory.module';
-import { VouchersModule } from '../vouchers/vouchers.module';
-import { MembershipModule } from '../membership/membership.module';
+import { PrismaModule } from "../prisma/prisma.module";
+import { InventoryModule } from "../inventory/inventory.module";
+import { VouchersModule } from "../vouchers/vouchers.module";
+import { MembershipModule } from "../membership/membership.module";
 
-import { CheckoutQuoteService } from './checkout/checkout-quote.service';
-import { CheckoutQuoteApplicationService } from './checkout/checkout-quote-application.service';
-import { CheckoutPromotionService } from './checkout/checkout-promotion.service';
-import { CheckoutQuoteController } from './checkout/checkout-quote.controller';
-import { OrderCreationController } from './placement/order-creation.controller';
+import { CheckoutQuoteService } from "./checkout/checkout-quote.service";
+import { CheckoutQuoteApplicationService } from "./checkout/checkout-quote-application.service";
+import { CheckoutPromotionService } from "./checkout/checkout-promotion.service";
+import { CheckoutQuoteController } from "./checkout/checkout-quote.controller";
+import { OrderCreationController } from "./placement/order-creation.controller";
 
-import { OrderQuoteValidationService } from './placement/order-quote-validation.service';
-import { OrderPriceRevalidationService } from './placement/revalidation/order-price-revalidation.service';
-import { OrderPromotionRevalidationService } from './placement/revalidation/order-promotion-revalidation.service';
-import { OrderPlacementValidationService } from './placement/order-placement-validation.service';
+import { OrderQuoteValidationService } from "./placement/order-quote-validation.service";
+import { OrderPriceRevalidationService } from "./placement/revalidation/order-price-revalidation.service";
+import { OrderPromotionRevalidationService } from "./placement/revalidation/order-promotion-revalidation.service";
+import { OrderPlacementValidationService } from "./placement/order-placement-validation.service";
 
-import { OrderDuplicateGuard } from './placement/idempotency/order-duplicate.guard';
-import { OrderPlacementApplicationService } from './placement/order-placement-application.service';
+import { OrderDuplicateGuard } from "./placement/idempotency/order-duplicate.guard";
+import { OrderPlacementApplicationService } from "./placement/order-placement-application.service";
 
-import { OrderPersistenceService } from './persistence/order-persistence.service';
-import { OrderInventoryIntegrationService } from './inventory/order-inventory-integration.service';
-import { KiotVietModule } from '../kiotviet/kiotviet.module';
-import { OrderPromotionIntegrationService } from './promotion/order-promotion-integration.service';
-import { OrderOutboxIntegrationService } from './outbox/order-outbox-integration.service';
-import { OrderCreatedEventService } from './outbox/order-created-event.service';
-import { OrderCreationOrchestrationService } from './placement/order-creation-orchestration.service';
-import { OrderCartCheckoutService } from './placement/order-cart-checkout.service';
-import { OrderCreationMetadataService } from './placement/order-creation-metadata.service';
-import { OrderCreationApplicationService } from './placement/order-creation-application.service';
+import { OrderPersistenceService } from "./persistence/order-persistence.service";
+import { OrderInventoryIntegrationService } from "./inventory/order-inventory-integration.service";
+import { OrderPromotionIntegrationService } from "./promotion/order-promotion-integration.service";
+import { OrderOutboxIntegrationService } from "./outbox/order-outbox-integration.service";
+import { OrderCreatedEventService } from "./outbox/order-created-event.service";
+import { OrderCreationOrchestrationService } from "./placement/order-creation-orchestration.service";
+import { OrderCartCheckoutService } from "./placement/order-cart-checkout.service";
+import { OrderCreationMetadataService } from "./placement/order-creation-metadata.service";
+import { OrderCreationApplicationService } from "./placement/order-creation-application.service";
 
-import { CustomerOrdersController } from './tracking/customer-orders.controller';
-import { CustomerOrderListService } from './tracking/customer-order-list.service';
-import { CustomerOrderDetailService } from './tracking/customer-order-detail.service';
-import { CustomerOrderHistoryService } from './tracking/customer-order-history.service';
+import { CustomerOrdersController } from "./tracking/customer-orders.controller";
+import { CustomerOrderListService } from "./tracking/customer-order-list.service";
+import { CustomerOrderDetailService } from "./tracking/customer-order-detail.service";
+import { CustomerOrderHistoryService } from "./tracking/customer-order-history.service";
 
-import { AdminOrdersController } from './tracking/admin-orders.controller';
-import { AdminAccountOrdersController } from './tracking/admin-account-orders.controller';
-import { AdminOrderListService } from './tracking/admin-order-list.service';
-import { AdminOrderDetailService } from './tracking/admin-order-detail.service';
-import { AdminOrderHistoryService } from './tracking/admin-order-history.service';
-import { AdminAccountOrderListService } from './tracking/admin-account-order-list.service';
+import { AdminOrdersController } from "./tracking/admin-orders.controller";
+import { AdminAccountOrdersController } from "./tracking/admin-account-orders.controller";
+import { AdminOrderListService } from "./tracking/admin-order-list.service";
+import { AdminOrderDetailService } from "./tracking/admin-order-detail.service";
+import { AdminOrderHistoryService } from "./tracking/admin-order-history.service";
+import { AdminAccountOrderListService } from "./tracking/admin-account-order-list.service";
 
-import { OrderLifecyclePersistenceService } from './lifecycle/order-lifecycle-persistence.service';
-import { OrderLifecycleHistoryService } from './lifecycle/order-lifecycle-history.service';
-import { OrderDeliveryReceiptService } from './lifecycle/order-delivery-receipt.service';
-import { OrderDeliveryReturnService } from './lifecycle/order-delivery-return.service';
-import { OrderLifecycleOutboxService } from './lifecycle/order-lifecycle-outbox.service';
-import { OrderLifecycleOrchestrationService } from './lifecycle/order-lifecycle-orchestration.service';
+import { OrderLifecyclePersistenceService } from "./lifecycle/order-lifecycle-persistence.service";
+import { OrderLifecycleHistoryService } from "./lifecycle/order-lifecycle-history.service";
+import { OrderDeliveryReceiptService } from "./lifecycle/order-delivery-receipt.service";
+import { OrderDeliveryReturnService } from "./lifecycle/order-delivery-return.service";
+import { OrderLifecycleOutboxService } from "./lifecycle/order-lifecycle-outbox.service";
+import { OrderLifecycleOrchestrationService } from "./lifecycle/order-lifecycle-orchestration.service";
 
-import { OrderLifecycleEvidenceProvider, OrderLifecycleVerificationService } from './lifecycle/order-lifecycle-verification.service';
-import { OrderLifecycleKiotVietSourceService } from './lifecycle/order-lifecycle-kiotviet-source.service';
-import { OrderLifecyclePaymentTransactionService } from './lifecycle/order-lifecycle-payment-transaction.service';
-import { OrderLifecyclePromotionService } from './lifecycle/order-lifecycle-promotion.service';
-import { OrderLifecyclePaymentService } from './lifecycle/order-lifecycle-payment.service';
-import { OrderLifecycleInventoryService } from './lifecycle/order-lifecycle-inventory.service';
-import { OrderLifecycleReplayService } from './lifecycle/order-lifecycle-replay.service';
+import {
+  OrderLifecycleEvidenceProvider,
+  OrderLifecycleVerificationService,
+} from "./lifecycle/order-lifecycle-verification.service";
+import { OrderLifecycleKiotVietSourceService } from "./lifecycle/order-lifecycle-kiotviet-source.service";
+import { OrderLifecyclePaymentTransactionService } from "./lifecycle/order-lifecycle-payment-transaction.service";
+import { OrderLifecyclePromotionService } from "./lifecycle/order-lifecycle-promotion.service";
+import { OrderLifecyclePaymentService } from "./lifecycle/order-lifecycle-payment.service";
+import { OrderLifecycleInventoryService } from "./lifecycle/order-lifecycle-inventory.service";
+import { OrderLifecycleReplayService } from "./lifecycle/order-lifecycle-replay.service";
 
 @Module({
   imports: [
-    KiotVietModule,
     PrismaModule,
     InventoryModule,
     VouchersModule,

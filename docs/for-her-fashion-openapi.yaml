@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: For Her Fashion - Website API Contract
-  version: 1.0.2
+  version: 1.1.0
 servers:
 - url: /api/v1
   description: Base path thiết kế; cấu hình host theo môi trường triển khai.
@@ -1307,18 +1307,45 @@ paths:
                 data:
                   items:
                   - id: '123'
-                    paymentCode: PAY-001
-                    orderId: '456'
-                    orderCode: FH202611250001
-                    method: MOMO
-                    status: CONFIRMED
-                    amount: 850000
-                    confirmedAt: '2026-11-25T02:15:00Z'
-                    providerTransactionId: '3692581470'
-                    refundedAmount: 850000
-                    reservedRefundAmount: 0
-                    refundableAmount: 0
-                    refundRequestCount: 2
+                    code: FH202611250001
+                    customerId: '45'
+                    customerName: Nguyễn An
+                    createdAt: '2026-11-25T02:30:00Z'
+                    status: DELIVERED
+                    deliveryStatus: DELIVERED
+                    paymentStatus: PAID
+                    paymentMethod: MOMO
+                    items:
+                    - id: '456'
+                      variantId: '789'
+                      sku: AD10005DOM
+                      productName: Áo dài Mộc Tâm
+                      colorName: Đỏ
+                      sizeCode: M
+                      image:
+                        fileId: '101'
+                        url: https://cdn.example.com/products/101.jpg
+                      quantity: 1
+                      unitPrice: 820000
+                      discountAmount: 0
+                      netAmount: 820000
+                    address:
+                      recipientName: Nguyễn An
+                      phone: '0901234567'
+                      addressLine: 12 Nguyễn Trãi, Phường Bến Thành, TP.HCM
+                    shipping:
+                      carrierName: null
+                      trackingCode: null
+                      status: DELIVERED
+                      estimatedDeliveryFrom: null
+                      estimatedDeliveryTo: null
+                    subtotal: 820000
+                    discountAmount: 0
+                    shippingFee: 30000
+                    totalAmount: 850000
+                    paymentExpiresAt: null
+                    kiotOrderCode: HD202611250001
+                    syncStatus: CONFIRMED
                     version: 3
                   pagination:
                     page: 1
@@ -11114,6 +11141,139 @@ paths:
                 regularDiscountPercent: 15
                 birthdayDiscountPercent: 20
               reason: Lý do xử lý đã được xác minh
+  /admin/in-app-notifications:
+    get:
+      tags: [M13]
+      summary: Danh sách thông báo trong ứng dụng của quản trị viên
+      operationId: m13_get_admin_in_app_notifications
+      x-module: M13
+      x-roles: [ADMIN, STAFF]
+      parameters:
+      - name: type
+        in: query
+        schema:
+          $ref: '#/components/schemas/AdminNotificationType'
+      - name: severity
+        in: query
+        schema:
+          type: string
+          enum: [INFO, WARNING, ERROR]
+      - name: readStatus
+        in: query
+        schema:
+          type: string
+          enum: [ALL, READ, UNREAD]
+          default: ALL
+      - name: page
+        in: query
+        schema: { type: integer, minimum: 1, default: 1 }
+      - name: limit
+        in: query
+        schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Xử lý thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, traceId]
+                properties:
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminNotification' }
+                      pagination: { $ref: '#/components/schemas/Pagination' }
+                  traceId: { type: string, example: req-example-001 }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '429': { $ref: '#/components/responses/Error429' }
+        '500': { $ref: '#/components/responses/Error500' }
+  /admin/in-app-notifications/unread-count:
+    get:
+      tags: [M13]
+      summary: Số thông báo quản trị chưa đọc
+      operationId: m13_get_admin_in_app_notifications_unread_count
+      x-module: M13
+      x-roles: [ADMIN, STAFF]
+      responses:
+        '200':
+          description: Xử lý thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, traceId]
+                properties:
+                  data:
+                    type: object
+                    required: [count]
+                    properties:
+                      count: { type: integer, minimum: 0, example: 3 }
+                  traceId: { type: string, example: req-example-001 }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '429': { $ref: '#/components/responses/Error429' }
+        '500': { $ref: '#/components/responses/Error500' }
+  /admin/in-app-notifications/read-all:
+    patch:
+      tags: [M13]
+      summary: Đánh dấu tất cả thông báo quản trị đã đọc
+      operationId: m13_patch_admin_in_app_notifications_read_all
+      x-module: M13
+      x-roles: [ADMIN, STAFF]
+      responses:
+        '200':
+          description: Xử lý thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, traceId]
+                properties:
+                  data:
+                    type: object
+                    required: [markedCount]
+                    properties:
+                      markedCount: { type: integer, minimum: 0, example: 3 }
+                  traceId: { type: string, example: req-example-001 }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '429': { $ref: '#/components/responses/Error429' }
+        '500': { $ref: '#/components/responses/Error500' }
+  /admin/in-app-notifications/{notificationId}/read:
+    patch:
+      tags: [M13]
+      summary: Đánh dấu một thông báo quản trị đã đọc
+      operationId: m13_patch_admin_in_app_notifications_notificationId_read
+      x-module: M13
+      x-roles: [ADMIN, STAFF]
+      parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^[1-9][0-9]*$', example: '123' }
+      responses:
+        '200':
+          description: Xử lý thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, traceId]
+                properties:
+                  data: { $ref: '#/components/schemas/AdminNotification' }
+                  traceId: { type: string, example: req-example-001 }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+        '429': { $ref: '#/components/responses/Error429' }
+        '500': { $ref: '#/components/responses/Error500' }
   /admin/notifications:
     get:
       tags:
@@ -17121,6 +17281,41 @@ components:
       - version
       additionalProperties: false
       minProperties: 2
+    AdminNotificationType:
+      type: string
+      enum:
+      - ORDER_CREATED
+      - ORDER_CANCELLED
+      - PAYMENT_FAILED
+      - REFUND_FAILED
+      - RETURN_REQUESTED
+      - TAILORING_REQUESTED
+      - LOW_STOCK
+      - OUT_OF_STOCK
+      - KIOTVIET_SYNC_FAILED
+      - EMAIL_DELIVERY_FAILED
+    AdminNotification:
+      type: object
+      additionalProperties: false
+      required: [id, type, severity, title, message, refType, refId, actionUrl, isRead, readAt, createdAt]
+      properties:
+        id:
+          type: string
+          pattern: '^[1-9][0-9]*$'
+          example: '123'
+        type: { $ref: '#/components/schemas/AdminNotificationType' }
+        severity:
+          type: string
+          enum: [INFO, WARNING, ERROR]
+          example: INFO
+        title: { type: string, example: Có đơn hàng mới }
+        message: { type: string, example: Đơn FH202612050001 vừa được tạo. }
+        refType: { type: string, nullable: true, example: ORDER }
+        refId: { type: string, nullable: true, example: FH202612050001 }
+        actionUrl: { type: string, nullable: true, example: /admin/orders/123 }
+        isRead: { type: boolean, example: false }
+        readAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time, example: '2026-12-05T08:00:00Z' }
     NotificationLog:
       type: object
       properties:
@@ -17277,13 +17472,14 @@ components:
           format: date-time
           example: '2026-11-25T02:00:00Z'
         createdBy:
-          $ref: '#/components/schemas/NotificationTemplateVersionAuthor'
+          allOf:
+          - $ref: '#/components/schemas/NotificationTemplateVersionAuthor'
+          nullable: true
       required:
       - version
       - subject
       - body
       - createdAt
-      - createdBy
     TemplateUpdate:
       type: object
       properties:

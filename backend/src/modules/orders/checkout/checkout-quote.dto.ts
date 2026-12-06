@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Type } from "class-transformer";
 
 import {
   IsDefined,
@@ -9,21 +9,16 @@ import {
   Matches,
   MaxLength,
   ValidateNested,
-} from 'class-validator';
+} from "class-validator";
 
-import {
-  PaymentMethod,
-  PromotionType,
-} from '@prisma/client';
+import { PaymentMethod, PromotionType } from "@prisma/client";
 
-import {
-  POSITIVE_INT32_ID_PATTERN,
-} from '../../../common/validators/positive-int32-id';
+import { POSITIVE_INT32_ID_PATTERN } from "../../../common/validators/positive-int32-id";
 
 import {
   ORDER_SHIPPING_LIMITS,
   ORDER_SHIPPING_PHONE_PATTERN,
-} from '../shipping/order-shipping-address.rules';
+} from "../shipping/order-shipping-address.rules";
 
 export class CheckoutAddressDto {
   @IsString()

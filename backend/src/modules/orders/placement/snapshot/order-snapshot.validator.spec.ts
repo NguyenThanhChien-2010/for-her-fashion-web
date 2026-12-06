@@ -1,34 +1,34 @@
-import type { OrderSnapshotAddress } from './order-snapshot.types';
+import type { OrderSnapshotAddress } from "./order-snapshot.types";
 
 import {
   ConflictException,
   UnprocessableEntityException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
 import {
   readOrderSnapshotItems,
   readOrderPromotionSnapshot,
   validateOrderSnapshot,
-} from './order-snapshot.validator';
+} from "./order-snapshot.validator";
 
-describe('M06 Order Snapshot Validation', () => {
+describe("M06 Order Snapshot Validation", () => {
   function makeItem() {
     return {
-      id: '1',
-      variantId: '1',
-      productId: '10',
-      productName: 'Local product',
-      sku: 'LOCAL-SKU-001',
+      id: "1",
+      variantId: "1",
+      productId: "10",
+      productName: "Local product",
+      sku: "LOCAL-SKU-001",
 
       color: {
-        id: '1',
-        name: 'Red',
-        hex: '#FF0000',
+        id: "1",
+        name: "Red",
+        hex: "#FF0000",
       },
 
       size: {
-        code: 'M',
-        label: 'Medium',
+        code: "M",
+        label: "Medium",
       },
 
       quantity: 2,
@@ -44,11 +44,11 @@ describe('M06 Order Snapshot Validation', () => {
 
   function makePromotion() {
     const address: OrderSnapshotAddress = {
-      recipientName: 'Local Customer',
-      phone: '0901234567',
-      addressLine: 'Local test address',
-      email: 'customer@example.test',
-      province: 'TP.HCM',
+      recipientName: "Local Customer",
+      phone: "0901234567",
+      addressLine: "Local test address",
+      email: "customer@example.test",
+      province: "TP.HCM",
       ward: null,
       district: null,
       postalCode: null,
@@ -56,9 +56,9 @@ describe('M06 Order Snapshot Validation', () => {
 
     return {
       snapshotVersion: 1,
-      source: 'BUY_NOW',
+      source: "BUY_NOW",
 
-      promotionType: 'NONE',
+      promotionType: "NONE",
       promotionPercent: 0,
       promotionDiscount: 0,
 
@@ -68,7 +68,7 @@ describe('M06 Order Snapshot Validation', () => {
       requiresVerification: false,
       voucherCode: null,
 
-      paymentMethod: 'COD',
+      paymentMethod: "COD",
 
       address,
     };
@@ -76,7 +76,7 @@ describe('M06 Order Snapshot Validation', () => {
 
   function makeInput() {
     return {
-      source: 'BUY_NOW',
+      source: "BUY_NOW",
 
       itemsSnapshot: [makeItem()],
       promotionSnapshot: makePromotion(),
@@ -91,10 +91,10 @@ describe('M06 Order Snapshot Validation', () => {
   function memberPromotion() {
     return {
       ...makePromotion(),
-      promotionType: 'MEMBER',
+      promotionType: "MEMBER",
       promotionPercent: 15,
       promotionDiscount: 105_000,
-      membershipTier: 'SUPER_VIP',
+      membershipTier: "SUPER_VIP",
       membershipPolicyVersion: 1,
       memberProfileId: 1,
     };
@@ -103,28 +103,26 @@ describe('M06 Order Snapshot Validation', () => {
   function voucherPromotion() {
     return {
       ...makePromotion(),
-      promotionType: 'VOUCHER',
+      promotionType: "VOUCHER",
       promotionPercent: 10,
       promotionDiscount: 70_000,
-      voucherCode: 'FORHER10',
+      voucherCode: "FORHER10",
       voucherId: 1,
       voucherVersion: 1,
     };
   }
 
-  describe('item snapshot', () => {
-    it('SI-01 maps nested color and size fields', () => {
-      expect(
-        readOrderSnapshotItems([makeItem()]),
-      ).toEqual([
+  describe("item snapshot", () => {
+    it("SI-01 maps nested color and size fields", () => {
+      expect(readOrderSnapshotItems([makeItem()])).toEqual([
         {
-          id: '1',
-          variantId: '1',
-          productId: '10',
-          productName: 'Local product',
-          sku: 'LOCAL-SKU-001',
-          colorName: 'Red',
-          sizeCode: 'M',
+          id: "1",
+          variantId: "1",
+          productId: "10",
+          productName: "Local product",
+          sku: "LOCAL-SKU-001",
+          colorName: "Red",
+          sizeCode: "M",
           quantity: 2,
           originalUnitPrice: 350_000,
           discountPercent: 0,
@@ -134,76 +132,66 @@ describe('M06 Order Snapshot Validation', () => {
       ]);
     });
 
-    it.each([
-      null,
-      {},
-      [],
-      'invalid',
-    ])('SI-02 rejects an invalid item list: %p', (value) => {
-      expect(() =>
-        readOrderSnapshotItems(value),
-      ).toThrow(ConflictException);
-    });
+    it.each([null, {}, [], "invalid"])(
+      "SI-02 rejects an invalid item list: %p",
+      (value) => {
+        expect(() => readOrderSnapshotItems(value)).toThrow(ConflictException);
+      },
+    );
 
-    it('SI-03 rejects duplicate variant identifiers', () => {
+    it("SI-03 rejects duplicate variant identifiers", () => {
       expect(() =>
         readOrderSnapshotItems([
           makeItem(),
           {
             ...makeItem(),
-            id: '2',
+            id: "2",
           },
         ]),
       ).toThrow(ConflictException);
     });
 
-    it('SI-04 rejects duplicate line identifiers', () => {
+    it("SI-04 rejects duplicate line identifiers", () => {
       expect(() =>
         readOrderSnapshotItems([
           makeItem(),
           {
             ...makeItem(),
-            variantId: '2',
+            variantId: "2",
           },
         ]),
       ).toThrow(ConflictException);
     });
 
-    it.each([
-      0,
-      -1,
-      1.5,
-      2_147_483_648,
-      '2',
-    ])('SI-05 rejects invalid quantity: %p', (quantity) => {
-      expect(() =>
-        readOrderSnapshotItems([
-          {
-            ...makeItem(),
-            quantity,
-          },
-        ]),
-      ).toThrow(ConflictException);
-    });
+    it.each([0, -1, 1.5, 2_147_483_648, "2"])(
+      "SI-05 rejects invalid quantity: %p",
+      (quantity) => {
+        expect(() =>
+          readOrderSnapshotItems([
+            {
+              ...makeItem(),
+              quantity,
+            },
+          ]),
+        ).toThrow(ConflictException);
+      },
+    );
 
-    it.each([
-      '',
-      '0',
-      '01',
-      '2147483648',
-      1,
-    ])('SI-06 rejects invalid variantId: %p', (variantId) => {
-      expect(() =>
-        readOrderSnapshotItems([
-          {
-            ...makeItem(),
-            variantId,
-          },
-        ]),
-      ).toThrow(ConflictException);
-    });
+    it.each(["", "0", "01", "2147483648", 1])(
+      "SI-06 rejects invalid variantId: %p",
+      (variantId) => {
+        expect(() =>
+          readOrderSnapshotItems([
+            {
+              ...makeItem(),
+              variantId,
+            },
+          ]),
+        ).toThrow(ConflictException);
+      },
+    );
 
-    it('SI-07 rejects a missing color object', () => {
+    it("SI-07 rejects a missing color object", () => {
       expect(() =>
         readOrderSnapshotItems([
           {
@@ -214,7 +202,7 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('SI-08 rejects a missing size code', () => {
+    it("SI-08 rejects a missing size code", () => {
       expect(() =>
         readOrderSnapshotItems([
           {
@@ -225,45 +213,43 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('SI-09 rejects an empty product name', () => {
+    it("SI-09 rejects an empty product name", () => {
       expect(() =>
         readOrderSnapshotItems([
           {
             ...makeItem(),
-            productName: '',
+            productName: "",
           },
         ]),
       ).toThrow(ConflictException);
     });
 
-    it('SI-10 rejects an oversized SKU', () => {
+    it("SI-10 rejects an oversized SKU", () => {
       expect(() =>
         readOrderSnapshotItems([
           {
             ...makeItem(),
-            sku: 'A'.repeat(81),
+            sku: "A".repeat(81),
           },
         ]),
       ).toThrow(ConflictException);
     });
 
-    it.each([
-      -1,
-      350_001,
-      350_000.5,
-      300_000,
-    ])('SI-11 rejects invalid unit price: %p', (unitPrice) => {
-      expect(() =>
-        readOrderSnapshotItems([
-          {
-            ...makeItem(),
-            unitPrice,
-          },
-        ]),
-      ).toThrow(ConflictException);
-    });
+    it.each([-1, 350_001, 350_000.5, 300_000])(
+      "SI-11 rejects invalid unit price: %p",
+      (unitPrice) => {
+        expect(() =>
+          readOrderSnapshotItems([
+            {
+              ...makeItem(),
+              unitPrice,
+            },
+          ]),
+        ).toThrow(ConflictException);
+      },
+    );
 
-    it('SI-12 rejects inconsistent line totals', () => {
+    it("SI-12 rejects inconsistent line totals", () => {
       expect(() =>
         readOrderSnapshotItems([
           {
@@ -274,7 +260,7 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('SI-13 accepts a product discounted by 10 percent', () => {
+    it("SI-13 accepts a product discounted by 10 percent", () => {
       expect(
         readOrderSnapshotItems([
           {
@@ -290,7 +276,7 @@ describe('M06 Order Snapshot Validation', () => {
       });
     });
 
-    it('SI-14 rejects an ineligible item', () => {
+    it("SI-14 rejects an ineligible item", () => {
       expect(() =>
         readOrderSnapshotItems([
           {
@@ -301,7 +287,7 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('SI-15 rejects an unselected item', () => {
+    it("SI-15 rejects an unselected item", () => {
       expect(() =>
         readOrderSnapshotItems([
           {
@@ -313,76 +299,72 @@ describe('M06 Order Snapshot Validation', () => {
     });
   });
 
-  describe('promotion snapshot', () => {
-    it('SP-01 accepts a valid NONE snapshot', () => {
-      expect(
-        readOrderPromotionSnapshot(
-          makePromotion(),
-        ),
-      ).toEqual(makePromotion());
+  describe("promotion snapshot", () => {
+    it("SP-01 accepts a valid NONE snapshot", () => {
+      expect(readOrderPromotionSnapshot(makePromotion())).toEqual(
+        makePromotion(),
+      );
     });
 
-    it.each([
-      0,
-      2,
-      '1',
-      undefined,
-    ])('SP-02 rejects unsupported snapshot version: %p', (snapshotVersion) => {
+    it.each([0, 2, "1", undefined])(
+      "SP-02 rejects unsupported snapshot version: %p",
+      (snapshotVersion) => {
+        expect(() =>
+          readOrderPromotionSnapshot({
+            ...makePromotion(),
+            snapshotVersion,
+          }),
+        ).toThrow(ConflictException);
+      },
+    );
+
+    it("SP-03 rejects an unknown promotion type", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...makePromotion(),
-          snapshotVersion,
+          promotionType: "UNKNOWN",
         }),
       ).toThrow(ConflictException);
     });
 
-    it('SP-03 rejects an unknown promotion type', () => {
+    it("SP-04 rejects an unsupported payment method", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...makePromotion(),
-          promotionType: 'UNKNOWN',
+          paymentMethod: "CARD",
         }),
       ).toThrow(ConflictException);
     });
 
-    it('SP-04 rejects an unsupported payment method', () => {
-      expect(() =>
-        readOrderPromotionSnapshot({
-          ...makePromotion(),
-          paymentMethod: 'CARD',
-        }),
-      ).toThrow(ConflictException);
-    });
-
-    it('SP-05 accepts MOMO', () => {
+    it("SP-05 accepts MOMO", () => {
       expect(
         readOrderPromotionSnapshot({
           ...makePromotion(),
-          paymentMethod: 'MOMO',
+          paymentMethod: "MOMO",
         }).paymentMethod,
-      ).toBe('MOMO');
+      ).toBe("MOMO");
     });
 
-    it('SP-06 rejects pending verification', () => {
+    it("SP-06 rejects pending verification", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...makePromotion(),
-          promotionType: 'BIRTHDAY',
+          promotionType: "BIRTHDAY",
           requiresVerification: true,
         }),
       ).toThrow(UnprocessableEntityException);
     });
 
-    it('SP-07 rejects an invalid verification flag', () => {
+    it("SP-07 rejects an invalid verification flag", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...makePromotion(),
-          requiresVerification: 'false',
+          requiresVerification: "false",
         }),
       ).toThrow(ConflictException);
     });
 
-    it('SP-08 rejects a discount for NONE', () => {
+    it("SP-08 rejects a discount for NONE", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...makePromotion(),
@@ -391,15 +373,13 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('SP-09 accepts a valid VOUCHER snapshot', () => {
-      expect(
-        readOrderPromotionSnapshot(
-          voucherPromotion(),
-        ),
-      ).toEqual(voucherPromotion());
+    it("SP-09 accepts a valid VOUCHER snapshot", () => {
+      expect(readOrderPromotionSnapshot(voucherPromotion())).toEqual(
+        voucherPromotion(),
+      );
     });
 
-    it('SP-10 rejects an invalid voucher version', () => {
+    it("SP-10 rejects an invalid voucher version", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...voucherPromotion(),
@@ -408,24 +388,22 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('SP-11 rejects mixed voucher and membership metadata', () => {
+    it("SP-11 rejects mixed voucher and membership metadata", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...voucherPromotion(),
-          membershipTier: 'VIP',
+          membershipTier: "VIP",
         }),
       ).toThrow(ConflictException);
     });
 
-    it('SP-12 accepts a valid MEMBER snapshot', () => {
-      expect(
-        readOrderPromotionSnapshot(
-          memberPromotion(),
-        ),
-      ).toEqual(memberPromotion());
+    it("SP-12 accepts a valid MEMBER snapshot", () => {
+      expect(readOrderPromotionSnapshot(memberPromotion())).toEqual(
+        memberPromotion(),
+      );
     });
 
-    it('SP-13 rejects a missing membership profile', () => {
+    it("SP-13 rejects a missing membership profile", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...memberPromotion(),
@@ -434,16 +412,16 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('SP-14 rejects a voucher code in a MEMBER snapshot', () => {
+    it("SP-14 rejects a voucher code in a MEMBER snapshot", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...memberPromotion(),
-          voucherCode: 'FORHER10',
+          voucherCode: "FORHER10",
         }),
       ).toThrow(ConflictException);
     });
 
-    it('SP-15 rejects a birthday year in MEMBER', () => {
+    it("SP-15 rejects a birthday year in MEMBER", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...memberPromotion(),
@@ -452,74 +430,67 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('SP-16 rejects BIRTHDAY without its cycle year', () => {
+    it("SP-16 rejects BIRTHDAY without its cycle year", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...memberPromotion(),
-          promotionType: 'BIRTHDAY',
+          promotionType: "BIRTHDAY",
         }),
       ).toThrow(ConflictException);
     });
 
-    it('SP-17 accepts a structurally valid birthday snapshot', () => {
+    it("SP-17 accepts a structurally valid birthday snapshot", () => {
       const birthday = {
         ...memberPromotion(),
-        promotionType: 'BIRTHDAY',
+        promotionType: "BIRTHDAY",
         promotionPercent: 20,
         promotionDiscount: 140_000,
         birthdayYear: 2026,
       };
 
-      expect(
-        readOrderPromotionSnapshot(birthday),
-      ).toEqual(birthday);
+      expect(readOrderPromotionSnapshot(birthday)).toEqual(birthday);
     });
 
-    it.each([
-      -1,
-      101,
-      Number.NaN,
-      Number.POSITIVE_INFINITY,
-      '10',
-    ])('SP-18 rejects invalid promotion percent: %p', (promotionPercent) => {
-      expect(() =>
-        readOrderPromotionSnapshot({
-          ...voucherPromotion(),
-          promotionPercent,
-        }),
-      ).toThrow(ConflictException);
-    });
+    it.each([-1, 101, Number.NaN, Number.POSITIVE_INFINITY, "10"])(
+      "SP-18 rejects invalid promotion percent: %p",
+      (promotionPercent) => {
+        expect(() =>
+          readOrderPromotionSnapshot({
+            ...voucherPromotion(),
+            promotionPercent,
+          }),
+        ).toThrow(ConflictException);
+      },
+    );
 
-    it('SP-19 rejects an invalid phone number', () => {
+    it("SP-19 rejects an invalid phone number", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...makePromotion(),
           address: {
             ...makePromotion().address,
-            phone: '123',
+            phone: "123",
           },
         }),
       ).toThrow(ConflictException);
     });
 
-    it('SP-20 rejects an empty shipping address', () => {
+    it("SP-20 rejects an empty shipping address", () => {
       expect(() =>
         readOrderPromotionSnapshot({
           ...makePromotion(),
           address: {
             ...makePromotion().address,
-            addressLine: '  ',
+            addressLine: "  ",
           },
         }),
       ).toThrow(ConflictException);
     });
   });
 
-  describe('snapshot totals and consistency', () => {
-    it('ST-01 validates a complete NONE snapshot', () => {
-      expect(
-        validateOrderSnapshot(makeInput()),
-      ).toMatchObject({
+  describe("snapshot totals and consistency", () => {
+    it("ST-01 validates a complete NONE snapshot", () => {
+      expect(validateOrderSnapshot(makeInput())).toMatchObject({
         subtotal: 700_000,
         merchandiseSubtotal: 700_000,
         discountAmount: 0,
@@ -529,25 +500,22 @@ describe('M06 Order Snapshot Validation', () => {
     });
 
     it.each([
-      'subtotal',
-      'discountAmount',
-      'shippingFee',
-      'totalAmount',
-    ] as const)(
-      'ST-02 rejects inconsistent stored %s',
-      (field) => {
-        const input = makeInput();
+      "subtotal",
+      "discountAmount",
+      "shippingFee",
+      "totalAmount",
+    ] as const)("ST-02 rejects inconsistent stored %s", (field) => {
+      const input = makeInput();
 
-        expect(() =>
-          validateOrderSnapshot({
-            ...input,
-            [field]: input[field] + 1,
-          }),
-        ).toThrow(ConflictException);
-      },
-    );
+      expect(() =>
+        validateOrderSnapshot({
+          ...input,
+          [field]: input[field] + 1,
+        }),
+      ).toThrow(ConflictException);
+    });
 
-    it('ST-03 rejects inconsistent merchandise subtotal', () => {
+    it("ST-03 rejects inconsistent merchandise subtotal", () => {
       expect(() =>
         validateOrderSnapshot({
           ...makeInput(),
@@ -559,7 +527,7 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('ST-04 rejects inconsistent product discount', () => {
+    it("ST-04 rejects inconsistent product discount", () => {
       expect(() =>
         validateOrderSnapshot({
           ...makeInput(),
@@ -571,16 +539,16 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('ST-05 rejects a source mismatch', () => {
+    it("ST-05 rejects a source mismatch", () => {
       expect(() =>
         validateOrderSnapshot({
           ...makeInput(),
-          source: 'CART',
+          source: "CART",
         }),
       ).toThrow(ConflictException);
     });
 
-    it('ST-06 rejects multiple BUY_NOW items', () => {
+    it("ST-06 rejects multiple BUY_NOW items", () => {
       expect(() =>
         validateOrderSnapshot({
           ...makeInput(),
@@ -588,15 +556,15 @@ describe('M06 Order Snapshot Validation', () => {
             makeItem(),
             {
               ...makeItem(),
-              id: '2',
-              variantId: '2',
+              id: "2",
+              variantId: "2",
             },
           ],
         }),
       ).toThrow(ConflictException);
     });
 
-    it('ST-07 validates voucher discounts', () => {
+    it("ST-07 validates voucher discounts", () => {
       expect(
         validateOrderSnapshot({
           ...makeInput(),
@@ -610,7 +578,7 @@ describe('M06 Order Snapshot Validation', () => {
       });
     });
 
-    it('ST-08 accepts a capped voucher discount', () => {
+    it("ST-08 accepts a capped voucher discount", () => {
       expect(
         validateOrderSnapshot({
           ...makeInput(),
@@ -627,7 +595,7 @@ describe('M06 Order Snapshot Validation', () => {
       });
     });
 
-    it('ST-09 rejects voucher discounts above the rate', () => {
+    it("ST-09 rejects voucher discounts above the rate", () => {
       expect(() =>
         validateOrderSnapshot({
           ...makeInput(),
@@ -641,7 +609,7 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('ST-10 validates MEMBER discounts', () => {
+    it("ST-10 validates MEMBER discounts", () => {
       expect(
         validateOrderSnapshot({
           ...makeInput(),
@@ -655,7 +623,7 @@ describe('M06 Order Snapshot Validation', () => {
       });
     });
 
-    it('ST-11 validates membership discounts on full-price items only', () => {
+    it("ST-11 validates membership discounts on full-price items only", () => {
       const discounted = {
         ...makeItem(),
         discountPercent: 10,
@@ -665,21 +633,18 @@ describe('M06 Order Snapshot Validation', () => {
 
       const fullPrice = {
         ...makeItem(),
-        id: '2',
-        variantId: '2',
+        id: "2",
+        variantId: "2",
         quantity: 1,
         lineTotal: 350_000,
       };
 
       const input = {
-        source: 'CART',
-        itemsSnapshot: [
-          discounted,
-          fullPrice,
-        ],
+        source: "CART",
+        itemsSnapshot: [discounted, fullPrice],
         promotionSnapshot: {
           ...memberPromotion(),
-          source: 'CART',
+          source: "CART",
           merchandiseSubtotal: 980_000,
           productDiscountAmount: 70_000,
           promotionDiscount: 52_500,
@@ -690,9 +655,7 @@ describe('M06 Order Snapshot Validation', () => {
         totalAmount: 957_500,
       };
 
-      expect(
-        validateOrderSnapshot(input),
-      ).toMatchObject({
+      expect(validateOrderSnapshot(input)).toMatchObject({
         merchandiseSubtotal: 980_000,
         discountAmount: 122_500,
         totalAmount: 957_500,
@@ -711,7 +674,7 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('ST-12 rejects membership without full-price items', () => {
+    it("ST-12 rejects membership without full-price items", () => {
       expect(() =>
         validateOrderSnapshot({
           ...makeInput(),
@@ -735,13 +698,13 @@ describe('M06 Order Snapshot Validation', () => {
       ).toThrow(ConflictException);
     });
 
-    it('ST-13 validates a simulated confirmed birthday discount', () => {
+    it("ST-13 validates a simulated confirmed birthday discount", () => {
       expect(
         validateOrderSnapshot({
           ...makeInput(),
           promotionSnapshot: {
             ...memberPromotion(),
-            promotionType: 'BIRTHDAY',
+            promotionType: "BIRTHDAY",
             promotionPercent: 20,
             promotionDiscount: 140_000,
             birthdayYear: 2026,
@@ -755,19 +718,17 @@ describe('M06 Order Snapshot Validation', () => {
       });
     });
 
-    it('ST-14 does not modify the supplied snapshot', () => {
+    it("ST-14 does not modify the supplied snapshot", () => {
       const input = makeInput();
 
       const before = JSON.stringify(input);
 
       validateOrderSnapshot(input);
 
-      expect(
-        JSON.stringify(input),
-      ).toBe(before);
+      expect(JSON.stringify(input)).toBe(before);
     });
 
-    it('ST-15 rejects discounts above merchandise subtotal', () => {
+    it("ST-15 rejects discounts above merchandise subtotal", () => {
       expect(() =>
         validateOrderSnapshot({
           ...makeInput(),
@@ -781,39 +742,35 @@ describe('M06 Order Snapshot Validation', () => {
     });
   });
 
-
-  describe('complete shipping snapshot', () => {
-    it('PSA-01 preserves all validated shipping fields', () => {
+  describe("complete shipping snapshot", () => {
+    it("PSA-01 preserves all validated shipping fields", () => {
       const input = makeInput();
 
       input.promotionSnapshot.address = {
         ...input.promotionSnapshot.address,
-        ward: 'Ben Thanh',
-        district: 'District 1',
-        postalCode: '700000',
+        ward: "Ben Thanh",
+        district: "District 1",
+        postalCode: "700000",
       };
 
       const result = validateOrderSnapshot(input);
 
       expect(result.promotion.address).toEqual({
-        recipientName: 'Local Customer',
-        phone: '0901234567',
-        addressLine: 'Local test address',
-        email: 'customer@example.test',
-        province: 'TP.HCM',
-        ward: 'Ben Thanh',
-        district: 'District 1',
-        postalCode: '700000',
+        recipientName: "Local Customer",
+        phone: "0901234567",
+        addressLine: "Local test address",
+        email: "customer@example.test",
+        province: "TP.HCM",
+        ward: "Ben Thanh",
+        district: "District 1",
+        postalCode: "700000",
       });
 
       expect(result.totalAmount).toBe(730_000);
     });
 
-    it.each([
-      'email',
-      'province',
-    ] as const)(
-      'PSA-02 rejects a legacy snapshot missing %s',
+    it.each(["email", "province"] as const)(
+      "PSA-02 rejects a legacy snapshot missing %s",
       (field) => {
         const promotion = makePromotion();
 
@@ -831,14 +788,8 @@ describe('M06 Order Snapshot Validation', () => {
       },
     );
 
-    it.each([
-      null,
-      '',
-      'invalid-email',
-      'customer@',
-      123,
-    ])(
-      'PSA-03 rejects invalid snapshot email: %p',
+    it.each([null, "", "invalid-email", "customer@", 123])(
+      "PSA-03 rejects invalid snapshot email: %p",
       (email) => {
         const promotion = makePromotion();
 
@@ -854,14 +805,8 @@ describe('M06 Order Snapshot Validation', () => {
       },
     );
 
-    it.each([
-      null,
-      '',
-      '   ',
-      123,
-      'a'.repeat(101),
-    ])(
-      'PSA-04 rejects invalid snapshot province: %p',
+    it.each([null, "", "   ", 123, "a".repeat(101)])(
+      "PSA-04 rejects invalid snapshot province: %p",
       (province) => {
         const promotion = makePromotion();
 
@@ -877,7 +822,7 @@ describe('M06 Order Snapshot Validation', () => {
       },
     );
 
-    it('PSA-05 normalizes omitted optional shipping fields to null', () => {
+    it("PSA-05 normalizes omitted optional shipping fields to null", () => {
       const promotion = makePromotion();
 
       const result = readOrderPromotionSnapshot({
@@ -899,29 +844,26 @@ describe('M06 Order Snapshot Validation', () => {
     });
 
     it.each([
-      ['ward', 'a'.repeat(101)],
-      ['district', 'a'.repeat(101)],
-      ['postalCode', 'a'.repeat(11)],
-      ['ward', '   '],
-      ['district', 123],
-    ])(
-      'PSA-06 rejects invalid optional shipping field %s',
-      (field, value) => {
-        const promotion = makePromotion();
+      ["ward", "a".repeat(101)],
+      ["district", "a".repeat(101)],
+      ["postalCode", "a".repeat(11)],
+      ["ward", "   "],
+      ["district", 123],
+    ])("PSA-06 rejects invalid optional shipping field %s", (field, value) => {
+      const promotion = makePromotion();
 
-        expect(() =>
-          readOrderPromotionSnapshot({
-            ...promotion,
-            address: {
-              ...promotion.address,
-              [field]: value,
-            },
-          }),
-        ).toThrow(ConflictException);
-      },
-    );
+      expect(() =>
+        readOrderPromotionSnapshot({
+          ...promotion,
+          address: {
+            ...promotion.address,
+            [field]: value,
+          },
+        }),
+      ).toThrow(ConflictException);
+    });
 
-    it('PSA-07 does not mutate persisted shipping data', () => {
+    it("PSA-07 does not mutate persisted shipping data", () => {
       const input = makeInput();
 
       const before = JSON.stringify(input);
@@ -930,26 +872,24 @@ describe('M06 Order Snapshot Validation', () => {
 
       expect(JSON.stringify(input)).toBe(before);
 
-      expect(result.promotion.address.email)
-        .toBe('customer@example.test');
+      expect(result.promotion.address.email).toBe("customer@example.test");
 
-      expect(result.promotion.address.province)
-        .toBe('TP.HCM');
+      expect(result.promotion.address.province).toBe("TP.HCM");
     });
 
-    it('PSA-08 preserves pending birthday rejection', () => {
+    it("PSA-08 preserves pending birthday rejection", () => {
       const promotion = makePromotion();
 
       expect(() =>
         readOrderPromotionSnapshot({
           ...promotion,
-          promotionType: 'BIRTHDAY',
+          promotionType: "BIRTHDAY",
           requiresVerification: true,
         }),
       ).toThrow(UnprocessableEntityException);
     });
 
-    it('PSA-09 never derives province from free-form addressLine', () => {
+    it("PSA-09 never derives province from free-form addressLine", () => {
       const promotion = makePromotion();
 
       expect(() =>
@@ -958,11 +898,10 @@ describe('M06 Order Snapshot Validation', () => {
           address: {
             ...promotion.address,
             province: undefined,
-            addressLine: '12 Nguyen Trai, TP.HCM',
+            addressLine: "12 Nguyen Trai, TP.HCM",
           },
         }),
       ).toThrow(ConflictException);
     });
   });
-
 });

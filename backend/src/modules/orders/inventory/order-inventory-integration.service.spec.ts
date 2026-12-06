@@ -1,31 +1,22 @@
-import {
-  ConflictException,
-} from '@nestjs/common';
+import { ConflictException } from "@nestjs/common";
 
-import {
-  PaymentMethod,
-  Prisma,
-} from '@prisma/client';
+import { PaymentMethod, Prisma } from "@prisma/client";
 
 import type {
   OrderInventoryService,
   OrderStockResult,
-} from '../../inventory/orders/order-inventory.service';
+} from "../../inventory/orders/order-inventory.service";
 
 import type {
   OrderPersistenceService,
   PersistedOrder,
-} from '../persistence/order-persistence.service';
+} from "../persistence/order-persistence.service";
 
-import type {
-  OrderPlacementTransactionContext,
-} from '../placement/order-placement-application.service';
+import type { OrderPlacementTransactionContext } from "../placement/order-placement-application.service";
 
-import {
-  OrderInventoryIntegrationService,
-} from './order-inventory-integration.service';
+import { OrderInventoryIntegrationService } from "./order-inventory-integration.service";
 
-describe('M06 Order Inventory Integration', () => {
+describe("M06 Order Inventory Integration", () => {
   const create = jest.fn<
     Promise<PersistedOrder>,
     [Readonly<OrderPlacementTransactionContext>]
@@ -74,14 +65,9 @@ describe('M06 Order Inventory Integration', () => {
     assertAvailable,
   } as unknown as OrderInventoryService;
 
-  const service =
-    new OrderInventoryIntegrationService(
-      persistence,
-      inventory,
-    );
+  const service = new OrderInventoryIntegrationService(persistence, inventory);
 
-  function makeContext():
-    OrderPlacementTransactionContext {
+  function makeContext(): OrderPlacementTransactionContext {
     return {
       tx: tx as unknown as Prisma.TransactionClient,
     } as OrderPlacementTransactionContext;
@@ -98,10 +84,10 @@ describe('M06 Order Inventory Integration', () => {
       paymentMethod,
       status:
         paymentMethod === PaymentMethod.COD
-          ? 'AWAITING_CONFIRMATION'
-          : 'AWAITING_PAYMENT',
-      paymentStatus: 'UNPAID',
-      deliveryStatus: 'NOT_SHIPPED',
+          ? "AWAITING_CONFIRMATION"
+          : "AWAITING_PAYMENT",
+      paymentStatus: "UNPAID",
+      deliveryStatus: "NOT_SHIPPED",
       items: [
         {
           id: 1001,
@@ -117,67 +103,46 @@ describe('M06 Order Inventory Integration', () => {
     } as PersistedOrder;
   }
 
-  function makeStockResult(
-    replayed = false,
-  ): OrderStockResult[] {
+  function makeStockResult(replayed = false): OrderStockResult[] {
     // Opaque M03 results are passed through.
     // Actual ledger persistence is tested by M03.
-    return [
-      { replayed },
-      { replayed },
-    ] as OrderStockResult[];
+    return [{ replayed }, { replayed }] as OrderStockResult[];
   }
 
   beforeEach(() => {
     jest.resetAllMocks();
 
-    create.mockResolvedValue(
-      makeOrder(),
-    );
+    create.mockResolvedValue(makeOrder());
 
-    deductForOrder.mockResolvedValue(
-      makeStockResult(),
-    );
+    deductForOrder.mockResolvedValue(makeStockResult());
   });
 
   afterEach(() => {
     // No duplicated inventory business logic.
     expect(assertAvailable).not.toHaveBeenCalled();
 
-    expect(
-      tx.inventory.update,
-    ).not.toHaveBeenCalled();
+    expect(tx.inventory.update).not.toHaveBeenCalled();
 
-    expect(
-      tx.inventory.updateMany,
-    ).not.toHaveBeenCalled();
+    expect(tx.inventory.updateMany).not.toHaveBeenCalled();
 
-    expect(
-      tx.inventory.create,
-    ).not.toHaveBeenCalled();
+    expect(tx.inventory.create).not.toHaveBeenCalled();
 
-    expect(
-      tx.inventoryMovement.create,
-    ).not.toHaveBeenCalled();
+    expect(tx.inventoryMovement.create).not.toHaveBeenCalled();
 
-    expect(
-      tx.pendingInventoryEffect.create,
-    ).not.toHaveBeenCalled();
+    expect(tx.pendingInventoryEffect.create).not.toHaveBeenCalled();
 
     // Persistence owns order writes.
     expect(tx.order.create).not.toHaveBeenCalled();
     expect(tx.order.update).not.toHaveBeenCalled();
 
     // The later outbox stage owns synchronization.
-    expect(
-      tx.syncOutbox.create,
-    ).not.toHaveBeenCalled();
+    expect(tx.syncOutbox.create).not.toHaveBeenCalled();
 
     // Common Idempotency owns the transaction.
     expect(tx.$transaction).not.toHaveBeenCalled();
   });
 
-  it('II-01 persists the order before deducting stock', async () => {
+  it("II-01 persists the order before deducting stock", async () => {
     const context = makeContext();
 
     await service.createAndDeduct(context);
@@ -186,66 +151,47 @@ describe('M06 Order Inventory Integration', () => {
 
     expect(deductForOrder).toHaveBeenCalledTimes(1);
 
-    expect(
-      create.mock.invocationCallOrder[0],
-    ).toBeLessThan(
+    expect(create.mock.invocationCallOrder[0]).toBeLessThan(
       deductForOrder.mock.invocationCallOrder[0],
     );
   });
 
-  it('II-02 uses the exact supplied transaction context', async () => {
+  it("II-02 uses the exact supplied transaction context", async () => {
     const context = makeContext();
 
     await service.createAndDeduct(context);
 
-    expect(create.mock.calls[0][0]).toBe(
-      context,
-    );
+    expect(create.mock.calls[0][0]).toBe(context);
 
-    expect(
-      deductForOrder.mock.calls[0][0],
-    ).toBe(context.tx);
+    expect(deductForOrder.mock.calls[0][0]).toBe(context.tx);
   });
 
-  it('II-03 passes the persisted order ID to M03', async () => {
+  it("II-03 passes the persisted order ID to M03", async () => {
     const context = makeContext();
 
-    create.mockResolvedValueOnce(
-      makeOrder(PaymentMethod.COD, 456),
-    );
+    create.mockResolvedValueOnce(makeOrder(PaymentMethod.COD, 456));
 
     await service.createAndDeduct(context);
 
-    expect(deductForOrder).toHaveBeenCalledWith(
-      context.tx,
-      456,
-    );
+    expect(deductForOrder).toHaveBeenCalledWith(context.tx, 456);
   });
 
-  it.each([
-    PaymentMethod.COD,
-    PaymentMethod.MOMO,
-  ])(
-    'II-04 deducts stock for an initial %s order',
+  it.each([PaymentMethod.COD, PaymentMethod.MOMO])(
+    "II-04 deducts stock for an initial %s order",
     async (method) => {
       const order = makeOrder(method);
 
       create.mockResolvedValueOnce(order);
 
-      const result =
-        await service.createAndDeduct(
-          makeContext(),
-        );
+      const result = await service.createAndDeduct(makeContext());
 
       expect(result.order).toBe(order);
 
-      expect(
-        deductForOrder,
-      ).toHaveBeenCalledTimes(1);
+      expect(deductForOrder).toHaveBeenCalledTimes(1);
     },
   );
 
-  it('II-05 returns the persisted order and M03 results', async () => {
+  it("II-05 returns the persisted order and M03 results", async () => {
     const order = makeOrder();
     const stock = makeStockResult();
 
@@ -253,168 +199,116 @@ describe('M06 Order Inventory Integration', () => {
 
     deductForOrder.mockResolvedValueOnce(stock);
 
-    const result =
-      await service.createAndDeduct(
-        makeContext(),
-      );
+    const result = await service.createAndDeduct(makeContext());
 
     expect(result.order).toBe(order);
 
     expect(result.inventory).toBe(stock);
   });
 
-  it('II-06 delegates multi-SKU deduction to one M03 call', async () => {
+  it("II-06 delegates multi-SKU deduction to one M03 call", async () => {
     const order = makeOrder();
 
     create.mockResolvedValueOnce(order);
 
-    await service.createAndDeduct(
-      makeContext(),
-    );
+    await service.createAndDeduct(makeContext());
 
     expect(order.items).toHaveLength(2);
 
-    expect(
-      deductForOrder,
-    ).toHaveBeenCalledTimes(1);
+    expect(deductForOrder).toHaveBeenCalledTimes(1);
   });
 
-  it('II-07 preserves insufficient stock error', async () => {
+  it("II-07 preserves insufficient stock error", async () => {
     const error = new ConflictException({
-      code: 'INSUFFICIENT_STOCK',
-      message: 'SKU không đủ tồn bán.',
+      code: "INSUFFICIENT_STOCK",
+      message: "SKU không đủ tồn bán.",
       details: [
         {
-          field: 'items.quantity',
-          message: 'Kiểm tra lại số lượng.',
+          field: "items.quantity",
+          message: "Kiểm tra lại số lượng.",
         },
       ],
     });
 
     deductForOrder.mockRejectedValueOnce(error);
 
-    await expect(
-      service.createAndDeduct(
-        makeContext(),
-      ),
-    ).rejects.toBe(error);
+    await expect(service.createAndDeduct(makeContext())).rejects.toBe(error);
   });
 
-  it('II-08 does not deduct if persistence fails', async () => {
-    const error = new ConflictException(
-      'Order persistence conflict',
-    );
+  it("II-08 does not deduct if persistence fails", async () => {
+    const error = new ConflictException("Order persistence conflict");
 
     create.mockRejectedValueOnce(error);
 
-    await expect(
-      service.createAndDeduct(
-        makeContext(),
-      ),
-    ).rejects.toBe(error);
+    await expect(service.createAndDeduct(makeContext())).rejects.toBe(error);
 
-    expect(
-      deductForOrder,
-    ).not.toHaveBeenCalled();
+    expect(deductForOrder).not.toHaveBeenCalled();
   });
 
-  it('II-09 propagates stock version conflicts', async () => {
+  it("II-09 propagates stock version conflicts", async () => {
     const error = new ConflictException({
-      code: 'CONFLICT',
-      message: 'Tồn kho đã thay đổi.',
+      code: "CONFLICT",
+      message: "Tồn kho đã thay đổi.",
       details: [],
     });
 
     deductForOrder.mockRejectedValueOnce(error);
 
-    await expect(
-      service.createAndDeduct(
-        makeContext(),
-      ),
-    ).rejects.toBe(error);
+    await expect(service.createAndDeduct(makeContext())).rejects.toBe(error);
   });
 
-  it('II-10 propagates transaction deadlock errors', async () => {
-    const error =
-      new Prisma.PrismaClientKnownRequestError(
-        'Transaction conflict',
-        {
-          code: 'P2034',
-          clientVersion: 'test',
-        },
-      );
-
-    deductForOrder.mockRejectedValueOnce(error);
-
-    await expect(
-      service.createAndDeduct(
-        makeContext(),
-      ),
-    ).rejects.toBe(error);
-  });
-
-  it('II-11 does not retry a failed inventory deduction', async () => {
-    const error = new Error(
-      'Inventory deduction failed',
+  it("II-10 propagates transaction deadlock errors", async () => {
+    const error = new Prisma.PrismaClientKnownRequestError(
+      "Transaction conflict",
+      {
+        code: "P2034",
+        clientVersion: "test",
+      },
     );
 
     deductForOrder.mockRejectedValueOnce(error);
 
-    await expect(
-      service.createAndDeduct(
-        makeContext(),
-      ),
-    ).rejects.toBe(error);
+    await expect(service.createAndDeduct(makeContext())).rejects.toBe(error);
+  });
+
+  it("II-11 does not retry a failed inventory deduction", async () => {
+    const error = new Error("Inventory deduction failed");
+
+    deductForOrder.mockRejectedValueOnce(error);
+
+    await expect(service.createAndDeduct(makeContext())).rejects.toBe(error);
 
     expect(create).toHaveBeenCalledTimes(1);
 
-    expect(
-      deductForOrder,
-    ).toHaveBeenCalledTimes(1);
+    expect(deductForOrder).toHaveBeenCalledTimes(1);
   });
 
-  it('II-12 preserves replay information returned by M03', async () => {
+  it("II-12 preserves replay information returned by M03", async () => {
     const stock = makeStockResult(true);
 
     deductForOrder.mockResolvedValueOnce(stock);
 
-    const result =
-      await service.createAndDeduct(
-        makeContext(),
-      );
+    const result = await service.createAndDeduct(makeContext());
 
     expect(result.inventory).toBe(stock);
 
-    expect(
-      result.inventory.every(
-        (entry) => entry.replayed,
-      ),
-    ).toBe(true);
+    expect(result.inventory.every((entry) => entry.replayed)).toBe(true);
   });
 
-  it('II-13 awaits persistence before invoking inventory', async () => {
+  it("II-13 awaits persistence before invoking inventory", async () => {
     const order = makeOrder();
 
-    let resolveOrder!:
-      (value: PersistedOrder) => void;
+    let resolveOrder!: (value: PersistedOrder) => void;
 
-    const pendingOrder =
-      new Promise<PersistedOrder>(
-        (resolve) => {
-          resolveOrder = resolve;
-        },
-      );
+    const pendingOrder = new Promise<PersistedOrder>((resolve) => {
+      resolveOrder = resolve;
+    });
 
     create.mockReturnValueOnce(pendingOrder);
 
-    const pending =
-      service.createAndDeduct(
-        makeContext(),
-      );
+    const pending = service.createAndDeduct(makeContext());
 
-    expect(
-      deductForOrder,
-    ).not.toHaveBeenCalled();
+    expect(deductForOrder).not.toHaveBeenCalled();
 
     resolveOrder(order);
 
@@ -422,43 +316,30 @@ describe('M06 Order Inventory Integration', () => {
       order,
     });
 
-    expect(
-      deductForOrder,
-    ).toHaveBeenCalledTimes(1);
+    expect(deductForOrder).toHaveBeenCalledTimes(1);
   });
 
-  it('II-14 awaits inventory completion before returning', async () => {
+  it("II-14 awaits inventory completion before returning", async () => {
     const stock = makeStockResult();
 
-    let resolveStock!:
-      (value: OrderStockResult[]) => void;
+    let resolveStock!: (value: OrderStockResult[]) => void;
 
-    const pendingStock =
-      new Promise<OrderStockResult[]>(
-        (resolve) => {
-          resolveStock = resolve;
-        },
-      );
+    const pendingStock = new Promise<OrderStockResult[]>((resolve) => {
+      resolveStock = resolve;
+    });
 
-    deductForOrder.mockReturnValueOnce(
-      pendingStock,
-    );
+    deductForOrder.mockReturnValueOnce(pendingStock);
 
     let completed = false;
 
-    const pending =
-      service.createAndDeduct(
-        makeContext(),
-      ).then((result) => {
-        completed = true;
-        return result;
-      });
+    const pending = service.createAndDeduct(makeContext()).then((result) => {
+      completed = true;
+      return result;
+    });
 
     await Promise.resolve();
 
-    expect(
-      deductForOrder,
-    ).toHaveBeenCalledTimes(1);
+    expect(deductForOrder).toHaveBeenCalledTimes(1);
 
     expect(completed).toBe(false);
 
@@ -471,42 +352,31 @@ describe('M06 Order Inventory Integration', () => {
     expect(result.inventory).toBe(stock);
   });
 
-  it('II-15 does not alter the persisted order', async () => {
+  it("II-15 does not alter the persisted order", async () => {
     const order = makeOrder();
 
     const before = JSON.stringify(order);
 
     create.mockResolvedValueOnce(order);
 
-    await service.createAndDeduct(
-      makeContext(),
-    );
+    await service.createAndDeduct(makeContext());
 
-    expect(JSON.stringify(order)).toBe(
-      before,
-    );
+    expect(JSON.stringify(order)).toBe(before);
   });
 
-  it('II-16 propagates a failure from M03 ledger persistence', async () => {
-    const error =
-      new Prisma.PrismaClientKnownRequestError(
-        'Ledger persistence failed',
-        {
-          code: 'P2002',
-          clientVersion: 'test',
-        },
-      );
+  it("II-16 propagates a failure from M03 ledger persistence", async () => {
+    const error = new Prisma.PrismaClientKnownRequestError(
+      "Ledger persistence failed",
+      {
+        code: "P2002",
+        clientVersion: "test",
+      },
+    );
 
     deductForOrder.mockRejectedValueOnce(error);
 
-    await expect(
-      service.createAndDeduct(
-        makeContext(),
-      ),
-    ).rejects.toBe(error);
+    await expect(service.createAndDeduct(makeContext())).rejects.toBe(error);
 
-    expect(
-      deductForOrder,
-    ).toHaveBeenCalledTimes(1);
+    expect(deductForOrder).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,31 +1,31 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from "@nestjs/common";
 
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from "@prisma/client";
 
-import type { KiotVietOrderSnapshot } from '../../kiotviet/kiotviet.types';
-import { OrderDeliveryReturnService } from './order-delivery-return.service';
-import { OrderLifecycleHistoryService } from './order-lifecycle-history.service';
+import type { KiotVietOrderSnapshot } from "../../kiotviet/kiotviet.types";
+import { OrderDeliveryReturnService } from "./order-delivery-return.service";
+import { OrderLifecycleHistoryService } from "./order-lifecycle-history.service";
 import {
   type KiotVietSourceInspection,
   OrderLifecycleKiotVietSourceService,
-} from './order-lifecycle-kiotviet-source.service';
-import { OrderLifecycleOutboxService } from './order-lifecycle-outbox.service';
+} from "./order-lifecycle-kiotviet-source.service";
+import { OrderLifecycleOutboxService } from "./order-lifecycle-outbox.service";
 import {
   lifecycleOrderSelect,
   type LifecycleOrder,
   OrderLifecyclePersistenceService,
-} from './order-lifecycle-persistence.service';
+} from "./order-lifecycle-persistence.service";
 
 export type VerifiedKiotVietStatusDetails =
-  | { kind: 'CANCELLED'; reason: string }
-  | { kind: 'FAILED' | 'RETURNING' }
-  | { kind: 'RETURN_RECEIVED'; receiptId: number; sourceDocumentId: string };
+  | { kind: "CANCELLED"; reason: string }
+  | { kind: "FAILED" | "RETURNING" }
+  | { kind: "RETURN_RECEIVED"; receiptId: number; sourceDocumentId: string };
 
 const statusByDetailKind = {
-  CANCELLED: 'CANCELLED',
-  FAILED: 'SHIPPING',
-  RETURNING: 'SHIPPING',
-  RETURN_RECEIVED: 'DELIVERY_UNSUCCESSFUL',
+  CANCELLED: "CANCELLED",
+  FAILED: "SHIPPING",
+  RETURNING: "SHIPPING",
+  RETURN_RECEIVED: "DELIVERY_UNSUCCESSFUL",
 } as const;
 
 @Injectable()
@@ -45,10 +45,10 @@ export class OrderKiotVietStatusService {
     branchId: number,
     snapshot: Readonly<KiotVietOrderSnapshot>,
     details?: Readonly<VerifiedKiotVietStatusDetails>,
-  ): Promise<'UPDATED' | 'STALE'> {
+  ): Promise<"UPDATED" | "STALE"> {
     // Source inspection locks the order before checking the watermark and mapping.
     const source = await this.source.inspect(tx, orderId, branchId, snapshot);
-    if (source.outcome !== 'CANDIDATE') return 'STALE';
+    if (source.outcome !== "CANDIDATE") return "STALE";
 
     const order = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
@@ -74,9 +74,9 @@ export class OrderKiotVietStatusService {
       },
     });
     if (watermark.count !== 1)
-      throw new ConflictException('KiotViet order link changed.');
+      throw new ConflictException("KiotViet order link changed.");
 
-    return 'UPDATED';
+    return "UPDATED";
   }
 
   private async recordTransition(
@@ -87,10 +87,12 @@ export class OrderKiotVietStatusService {
   ): Promise<void> {
     const status = source.mappedOrderStatus;
     if (details && statusByDetailKind[details.kind] !== status) {
-      throw new ConflictException('The verified details do not match the source status.');
+      throw new ConflictException(
+        "The verified details do not match the source status.",
+      );
     }
 
-    if (details?.kind === 'RETURN_RECEIVED') {
+    if (details?.kind === "RETURN_RECEIVED") {
       if (order.status === status) return;
       const result = await this.deliveryReturn.finalize(tx, {
         orderId: order.id,
@@ -105,13 +107,13 @@ export class OrderKiotVietStatusService {
       return;
     }
 
-    if (details?.kind === 'FAILED' || details?.kind === 'RETURNING') {
+    if (details?.kind === "FAILED" || details?.kind === "RETURNING") {
       await this.persistence.recordDeliveryFailure(
         tx,
         order.id,
         order.version,
         {
-          source: 'KIOTVIET',
+          source: "KIOTVIET",
           verified: true,
           kind: details.kind,
           occurredAt: source.sourceModifiedAt,
@@ -122,11 +124,11 @@ export class OrderKiotVietStatusService {
 
     if (order.status === status) return;
     const change =
-      status === 'CANCELLED'
+      status === "CANCELLED"
         ? await this.persistence.cancel(tx, order.id, order.version, {
-            source: 'KIOTVIET',
+            source: "KIOTVIET",
             verified: true,
-            reason: details?.kind === 'CANCELLED' ? details.reason : '',
+            reason: details?.kind === "CANCELLED" ? details.reason : "",
           })
         : await this.persistence.applyKiotVietProgress(
             tx,

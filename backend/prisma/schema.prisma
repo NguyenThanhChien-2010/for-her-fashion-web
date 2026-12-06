@@ -128,6 +128,25 @@ enum NotificationStatus {
   FAILED
 }
 
+enum AdminNotificationType {
+  ORDER_CREATED
+  ORDER_CANCELLED
+  PAYMENT_FAILED
+  REFUND_FAILED
+  RETURN_REQUESTED
+  TAILORING_REQUESTED
+  LOW_STOCK
+  OUT_OF_STOCK
+  KIOTVIET_SYNC_FAILED
+  EMAIL_DELIVERY_FAILED
+}
+
+enum AdminNotificationSeverity {
+  INFO
+  WARNING
+  ERROR
+}
+
 enum BannerPosition {
   HOME_HERO
   HOME_AO_DAI
@@ -171,6 +190,8 @@ model User {
   reviews           Review[]
   returnRequests    ReturnRequest[]
   tailoringRequests TailoringRequest[]
+  adminNotificationReads AdminNotificationRead[]
+  notificationTemplateVersionsCreated NotificationTemplateVersion[] @relation("NotificationTemplateVersionCreator")
 
   @@index([role, status])
   @@map("users")
@@ -961,6 +982,7 @@ model NotificationTemplate {
 
   id        Int      @id @default(autoincrement())
   code      String   @unique @db.VarChar(60)
+  name      String   @default("") @db.VarChar(150)
   subject   String   @db.VarChar(255)
   body      String   @db.Text
   variables Json?
@@ -995,6 +1017,41 @@ model NotificationLog {
   @@index([refType, refId])
   @@index([status, sentAt])
   @@map("notification_logs")
+}
+
+// M13: Thông báo trong ứng dụng dành cho ADMIN/STAFF.
+model AdminNotification {
+  id         Int                       @id @default(autoincrement())
+  type       AdminNotificationType
+  severity   AdminNotificationSeverity @default(INFO)
+  title      String                    @db.VarChar(150)
+  message    String                    @db.VarChar(500)
+  refType    String?                   @db.VarChar(40)
+  refId      String?                   @db.VarChar(100)
+  actionUrl  String?                   @db.VarChar(255)
+  metadata   Json?
+  dedupeKey  String?                   @unique @db.VarChar(191)
+  createdAt  DateTime                  @default(now())
+
+  reads AdminNotificationRead[]
+
+  @@index([createdAt])
+  @@index([type, createdAt])
+  @@index([severity, createdAt])
+  @@map("admin_notifications")
+}
+
+model AdminNotificationRead {
+  notificationId Int
+  userId         Int
+  readAt         DateTime          @default(now())
+
+  notification AdminNotification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([notificationId, userId])
+  @@index([userId, readAt])
+  @@map("admin_notification_reads")
 }
 
 model File {
@@ -1488,7 +1545,9 @@ model NotificationTemplateVersion {
   createdBy  Int?
   createdAt  DateTime             @default(now())
   template   NotificationTemplate @relation(fields: [templateId], references: [id])
+  creator    User?                @relation("NotificationTemplateVersionCreator", fields: [createdBy], references: [id], onDelete: SetNull)
 
   @@unique([templateId, version])
+  @@index([createdBy])
   @@map("notification_template_versions")
 }

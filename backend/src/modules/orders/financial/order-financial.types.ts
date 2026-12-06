@@ -1,4 +1,4 @@
-import type { PromotionType } from '@prisma/client';
+import type { PromotionType } from "@prisma/client";
 
 export interface OrderFinancialInputLine {
   variantId: string;

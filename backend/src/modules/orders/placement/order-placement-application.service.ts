@@ -1,45 +1,24 @@
-import {
-  ORDER_DURABLE_REPLAY_EXPIRES_AT,
-} from './order-placement.constants';
+import { ORDER_DURABLE_REPLAY_EXPIRES_AT } from "./order-placement.constants";
 
-import {
-  Injectable,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from "@nestjs/common";
 
-import { Prisma } from '@prisma/client';
+import { Prisma } from "@prisma/client";
 
-import {
-  IdempotencyService,
-} from '../../../common/services/idempotency.service';
+import { IdempotencyService } from "../../../common/services/idempotency.service";
 
-import {
-  OrderDuplicateGuard,
-} from './idempotency/order-duplicate.guard';
+import { OrderDuplicateGuard } from "./idempotency/order-duplicate.guard";
 
-import {
-  buildOrderIdempotencyIdentity,
-} from './idempotency/order-idempotency.identity';
+import { buildOrderIdempotencyIdentity } from "./idempotency/order-idempotency.identity";
 
-import type {
-  OrderIdempotencyIdentity,
-} from './idempotency/order-idempotency.identity';
+import type { OrderIdempotencyIdentity } from "./idempotency/order-idempotency.identity";
 
-import {
-  OrderPlacementValidationService,
-} from './order-placement-validation.service';
+import { OrderPlacementValidationService } from "./order-placement-validation.service";
 
-import type {
-  ValidatedOrderPlacement,
-} from './order-placement-validation.service';
+import type { ValidatedOrderPlacement } from "./order-placement-validation.service";
 
-import type {
-  OrderCreateDto,
-} from './dto/order-create.dto';
+import type { OrderCreateDto } from "./dto/order-create.dto";
 
-import type {
-  OrderPlacementCommand,
-} from './order-placement.types';
+import type { OrderPlacementCommand } from "./order-placement.types";
 
 export interface OrderPlacementTransactionContext {
   readonly tx: Prisma.TransactionClient;
@@ -48,9 +27,7 @@ export interface OrderPlacementTransactionContext {
   readonly placement: ValidatedOrderPlacement;
 }
 
-export type OrderPlacementOperation<
-  T extends Prisma.JsonValue,
-> = (
+export type OrderPlacementOperation<T extends Prisma.JsonValue> = (
   context: OrderPlacementTransactionContext,
 ) => Promise<{
   statusCode: number;
@@ -90,19 +67,17 @@ export class OrderPlacementApplicationService {
 
     // Reconstruct the input from the exact hashed
     // request to avoid mutation during async execution.
-    const input: Readonly<OrderCreateDto> =
-      Object.freeze({
-        quoteId: identity.request.quoteId,
+    const input: Readonly<OrderCreateDto> = Object.freeze({
+      quoteId: identity.request.quoteId,
 
-        confirmedTotalAmount:
-          identity.request.confirmedTotalAmount,
+      confirmedTotalAmount: identity.request.confirmedTotalAmount,
 
-        confirmed: identity.request.confirmed,
+      confirmed: identity.request.confirmed,
 
-        ...(identity.request.note === null
-          ? {}
-          : { note: identity.request.note }),
-      });
+      ...(identity.request.note === null
+        ? {}
+        : { note: identity.request.note }),
+    });
 
     Object.freeze(identity.request);
     Object.freeze(identity);
@@ -113,18 +88,13 @@ export class OrderPlacementApplicationService {
       identity.scope,
 
       async (tx) => {
-        await this.duplicateGuard.assertNotExists(
+        await this.duplicateGuard.assertNotExists(tx, userId, identity.key);
+
+        const placement = await this.placementValidation.validate(
           tx,
           userId,
-          identity.key,
+          input,
         );
-
-        const placement =
-          await this.placementValidation.validate(
-            tx,
-            userId,
-            input,
-          );
 
         const result = await operation({
           tx,
@@ -135,7 +105,7 @@ export class OrderPlacementApplicationService {
 
         if (result.statusCode !== 201) {
           throw new InternalServerErrorException(
-            'Invalid order creation result.',
+            "Invalid order creation result.",
           );
         }
 
@@ -153,18 +123,16 @@ export class OrderPlacementApplicationService {
             scope: identity.scope,
             key: identity.key,
             requestHash: identity.requestHash,
-            state: 'PROCESSING',
+            state: "PROCESSING",
           },
           data: {
-            expiresAt: new Date(
-              ORDER_DURABLE_REPLAY_EXPIRES_AT,
-            ),
+            expiresAt: new Date(ORDER_DURABLE_REPLAY_EXPIRES_AT),
           },
         });
 
         if (retained.count !== 1) {
           throw new InternalServerErrorException(
-            'Unable to retain order idempotency record.',
+            "Unable to retain order idempotency record.",
           );
         }
 

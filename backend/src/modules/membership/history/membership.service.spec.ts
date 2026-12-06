@@ -1,7 +1,7 @@
 import { Prisma, SyncState, UserRole, LoyaltyEntryType } from "@prisma/client";
 
-import { PrismaService } from "../prisma/prisma.service";
-import { MembershipPolicyService } from "./membership-policy.service";
+import { PrismaService } from "../../prisma/prisma.service";
+import { MembershipPolicyService } from "../policy/membership-policy.service";
 import { MembershipService } from "./membership.service";
 
 const policy = {

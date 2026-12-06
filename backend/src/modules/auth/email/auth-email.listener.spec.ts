@@ -4,7 +4,8 @@ describe('AuthEmailListener', () => {
   it('sends verification email to the address carried by the event', () => {
     const mail = { sendVerificationEmail: jest.fn().mockResolvedValue(undefined) };
     const logger = { error: jest.fn() };
-    const listener = new AuthEmailListener(mail as never, logger as never);
+    const events = { emit: jest.fn() };
+    const listener = new AuthEmailListener(mail as never, logger as never, events as never);
 
     listener.handleEmailVerification({
       userId: 7,
@@ -26,7 +27,8 @@ describe('AuthEmailListener', () => {
       }),
     };
     const logger = { error: jest.fn() };
-    const listener = new AuthEmailListener(mail as never, logger as never);
+    const events = { emit: jest.fn() };
+    const listener = new AuthEmailListener(mail as never, logger as never, events as never);
 
     listener.handleEmailVerification({
       userId: 7,
@@ -41,12 +43,17 @@ describe('AuthEmailListener', () => {
     );
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain('one-time-test-token');
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain('secret response text');
+    expect(events.emit).toHaveBeenCalledWith(
+      'admin.notification',
+      expect.objectContaining({ type: 'EMAIL_DELIVERY_FAILED', refId: '7' }),
+    );
   });
 
   it('sends a password setup invitation to the internal account email', () => {
     const mail = { sendInternalAccountInvitationEmail: jest.fn().mockResolvedValue(undefined) };
     const logger = { error: jest.fn() };
-    const listener = new AuthEmailListener(mail as never, logger as never);
+    const events = { emit: jest.fn() };
+    const listener = new AuthEmailListener(mail as never, logger as never, events as never);
 
     listener.handleInternalAccountInvitation({
       userId: 9,

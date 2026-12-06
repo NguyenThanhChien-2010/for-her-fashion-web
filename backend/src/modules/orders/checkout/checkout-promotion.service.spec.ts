@@ -1,27 +1,17 @@
-import {
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { UnprocessableEntityException } from "@nestjs/common";
 
-import { PromotionType } from '@prisma/client';
-import type { Prisma } from '@prisma/client';
+import { PromotionType } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
-import {
-  VoucherDiscountService,
-} from '../../vouchers/voucher-discount.service';
+import { VoucherDiscountService } from "../../vouchers/voucher-discount.service";
 
-import {
-  MembershipBenefitsService,
-} from '../../membership/membership-benefits.service';
+import { MembershipBenefitsService } from "../../membership/benefits/membership-benefits.service";
 
-import type {
-  MembershipDiscountResult,
-} from '../../membership/membership-benefits.service';
+import type { MembershipDiscountResult } from "../../membership/benefits/membership-benefits.service";
 
-import {
-  CheckoutPromotionService,
-} from './checkout-promotion.service';
+import { CheckoutPromotionService } from "./checkout-promotion.service";
 
-describe('M06 CheckoutPromotionService', () => {
+describe("M06 CheckoutPromotionService", () => {
   let service: CheckoutPromotionService;
 
   const tx = {} as Prisma.TransactionClient;
@@ -62,19 +52,19 @@ describe('M06 CheckoutPromotionService', () => {
     overrides: Partial<MembershipDiscountResult> = {},
   ): MembershipDiscountResult {
     return {
-      promotionType: 'BIRTHDAY',
+      promotionType: "BIRTHDAY",
 
       eligible: false,
 
       requiresVerification: true,
 
-      reason: 'VERIFICATION_REQUIRED',
+      reason: "VERIFICATION_REQUIRED",
 
       profileId: 2,
 
       birthdayYear: 2026,
 
-      tier: 'SUPER_VIP',
+      tier: "SUPER_VIP",
 
       policyVersion: 1,
 
@@ -89,25 +79,16 @@ describe('M06 CheckoutPromotionService', () => {
   beforeEach(() => {
     jest.resetAllMocks();
 
-    service = new CheckoutPromotionService(
-      vouchers,
-      membership,
-    );
+    service = new CheckoutPromotionService(vouchers, membership);
   });
 
   afterEach(() => {
-    expect(reserveBirthday)
-      .not.toHaveBeenCalled();
+    expect(reserveBirthday).not.toHaveBeenCalled();
   });
 
-  describe('NONE promotion', () => {
-    it.each([
-      undefined,
-      null,
-      '',
-      '   ',
-    ])(
-      'accepts NONE with empty voucher code: %p',
+  describe("NONE promotion", () => {
+    it.each([undefined, null, "", "   "])(
+      "accepts NONE with empty voucher code: %p",
 
       async (voucherCode) => {
         const result = await service.evaluate(
@@ -136,21 +117,19 @@ describe('M06 CheckoutPromotionService', () => {
           voucherCode: null,
         });
 
-        expect(evaluateVoucher)
-          .not.toHaveBeenCalled();
+        expect(evaluateVoucher).not.toHaveBeenCalled();
 
-        expect(evaluateMember)
-          .not.toHaveBeenCalled();
+        expect(evaluateMember).not.toHaveBeenCalled();
       },
     );
 
-    it('rejects NONE with a voucher code', async () => {
+    it("rejects NONE with a voucher code", async () => {
       await expect(
         service.evaluate(
           {
             promotionType: PromotionType.NONE,
 
-            voucherCode: 'FORHER10',
+            voucherCode: "FORHER10",
           },
 
           700_000,
@@ -159,24 +138,20 @@ describe('M06 CheckoutPromotionService', () => {
 
           context,
         ),
-      ).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
+      ).rejects.toBeInstanceOf(UnprocessableEntityException);
 
-      expect(evaluateVoucher)
-        .not.toHaveBeenCalled();
+      expect(evaluateVoucher).not.toHaveBeenCalled();
 
-      expect(evaluateMember)
-        .not.toHaveBeenCalled();
+      expect(evaluateMember).not.toHaveBeenCalled();
     });
   });
 
-  describe('VOUCHER promotion', () => {
-    it('evaluates voucher using server subtotal and transaction', async () => {
+  describe("VOUCHER promotion", () => {
+    it("evaluates voucher using server subtotal and transaction", async () => {
       evaluateVoucher.mockResolvedValue({
         voucherId: 1,
 
-        voucherCode: 'FORHER10',
+        voucherCode: "FORHER10",
 
         voucherVersion: 3,
 
@@ -191,7 +166,7 @@ describe('M06 CheckoutPromotionService', () => {
         {
           promotionType: PromotionType.VOUCHER,
 
-          voucherCode: ' forher10 ',
+          voucherCode: " forher10 ",
         },
 
         700_000,
@@ -201,21 +176,19 @@ describe('M06 CheckoutPromotionService', () => {
         context,
       );
 
-      expect(evaluateVoucher)
-        .toHaveBeenCalledTimes(1);
+      expect(evaluateVoucher).toHaveBeenCalledTimes(1);
 
-      expect(evaluateVoucher)
-        .toHaveBeenCalledWith(
-          {
-            code: ' forher10 ',
+      expect(evaluateVoucher).toHaveBeenCalledWith(
+        {
+          code: " forher10 ",
 
-            merchandiseSubtotal: 700_000,
+          merchandiseSubtotal: 700_000,
 
-            promotionType: PromotionType.VOUCHER,
-          },
+          promotionType: PromotionType.VOUCHER,
+        },
 
-          tx,
-        );
+        tx,
+      );
 
       expect(result).toEqual({
         promotionType: PromotionType.VOUCHER,
@@ -226,22 +199,21 @@ describe('M06 CheckoutPromotionService', () => {
 
         requiresVerification: false,
 
-        voucherCode: 'FORHER10',
+        voucherCode: "FORHER10",
 
         voucherId: 1,
 
         voucherVersion: 3,
       });
 
-      expect(evaluateMember)
-        .not.toHaveBeenCalled();
+      expect(evaluateMember).not.toHaveBeenCalled();
     });
 
-    it('preserves the capped discount from M05', async () => {
+    it("preserves the capped discount from M05", async () => {
       evaluateVoucher.mockResolvedValue({
         voucherId: 1,
 
-        voucherCode: 'FORHER10',
+        voucherCode: "FORHER10",
 
         voucherVersion: 3,
 
@@ -256,7 +228,7 @@ describe('M06 CheckoutPromotionService', () => {
         {
           promotionType: PromotionType.VOUCHER,
 
-          voucherCode: 'FORHER10',
+          voucherCode: "FORHER10",
         },
 
         2_100_000,
@@ -266,15 +238,11 @@ describe('M06 CheckoutPromotionService', () => {
         context,
       );
 
-      expect(result.discountAmount)
-        .toBe(100_000);
+      expect(result.discountAmount).toBe(100_000);
     });
 
-    it('propagates voucher business errors', async () => {
-      const error =
-        new UnprocessableEntityException(
-          'Invalid voucher',
-        );
+    it("propagates voucher business errors", async () => {
+      const error = new UnprocessableEntityException("Invalid voucher");
 
       evaluateVoucher.mockRejectedValue(error);
 
@@ -283,7 +251,7 @@ describe('M06 CheckoutPromotionService', () => {
           {
             promotionType: PromotionType.VOUCHER,
 
-            voucherCode: 'INVALID',
+            voucherCode: "INVALID",
           },
 
           700_000,
@@ -296,14 +264,14 @@ describe('M06 CheckoutPromotionService', () => {
     });
   });
 
-  describe('MEMBER promotion', () => {
-    it('delegates to M09 with authenticated user and server lines', async () => {
+  describe("MEMBER promotion", () => {
+    it("delegates to M09 with authenticated user and server lines", async () => {
       evaluateMember.mockResolvedValue({
         eligible: true,
 
         requiresVerification: false,
 
-        tier: 'VIP',
+        tier: "VIP",
 
         policyVersion: 3,
 
@@ -337,39 +305,32 @@ describe('M06 CheckoutPromotionService', () => {
 
         voucherCode: null,
 
-        membershipTier: 'VIP',
+        membershipTier: "VIP",
 
         membershipPolicyVersion: 3,
 
         memberProfileId: 2,
       });
 
-      expect(evaluateMember)
-        .toHaveBeenCalledTimes(1);
+      expect(evaluateMember).toHaveBeenCalledTimes(1);
 
-      expect(evaluateMember)
-        .toHaveBeenCalledWith(
-          {
-            ...context,
+      expect(evaluateMember).toHaveBeenCalledWith(
+        {
+          ...context,
 
-            promotionType: 'MEMBER',
+          promotionType: "MEMBER",
 
-            hasVoucher: false,
-          },
+          hasVoucher: false,
+        },
 
-          tx,
-        );
+        tx,
+      );
 
-      expect(evaluateVoucher)
-        .not.toHaveBeenCalled();
+      expect(evaluateVoucher).not.toHaveBeenCalled();
     });
 
-    it.each([
-      'VERIFICATION_REQUIRED',
-      'NOT_ELIGIBLE',
-      'NO_FULL_PRICE_ITEMS',
-    ])(
-      'rejects unavailable MEMBER: %s',
+    it.each(["VERIFICATION_REQUIRED", "NOT_ELIGIBLE", "NO_FULL_PRICE_ITEMS"])(
+      "rejects unavailable MEMBER: %s",
 
       async (reason) => {
         evaluateMember.mockResolvedValue({
@@ -390,22 +351,19 @@ describe('M06 CheckoutPromotionService', () => {
 
             context,
           ),
-        ).rejects.toBeInstanceOf(
-          UnprocessableEntityException,
-        );
+        ).rejects.toBeInstanceOf(UnprocessableEntityException);
 
-        expect(evaluateVoucher)
-          .not.toHaveBeenCalled();
+        expect(evaluateVoucher).not.toHaveBeenCalled();
       },
     );
 
-    it('rejects stacking member and voucher', async () => {
+    it("rejects stacking member and voucher", async () => {
       await expect(
         service.evaluate(
           {
             promotionType: PromotionType.MEMBER,
 
-            voucherCode: 'FORHER10',
+            voucherCode: "FORHER10",
           },
 
           700_000,
@@ -414,27 +372,21 @@ describe('M06 CheckoutPromotionService', () => {
 
           context,
         ),
-      ).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
+      ).rejects.toBeInstanceOf(UnprocessableEntityException);
 
-      expect(evaluateMember)
-        .not.toHaveBeenCalled();
+      expect(evaluateMember).not.toHaveBeenCalled();
 
-      expect(evaluateVoucher)
-        .not.toHaveBeenCalled();
+      expect(evaluateVoucher).not.toHaveBeenCalled();
     });
   });
 
-  describe('BIRTHDAY promotion', () => {
+  describe("BIRTHDAY promotion", () => {
     const input = {
       promotionType: PromotionType.BIRTHDAY,
     } as const;
 
-    it('BD-01 delegates to M09 without fabricated source verification', async () => {
-      evaluateMember.mockResolvedValue(
-        birthdayResult(),
-      );
+    it("BD-01 delegates to M09 without fabricated source verification", async () => {
+      evaluateMember.mockResolvedValue(birthdayResult());
 
       await service.evaluate(
         input,
@@ -446,29 +398,26 @@ describe('M06 CheckoutPromotionService', () => {
         context,
       );
 
-      expect(evaluateMember)
-        .toHaveBeenCalledTimes(1);
+      expect(evaluateMember).toHaveBeenCalledTimes(1);
 
-      expect(evaluateMember)
-        .toHaveBeenCalledWith(
-          {
-            userId: 7,
+      expect(evaluateMember).toHaveBeenCalledWith(
+        {
+          userId: 7,
 
-            promotionType: 'BIRTHDAY',
+          promotionType: "BIRTHDAY",
 
-            lines: context.lines,
+          lines: context.lines,
 
-            hasVoucher: false,
-          },
+          hasVoucher: false,
+        },
 
-          tx,
-        );
+        tx,
+      );
 
-      expect(evaluateVoucher)
-        .not.toHaveBeenCalled();
+      expect(evaluateVoucher).not.toHaveBeenCalled();
     });
 
-    it('BD-02 rejects missing member profile', async () => {
+    it("BD-02 rejects missing member profile", async () => {
       evaluateMember.mockResolvedValue(
         birthdayResult({
           profileId: null,
@@ -487,12 +436,10 @@ describe('M06 CheckoutPromotionService', () => {
 
           context,
         ),
-      ).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
+      ).rejects.toBeInstanceOf(UnprocessableEntityException);
     });
 
-    it('BD-03 rejects unverified birthday', async () => {
+    it("BD-03 rejects unverified birthday", async () => {
       evaluateMember.mockResolvedValue(
         birthdayResult({
           birthdayYear: null,
@@ -509,15 +456,11 @@ describe('M06 CheckoutPromotionService', () => {
 
           context,
         ),
-      ).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
+      ).rejects.toBeInstanceOf(UnprocessableEntityException);
     });
 
-    it('BD-04 returns pending verification with zero discount', async () => {
-      evaluateMember.mockResolvedValue(
-        birthdayResult(),
-      );
+    it("BD-04 returns pending verification with zero discount", async () => {
+      evaluateMember.mockResolvedValue(birthdayResult());
 
       await expect(
         service.evaluate(
@@ -540,7 +483,7 @@ describe('M06 CheckoutPromotionService', () => {
 
         voucherCode: null,
 
-        membershipTier: 'SUPER_VIP',
+        membershipTier: "SUPER_VIP",
 
         membershipPolicyVersion: 1,
 
@@ -550,7 +493,7 @@ describe('M06 CheckoutPromotionService', () => {
       });
     });
 
-    it('BD-05 never grants discount while verification is pending', async () => {
+    it("BD-05 never grants discount while verification is pending", async () => {
       evaluateMember.mockResolvedValue(
         birthdayResult({
           discountPercent: 20,
@@ -569,24 +512,21 @@ describe('M06 CheckoutPromotionService', () => {
         context,
       );
 
-      expect(result.promotionPercent)
-        .toBe(0);
+      expect(result.promotionPercent).toBe(0);
 
-      expect(result.discountAmount)
-        .toBe(0);
+      expect(result.discountAmount).toBe(0);
 
-      expect(result.requiresVerification)
-        .toBe(true);
+      expect(result.requiresVerification).toBe(true);
     });
 
     it.each([
-      'OUTSIDE_BIRTHDAY_WINDOW',
-      'BIRTHDAY_ALREADY_CLAIMED',
-      'NO_FULL_PRICE_ITEMS',
-      'NOT_ELIGIBLE',
-      'PROMOTION_NOT_STACKABLE',
+      "OUTSIDE_BIRTHDAY_WINDOW",
+      "BIRTHDAY_ALREADY_CLAIMED",
+      "NO_FULL_PRICE_ITEMS",
+      "NOT_ELIGIBLE",
+      "PROMOTION_NOT_STACKABLE",
     ] as const)(
-      'BD-06 rejects unavailable BIRTHDAY: %s',
+      "BD-06 rejects unavailable BIRTHDAY: %s",
 
       async (reason) => {
         evaluateMember.mockResolvedValue(
@@ -607,25 +547,19 @@ describe('M06 CheckoutPromotionService', () => {
 
             context,
           ),
-        ).rejects.toBeInstanceOf(
-          UnprocessableEntityException,
-        );
+        ).rejects.toBeInstanceOf(UnprocessableEntityException);
       },
     );
 
     it.each([
-      ['UNRANKED', 10, 70_000],
-      ['LOYAL', 10, 70_000],
-      ['VIP', 15, 105_000],
-      ['SUPER_VIP', 20, 140_000],
+      ["UNRANKED", 10, 70_000],
+      ["LOYAL", 10, 70_000],
+      ["VIP", 15, 105_000],
+      ["SUPER_VIP", 20, 140_000],
     ] as const)(
-      'BD-07 preserves eligible M09 result: %s',
+      "BD-07 preserves eligible M09 result: %s",
 
-      async (
-        tier,
-        discountPercent,
-        discountAmount,
-      ) => {
+      async (tier, discountPercent, discountAmount) => {
         // Mocked eligible result for unit testing.
         // This is not a real KiotViet verification.
         evaluateMember.mockResolvedValue(
@@ -676,13 +610,13 @@ describe('M06 CheckoutPromotionService', () => {
       },
     );
 
-    it('BD-08 rejects stacking birthday and voucher', async () => {
+    it("BD-08 rejects stacking birthday and voucher", async () => {
       await expect(
         service.evaluate(
           {
             ...input,
 
-            voucherCode: 'FORHER10',
+            voucherCode: "FORHER10",
           },
 
           700_000,
@@ -691,18 +625,14 @@ describe('M06 CheckoutPromotionService', () => {
 
           context,
         ),
-      ).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
+      ).rejects.toBeInstanceOf(UnprocessableEntityException);
 
-      expect(evaluateMember)
-        .not.toHaveBeenCalled();
+      expect(evaluateMember).not.toHaveBeenCalled();
 
-      expect(evaluateVoucher)
-        .not.toHaveBeenCalled();
+      expect(evaluateVoucher).not.toHaveBeenCalled();
     });
 
-    it('BD-09 rejects inconsistent eligible result', async () => {
+    it("BD-09 rejects inconsistent eligible result", async () => {
       evaluateMember.mockResolvedValue(
         birthdayResult({
           eligible: true,
@@ -725,12 +655,10 @@ describe('M06 CheckoutPromotionService', () => {
 
           context,
         ),
-      ).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
+      ).rejects.toBeInstanceOf(UnprocessableEntityException);
     });
 
-    it('BD-10 rejects eligible result without birthday year', async () => {
+    it("BD-10 rejects eligible result without birthday year", async () => {
       evaluateMember.mockResolvedValue(
         birthdayResult({
           eligible: true,
@@ -753,9 +681,7 @@ describe('M06 CheckoutPromotionService', () => {
 
           context,
         ),
-      ).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
+      ).rejects.toBeInstanceOf(UnprocessableEntityException);
     });
   });
 });

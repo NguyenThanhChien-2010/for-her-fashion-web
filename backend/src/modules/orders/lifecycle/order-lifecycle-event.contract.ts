@@ -1,21 +1,14 @@
+import { InternalServerErrorException } from "@nestjs/common";
 
-import {
-  InternalServerErrorException,
-} from '@nestjs/common';
+import type { LifecyclePersistenceResult } from "./order-lifecycle-persistence.service";
 
-import type {
-  LifecyclePersistenceResult,
-} from './order-lifecycle-persistence.service';
-
-import { isKiotVietProgress } from './order-kiotviet-progress.rules';
+import { isKiotVietProgress } from "./order-kiotviet-progress.rules";
 
 export interface OrderLifecycleEvent {
   readonly eventType:
-    | 'OrderCancelled'
-    | 'OrderStatusChanged'
-    | 'OrderDelivered';
+    "OrderCancelled" | "OrderStatusChanged" | "OrderDelivered";
 
-  readonly aggregateType: 'Order';
+  readonly aggregateType: "Order";
   readonly aggregateId: string;
 
   readonly payload: {
@@ -25,33 +18,27 @@ export interface OrderLifecycleEvent {
     fromStatus: string;
     toStatus: string;
     deliveryStatus: string;
-    source: 'KIOTVIET' | 'SYSTEM';
+    source: "KIOTVIET" | "SYSTEM";
     reason: string | null;
     deliveredAt?: string;
   };
 }
 
 function invalid(): never {
-  throw new InternalServerErrorException(
-    'Invalid lifecycle event data.',
-  );
+  throw new InternalServerErrorException("Invalid lifecycle event data.");
 }
 
 function isPositiveInt32(value: number): boolean {
-  return (
-    Number.isInteger(value) &&
-    value >= 1 &&
-    value <= 2_147_483_647
-  );
+  return Number.isInteger(value) && value >= 1 && value <= 2_147_483_647;
 }
 
 function cancellationEventTypes(
   result: Readonly<LifecyclePersistenceResult>,
-): OrderLifecycleEvent['eventType'][] {
+): OrderLifecycleEvent["eventType"][] {
   if (
-    result.deliveryStatus !== 'NOT_SHIPPED' ||
+    result.deliveryStatus !== "NOT_SHIPPED" ||
     result.requiresReturnReconciliation !== false ||
-    typeof result.reason !== 'string' ||
+    typeof result.reason !== "string" ||
     result.reason.trim().length === 0 ||
     Array.from(result.reason).length > 255
   ) {
@@ -59,18 +46,19 @@ function cancellationEventTypes(
   }
 
   if (
-    result.historySource === 'KIOTVIET' &&
-    (result.fromStatus === 'AWAITING_CONFIRMATION' || result.fromStatus === 'CONFIRMED')
+    result.historySource === "KIOTVIET" &&
+    (result.fromStatus === "AWAITING_CONFIRMATION" ||
+      result.fromStatus === "CONFIRMED")
   ) {
-    return ['OrderStatusChanged', 'OrderCancelled'];
+    return ["OrderStatusChanged", "OrderCancelled"];
   }
 
   if (
-    result.historySource === 'SYSTEM' &&
-    result.fromStatus === 'AWAITING_PAYMENT' &&
-    result.reason === 'Payment expired'
+    result.historySource === "SYSTEM" &&
+    result.fromStatus === "AWAITING_PAYMENT" &&
+    result.reason === "Payment expired"
   ) {
-    return ['OrderCancelled'];
+    return ["OrderCancelled"];
   }
 
   return invalid();
@@ -78,21 +66,29 @@ function cancellationEventTypes(
 
 function progressEvents(
   result: Readonly<LifecyclePersistenceResult>,
-  makeEvent: (eventType: OrderLifecycleEvent['eventType']) => OrderLifecycleEvent,
+  makeEvent: (
+    eventType: OrderLifecycleEvent["eventType"],
+  ) => OrderLifecycleEvent,
 ): OrderLifecycleEvent[] {
-  const statusChanged = makeEvent('OrderStatusChanged');
-  if (result.toStatus !== 'DELIVERED') return [statusChanged];
+  const statusChanged = makeEvent("OrderStatusChanged");
+  if (result.toStatus !== "DELIVERED") return [statusChanged];
 
   const deliveredAt = result.deliveredAt;
-  if (!(deliveredAt instanceof Date) || !Number.isFinite(deliveredAt.getTime())) {
+  if (
+    !(deliveredAt instanceof Date) ||
+    !Number.isFinite(deliveredAt.getTime())
+  ) {
     return invalid();
   }
 
-  const delivered = makeEvent('OrderDelivered');
-  return [statusChanged, {
-    ...delivered,
-    payload: { ...delivered.payload, deliveredAt: deliveredAt.toISOString() },
-  }];
+  const delivered = makeEvent("OrderDelivered");
+  return [
+    statusChanged,
+    {
+      ...delivered,
+      payload: { ...delivered.payload, deliveredAt: deliveredAt.toISOString() },
+    },
+  ];
 }
 
 export function buildOrderLifecycleEvents(
@@ -102,23 +98,20 @@ export function buildOrderLifecycleEvents(
     !isPositiveInt32(result.orderId) ||
     !isPositiveInt32(result.previousVersion) ||
     !isPositiveInt32(result.version) ||
-    typeof result.changed !== 'boolean' ||
-    result.version !==
-      result.previousVersion + (result.changed ? 1 : 0)
+    typeof result.changed !== "boolean" ||
+    result.version !== result.previousVersion + (result.changed ? 1 : 0)
   ) {
     return invalid();
   }
 
   if (result.fromStatus === result.toStatus) {
     if (
-      result.fromStatus !== 'SHIPPING' ||
-      result.historySource !== 'KIOTVIET' ||
+      result.fromStatus !== "SHIPPING" ||
+      result.historySource !== "KIOTVIET" ||
       result.reason !== null ||
       result.requiresReturnReconciliation !== false ||
-      (
-        result.deliveryStatus !== 'FAILED' &&
-        result.deliveryStatus !== 'RETURNING'
-      )
+      (result.deliveryStatus !== "FAILED" &&
+        result.deliveryStatus !== "RETURNING")
     ) {
       return invalid();
     }
@@ -133,10 +126,10 @@ export function buildOrderLifecycleEvents(
   }
 
   const makeEvent = (
-    eventType: OrderLifecycleEvent['eventType'],
+    eventType: OrderLifecycleEvent["eventType"],
   ): OrderLifecycleEvent => ({
     eventType,
-    aggregateType: 'Order',
+    aggregateType: "Order",
     aggregateId: String(result.orderId),
 
     payload: {
@@ -151,19 +144,19 @@ export function buildOrderLifecycleEvents(
     },
   });
 
-  if (result.toStatus === 'CANCELLED') {
+  if (result.toStatus === "CANCELLED") {
     return cancellationEventTypes(result).map(makeEvent);
   }
 
   if (
-    result.fromStatus === 'SHIPPING' &&
-    result.toStatus === 'DELIVERY_UNSUCCESSFUL' &&
-    result.deliveryStatus === 'RETURNED' &&
-    result.historySource === 'KIOTVIET' &&
+    result.fromStatus === "SHIPPING" &&
+    result.toStatus === "DELIVERY_UNSUCCESSFUL" &&
+    result.deliveryStatus === "RETURNED" &&
+    result.historySource === "KIOTVIET" &&
     result.reason === null &&
     result.requiresReturnReconciliation === true
   ) {
-    return [makeEvent('OrderStatusChanged')];
+    return [makeEvent("OrderStatusChanged")];
   }
 
   if (isKiotVietProgress(result)) {

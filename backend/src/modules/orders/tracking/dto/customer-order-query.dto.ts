@@ -1,11 +1,11 @@
-import { Transform } from 'class-transformer';
-import { IsInt, IsString, Matches, Max, Min } from 'class-validator';
+import { Transform } from "class-transformer";
+import { IsInt, IsString, Matches, Max, Min } from "class-validator";
 
-import { POSITIVE_INT32_ID_PATTERN } from '../../../../common/validators/positive-int32-id';
+import { POSITIVE_INT32_ID_PATTERN } from "../../../../common/validators/positive-int32-id";
 
 // Parse only decimal integer query strings; never coerce arrays or booleans.
 function parseQueryInteger(value: unknown): unknown {
-  if (typeof value === 'string' && /^\d+$(?![\s\S])/.test(value)) {
+  if (typeof value === "string" && /^\d+$(?![\s\S])/.test(value)) {
     return Number(value);
   }
   return value;

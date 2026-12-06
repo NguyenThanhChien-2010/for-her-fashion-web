@@ -5,7 +5,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { MembershipPageDto } from './dto/membership.dto';
-import { MembershipService } from './membership.service';
+import { MembershipService } from './history/membership.service';
 
 @Controller('me/membership')
 @Roles(UserRole.CUSTOMER)

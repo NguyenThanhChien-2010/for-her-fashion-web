@@ -6,52 +6,52 @@ import {
   UnauthorizedException,
   UnprocessableEntityException,
   ValidationPipe,
-} from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { Test } from '@nestjs/testing';
-import { UserRole } from '@prisma/client';
-import request from 'supertest';
+} from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
+import { Test } from "@nestjs/testing";
+import { UserRole } from "@prisma/client";
+import request from "supertest";
 
-import { RolesGuard } from '../../../common/guards/roles.guard';
-import { validationExceptionFactory } from '../../../common/errors/api-error';
-import { TransformResponseInterceptor } from '../../../common/interceptors/transform-response.interceptor';
+import { RolesGuard } from "../../../common/guards/roles.guard";
+import { validationExceptionFactory } from "../../../common/errors/api-error";
+import { TransformResponseInterceptor } from "../../../common/interceptors/transform-response.interceptor";
 
-import { CheckoutQuoteController } from './checkout-quote.controller';
-import { CheckoutQuoteApplicationService } from './checkout-quote-application.service';
+import { CheckoutQuoteController } from "./checkout-quote.controller";
+import { CheckoutQuoteApplicationService } from "./checkout-quote-application.service";
 
 const validRequest = {
-  checkoutContextId: '9',
+  checkoutContextId: "9",
   address: {
-    recipientName: 'Customer M06 Test',
-    phone: '0901234567',
-    addressLine: 'Ho Chi Minh City',
-    province: 'TP.HCM',
+    recipientName: "Customer M06 Test",
+    phone: "0901234567",
+    addressLine: "Ho Chi Minh City",
+    province: "TP.HCM",
   },
-  paymentMethod: 'COD',
-  promotionType: 'NONE',
+  paymentMethod: "COD",
+  promotionType: "NONE",
 };
 
 const quoteResult = {
-  id: '11',
-  checkoutContextId: '9',
+  id: "11",
+  checkoutContextId: "9",
   items: [
     {
-      id: '2',
-      variantId: '2',
-      productId: '1',
-      productName: 'M06 Test Product',
-      slug: 'm06-test-product',
+      id: "2",
+      variantId: "2",
+      productId: "1",
+      productName: "M06 Test Product",
+      slug: "m06-test-product",
       images: [],
       color: {
-        id: '1',
-        name: 'Red',
-        hex: '#FF0000',
+        id: "1",
+        name: "Red",
+        hex: "#FF0000",
       },
       size: {
-        code: 'M',
-        label: 'M',
+        code: "M",
+        label: "M",
       },
-      sku: 'M06TEST01',
+      sku: "M06TEST01",
       quantity: 2,
       selected: true,
       originalUnitPrice: 350_000,
@@ -60,7 +60,7 @@ const quoteResult = {
       lineTotal: 700_000,
       availableQuantity: 5,
       eligible: true,
-      availability: 'AVAILABLE',
+      availability: "AVAILABLE",
       ineligibleReason: null,
     },
   ],
@@ -68,13 +68,13 @@ const quoteResult = {
   discountAmount: 0,
   shippingFee: 30_000,
   totalAmount: 730_000,
-  currency: 'VND',
-  promotionType: 'NONE',
+  currency: "VND",
+  promotionType: "NONE",
   promotionPercent: 0,
   requiresVerification: false,
 };
 
-describe('M06 CheckoutQuoteController HTTP', () => {
+describe("M06 CheckoutQuoteController HTTP", () => {
   let app: INestApplication;
 
   const applicationMock = {
@@ -94,7 +94,7 @@ describe('M06 CheckoutQuoteController HTTP', () => {
 
     app = moduleRef.createNestApplication();
 
-    app.setGlobalPrefix('api/v1');
+    app.setGlobalPrefix("api/v1");
 
     // Test-only authentication simulation.
     // This guard is never registered in the real application.
@@ -109,12 +109,9 @@ describe('M06 CheckoutQuoteController HTTP', () => {
             };
           }>();
 
-          const role = req.headers['x-test-role'];
+          const role = req.headers["x-test-role"];
 
-          if (
-            role !== UserRole.CUSTOMER &&
-            role !== UserRole.STAFF
-          ) {
+          if (role !== UserRole.CUSTOMER && role !== UserRole.STAFF) {
             throw new UnauthorizedException();
           }
 
@@ -138,9 +135,7 @@ describe('M06 CheckoutQuoteController HTTP', () => {
       }),
     );
 
-    app.useGlobalInterceptors(
-      new TransformResponseInterceptor(),
-    );
+    app.useGlobalInterceptors(new TransformResponseInterceptor());
 
     await app.init();
   });
@@ -157,15 +152,12 @@ describe('M06 CheckoutQuoteController HTTP', () => {
   });
 
   function postQuote(role?: UserRole) {
-    const req = request(app.getHttpServer())
-      .post('/api/v1/checkout/quotes');
+    const req = request(app.getHttpServer()).post("/api/v1/checkout/quotes");
 
-    return role
-      ? req.set('x-test-role', role)
-      : req;
+    return role ? req.set("x-test-role", role) : req;
   }
 
-  it('CTL-01 returns HTTP 200 for valid customer request', async () => {
+  it("CTL-01 returns HTTP 200 for valid customer request", async () => {
     const response = await postQuote(UserRole.CUSTOMER)
       .send(validRequest)
       .expect(200);
@@ -175,47 +167,38 @@ describe('M06 CheckoutQuoteController HTTP', () => {
       traceId: expect.any(String),
     });
 
-    expect(applicationMock.create)
-      .toHaveBeenCalledTimes(1);
+    expect(applicationMock.create).toHaveBeenCalledTimes(1);
 
-    expect(applicationMock.create)
-      .toHaveBeenCalledWith(
-        7,
-        expect.objectContaining(validRequest),
-      );
+    expect(applicationMock.create).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining(validRequest),
+    );
   });
 
-  it('CTL-02 rejects unauthenticated request', async () => {
-    await postQuote()
-      .send(validRequest)
-      .expect(401);
+  it("CTL-02 rejects unauthenticated request", async () => {
+    await postQuote().send(validRequest).expect(401);
 
-    expect(applicationMock.create)
-      .not.toHaveBeenCalled();
+    expect(applicationMock.create).not.toHaveBeenCalled();
   });
 
-  it('CTL-03 rejects staff access', async () => {
-    await postQuote(UserRole.STAFF)
-      .send(validRequest)
-      .expect(403);
+  it("CTL-03 rejects staff access", async () => {
+    await postQuote(UserRole.STAFF).send(validRequest).expect(403);
 
-    expect(applicationMock.create)
-      .not.toHaveBeenCalled();
+    expect(applicationMock.create).not.toHaveBeenCalled();
   });
 
-  it('CTL-04 rejects invalid context ID', async () => {
+  it("CTL-04 rejects invalid context ID", async () => {
     await postQuote(UserRole.CUSTOMER)
       .send({
         ...validRequest,
-        checkoutContextId: '0',
+        checkoutContextId: "0",
       })
       .expect(400);
 
-    expect(applicationMock.create)
-      .not.toHaveBeenCalled();
+    expect(applicationMock.create).not.toHaveBeenCalled();
   });
 
-  it('CTL-05 rejects client supplied total amount', async () => {
+  it("CTL-05 rejects client supplied total amount", async () => {
     await postQuote(UserRole.CUSTOMER)
       .send({
         ...validRequest,
@@ -223,129 +206,115 @@ describe('M06 CheckoutQuoteController HTTP', () => {
       })
       .expect(400);
 
-    expect(applicationMock.create)
-      .not.toHaveBeenCalled();
+    expect(applicationMock.create).not.toHaveBeenCalled();
   });
 
-  it('CTL-06 propagates context not found', async () => {
+  it("CTL-06 propagates context not found", async () => {
     applicationMock.create.mockRejectedValueOnce(
-      new NotFoundException('Context not found'),
+      new NotFoundException("Context not found"),
     );
 
     const response = await postQuote(UserRole.CUSTOMER).send(validRequest);
     expect(response.status).toBe(404);
   });
 
-  it('CTL-07 propagates checkout conflict', async () => {
+  it("CTL-07 propagates checkout conflict", async () => {
     applicationMock.create.mockRejectedValueOnce(
-      new ConflictException('Insufficient stock'),
+      new ConflictException("Insufficient stock"),
     );
 
     const response = await postQuote(UserRole.CUSTOMER).send(validRequest);
     expect(response.status).toBe(409);
   });
 
-  it('CTL-08 propagates business rule violation', async () => {
+  it("CTL-08 propagates business rule violation", async () => {
     applicationMock.create.mockRejectedValueOnce(
-      new UnprocessableEntityException('Invalid promotion'),
+      new UnprocessableEntityException("Invalid promotion"),
     );
 
     const response = await postQuote(UserRole.CUSTOMER).send(validRequest);
     expect(response.status).toBe(422);
   });
 
-  it.each([
-    undefined,
-    null,
-    '',
-    ' ',
-    123,
-    'a'.repeat(101),
-  ])('HTTP-ADDR-01 rejects an invalid province: %p', async (province) => {
+  it.each([undefined, null, "", " ", 123, "a".repeat(101)])(
+    "HTTP-ADDR-01 rejects an invalid province: %p",
+    async (province) => {
+      await postQuote(UserRole.CUSTOMER)
+        .send({
+          ...validRequest,
+          address: {
+            ...validRequest.address,
+            province,
+          },
+        })
+        .expect(400);
+
+      expect(applicationMock.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it("HTTP-ADDR-02 rejects a client supplied shipping email", async () => {
     await postQuote(UserRole.CUSTOMER)
       .send({
         ...validRequest,
         address: {
           ...validRequest.address,
-          province,
+          email: "other@example.test",
         },
       })
       .expect(400);
 
-    expect(applicationMock.create)
-      .not.toHaveBeenCalled();
+    expect(applicationMock.create).not.toHaveBeenCalled();
   });
 
-  it('HTTP-ADDR-02 rejects a client supplied shipping email', async () => {
-    await postQuote(UserRole.CUSTOMER)
-      .send({
-        ...validRequest,
-        address: {
-          ...validRequest.address,
-          email: 'other@example.test',
-        },
-      })
-      .expect(400);
-
-    expect(applicationMock.create)
-      .not.toHaveBeenCalled();
-  });
-
-  it('HTTP-ADDR-03 forwards structured shipping fields', async () => {
+  it("HTTP-ADDR-03 forwards structured shipping fields", async () => {
     const body = {
       ...validRequest,
       address: {
         ...validRequest.address,
-        ward: 'Ben Thanh',
-        district: 'District 1',
-        postalCode: '700000',
+        ward: "Ben Thanh",
+        district: "District 1",
+        postalCode: "700000",
       },
     };
 
-    await postQuote(UserRole.CUSTOMER)
-      .send(body)
-      .expect(200);
+    await postQuote(UserRole.CUSTOMER).send(body).expect(200);
 
-    expect(applicationMock.create)
-      .toHaveBeenCalledTimes(1);
+    expect(applicationMock.create).toHaveBeenCalledTimes(1);
 
-    expect(applicationMock.create)
-      .toHaveBeenCalledWith(
-        7,
-        expect.objectContaining({
-          address: expect.objectContaining(body.address),
-        }),
-      );
+    expect(applicationMock.create).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({
+        address: expect.objectContaining(body.address),
+      }),
+    );
   });
 
-  it('HTTP-ADDR-04 rejects an oversized recipient name', async () => {
+  it("HTTP-ADDR-04 rejects an oversized recipient name", async () => {
     await postQuote(UserRole.CUSTOMER)
       .send({
         ...validRequest,
         address: {
           ...validRequest.address,
-          recipientName: 'a'.repeat(151),
+          recipientName: "a".repeat(151),
         },
       })
       .expect(400);
 
-    expect(applicationMock.create)
-      .not.toHaveBeenCalled();
+    expect(applicationMock.create).not.toHaveBeenCalled();
   });
 
-  it('HTTP-ADDR-05 rejects an oversized address line', async () => {
+  it("HTTP-ADDR-05 rejects an oversized address line", async () => {
     await postQuote(UserRole.CUSTOMER)
       .send({
         ...validRequest,
         address: {
           ...validRequest.address,
-          addressLine: 'a'.repeat(256),
+          addressLine: "a".repeat(256),
         },
       })
       .expect(400);
 
-    expect(applicationMock.create)
-      .not.toHaveBeenCalled();
+    expect(applicationMock.create).not.toHaveBeenCalled();
   });
-
 });

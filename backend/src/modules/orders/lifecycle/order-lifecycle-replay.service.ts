@@ -1,23 +1,20 @@
-
 import {
   BadRequestException,
   ConflictException,
   Injectable,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import { Prisma } from '@prisma/client';
+import { Prisma } from "@prisma/client";
 
-import type {
-  LifecycleEventIdentity,
-} from './order-lifecycle-event.identity';
+import type { LifecycleEventIdentity } from "./order-lifecycle-event.identity";
 
 export type LifecycleReplayClaim =
   | {
-      readonly kind: 'CLAIMED';
+      readonly kind: "CLAIMED";
       readonly id: bigint;
     }
   | {
-      readonly kind: 'REPLAY';
+      readonly kind: "REPLAY";
       readonly response: Prisma.JsonValue;
     };
 
@@ -28,15 +25,13 @@ export class OrderLifecycleReplayService {
     requestHash: string,
   ): void {
     if (
-      identity.scope !== 'orders.lifecycle' ||
+      identity.scope !== "orders.lifecycle" ||
       !/^[1-9]\d{0,9}$/.test(identity.subjectKey) ||
       Number(identity.subjectKey) > 2_147_483_647 ||
       !/^[a-f0-9]{64}$/.test(identity.key) ||
       !/^[a-f0-9]{64}$/.test(requestHash)
     ) {
-      throw new BadRequestException(
-        'Invalid lifecycle replay identity.',
-      );
+      throw new BadRequestException("Invalid lifecycle replay identity.");
     }
   }
 
@@ -55,28 +50,27 @@ export class OrderLifecycleReplayService {
       },
     };
 
-    const existing =
-      await tx.idempotencyKey.findUnique({ where });
+    const existing = await tx.idempotencyKey.findUnique({ where });
 
     if (existing !== null) {
       if (existing.requestHash !== requestHash) {
         throw new ConflictException(
-          'Lifecycle event identity reused with different content.',
+          "Lifecycle event identity reused with different content.",
         );
       }
 
       if (
-        existing.state !== 'COMPLETED' ||
+        existing.state !== "COMPLETED" ||
         existing.response === null ||
         existing.resourceId !== identity.subjectKey
       ) {
         throw new ConflictException(
-          'Lifecycle event has no valid completed result.',
+          "Lifecycle event has no valid completed result.",
         );
       }
 
       return {
-        kind: 'REPLAY',
+        kind: "REPLAY",
         response: existing.response,
       };
     }
@@ -88,14 +82,12 @@ export class OrderLifecycleReplayService {
           scope: identity.scope,
           key: identity.key,
           requestHash,
-          state: 'PROCESSING',
+          state: "PROCESSING",
           resourceId: identity.subjectKey,
 
           // Reserved long-lived lifecycle retention.
           // Never remove expired lifecycle records here.
-          expiresAt: new Date(
-            '9999-12-31T00:00:00.000Z',
-          ),
+          expiresAt: new Date("9999-12-31T00:00:00.000Z"),
         },
         select: {
           id: true,
@@ -103,17 +95,16 @@ export class OrderLifecycleReplayService {
       });
 
       return {
-        kind: 'CLAIMED',
+        kind: "CLAIMED",
         id: created.id,
       };
     } catch (error: unknown) {
       if (
-        error instanceof
-          Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
       ) {
         throw new ConflictException(
-          'Concurrent lifecycle event; retry with the same identity.',
+          "Concurrent lifecycle event; retry with the same identity.",
         );
       }
 
@@ -131,15 +122,13 @@ export class OrderLifecycleReplayService {
     this.validate(identity, requestHash);
 
     if (
-      typeof claimId !== 'bigint' ||
+      typeof claimId !== "bigint" ||
       claimId <= 0n ||
       response === null ||
-      typeof response !== 'object' ||
+      typeof response !== "object" ||
       Array.isArray(response)
     ) {
-      throw new BadRequestException(
-        'Invalid lifecycle replay completion.',
-      );
+      throw new BadRequestException("Invalid lifecycle replay completion.");
     }
 
     const updated = await tx.idempotencyKey.updateMany({
@@ -150,18 +139,16 @@ export class OrderLifecycleReplayService {
         key: identity.key,
         requestHash,
         resourceId: identity.subjectKey,
-        state: 'PROCESSING',
+        state: "PROCESSING",
       },
       data: {
-        state: 'COMPLETED',
+        state: "COMPLETED",
         response,
       },
     });
 
     if (updated.count !== 1) {
-      throw new ConflictException(
-        'Lifecycle replay claim is no longer valid.',
-      );
+      throw new ConflictException("Lifecycle replay claim is no longer valid.");
     }
   }
 }
