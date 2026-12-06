@@ -106,7 +106,7 @@ export function normalizeM06StateValue(
 
     return Object.fromEntries(
       Object.keys(source)
-        .sort()
+        .sort((a, b) => a.localeCompare(b))
         .map((key) => [
           key,
           normalizeM06StateValue(

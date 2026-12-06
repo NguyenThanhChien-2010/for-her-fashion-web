@@ -109,8 +109,8 @@ function requiredText(
     normalized.length === 0 ||
     Array.from(normalized).length > maxLength ||
     Array.from(normalized).some((character) => {
-      const code = character.charCodeAt(0);
-      return code <= 31 || code === 127;
+      const code = character.codePointAt(0);
+      return code !== undefined && (code <= 31 || code === 127);
     })
   ) {
     return invalid(mode, field);

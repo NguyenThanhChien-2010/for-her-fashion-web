@@ -18,7 +18,7 @@ export class AdminAccountOrderListService {
     }
     const userId = Number(accountId);
     const skip = (page - 1) * limit;
-    return this.prisma.$transaction(async tx => {
+    return await this.prisma.$transaction(async tx => {
       const account = await tx.user.findFirst({
         where: { id: userId, role: UserRole.CUSTOMER },
         select: { id: true },

@@ -112,7 +112,7 @@ async function assertCleanupForeignKeyContract(
 
   const expected = cleanupForeignKeys
     .map((row) => JSON.stringify(row))
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
   const actual = rows
     .map((row) => {
       if (row.childSchema !== 'for_her_fashion_m06_test') {
@@ -128,7 +128,7 @@ async function assertCleanupForeignKeyContract(
         row.updateRule,
       ]);
     })
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
 
   if (
     actual.length !== expected.length ||
@@ -153,21 +153,26 @@ async function assertNoCleanupDependents(
     return;
   }
 
-  for (const [parentTable, , childTable, childColumn] of cleanupForeignKeys) {
-    if (parentTable !== parent) {
-      continue;
-    }
+  const dependencies = cleanupForeignKeys.filter(
+    ([parentTable]) => parentTable === parent,
+  );
+  const results = await Promise.all(
+    dependencies.map(async ([, , childTable, childColumn]) => {
+      const table = Prisma.raw('`' + childTable + '`');
+      const column = Prisma.raw('`' + childColumn + '`');
+      const rows = await tx.$queryRaw<{ rowCount: bigint | number }[]>(
+        Prisma.sql`
+          SELECT COUNT(*) AS rowCount
+          FROM ${table}
+          WHERE ${column} IN (${Prisma.join(ids)})
+        `,
+      );
 
-    const table = Prisma.raw('`' + childTable + '`');
-    const column = Prisma.raw('`' + childColumn + '`');
-    const rows = await tx.$queryRaw<{ rowCount: bigint | number }[]>(
-      Prisma.sql`
-        SELECT COUNT(*) AS rowCount
-        FROM ${table}
-        WHERE ${column} IN (${Prisma.join(ids)})
-      `,
-    );
+      return { childTable, childColumn, rows };
+    }),
+  );
 
+  for (const { childTable, childColumn, rows } of results) {
     if (rows.length !== 1 || Number(rows[0].rowCount) !== 0) {
       rejectCleanup(`remaining dependency ${childTable}.${childColumn}`);
     }
@@ -360,8 +365,7 @@ export async function cleanupM06BaseFixture(
           });
 
         if (
-          !customer ||
-          customer.email !== fixture.email ||
+          customer?.email !== fixture.email ||
           customer.fullName !==
             fixture.customerName ||
           customer.role !== 'CUSTOMER'
@@ -396,8 +400,7 @@ export async function cleanupM06BaseFixture(
           });
 
         if (
-          !category ||
-          category.name !==
+          category?.name !==
             `${fixture.marker} Category` ||
           category.slug !==
             `${fixture.marker.toLowerCase()}-category`
@@ -431,8 +434,7 @@ export async function cleanupM06BaseFixture(
           });
 
         if (
-          !colorGroup ||
-          colorGroup.name !==
+          colorGroup?.name !==
             `${fixture.marker} Colors`
         ) {
           rejectCleanup('color group ownership');
@@ -471,8 +473,7 @@ export async function cleanupM06BaseFixture(
           });
 
         if (
-          !size ||
-          size.name !==
+          size?.name !==
             `${fixture.marker} Size` ||
           size.skuSuffix !== fixture.sizeCode
         ) {

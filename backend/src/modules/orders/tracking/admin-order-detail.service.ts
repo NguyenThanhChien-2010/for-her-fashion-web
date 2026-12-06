@@ -27,7 +27,7 @@ export class AdminOrderDetailService {
 
     const id = Number(orderId);
 
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async tx => {
         const row = await tx.order.findUnique({
           where: { id },

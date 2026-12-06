@@ -326,7 +326,7 @@ export class OrderLifecycleReplayTransactionService {
     const requestHash =
       buildLifecycleRequestHash(request);
 
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async tx => {
         const claim = await this.replay.claim(
           tx,

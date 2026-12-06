@@ -71,7 +71,7 @@ export class CustomerOrderListService {
       throw new BadRequestException('Invalid order list parameters.');
     }
     const skip = (page - 1) * limit;
-    return this.prisma.$transaction(async tx => {
+    return await this.prisma.$transaction(async tx => {
       const where = { userId };
       const total = await tx.order.count({ where });
       if (skip >= total) {
