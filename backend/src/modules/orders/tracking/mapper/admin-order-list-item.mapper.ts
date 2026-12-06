@@ -1,11 +1,10 @@
-
-import { InternalServerErrorException } from '@nestjs/common';
-import { PaymentMethod, PaymentStatus, Prisma } from '@prisma/client';
+import { InternalServerErrorException } from "@nestjs/common";
+import { PaymentMethod, PaymentStatus, Prisma } from "@prisma/client";
 
 import {
   orderReadInclude,
   resolveOrderSyncStatus,
-} from '../customer-order-list.service';
+} from "../customer-order-list.service";
 
 export const adminOrderListSelect = {
   id: true,
@@ -27,14 +26,14 @@ export type AdminOrderListRow = Prisma.OrderGetPayload<{
 }>;
 
 const statuses = new Set([
-  'AWAITING_PAYMENT',
-  'AWAITING_CONFIRMATION',
-  'CONFIRMED',
-  'PREPARING',
-  'SHIPPING',
-  'DELIVERED',
-  'CANCELLED',
-  'DELIVERY_UNSUCCESSFUL',
+  "AWAITING_PAYMENT",
+  "AWAITING_CONFIRMATION",
+  "CONFIRMED",
+  "PREPARING",
+  "SHIPPING",
+  "DELIVERED",
+  "CANCELLED",
+  "DELIVERY_UNSUCCESSFUL",
 ]);
 
 function invalid(field: string): never {
@@ -43,15 +42,8 @@ function invalid(field: string): never {
   );
 }
 
-function positiveInt(
-  value: number,
-  field: string,
-): number {
-  if (
-    !Number.isInteger(value) ||
-    value < 1 ||
-    value > 2_147_483_647
-  ) {
+function positiveInt(value: number, field: string): number {
+  if (!Number.isInteger(value) || value < 1 || value > 2_147_483_647) {
     return invalid(field);
   }
 
@@ -59,29 +51,27 @@ function positiveInt(
 }
 
 function text(value: string, field: string): string {
-  if (typeof value !== 'string' || !value.trim()) {
+  if (typeof value !== "string" || !value.trim()) {
     return invalid(field);
   }
 
   return value;
 }
 
-export function mapAdminOrderListItem(
-  row: Readonly<AdminOrderListRow>,
-) {
+export function mapAdminOrderListItem(row: Readonly<AdminOrderListRow>) {
   if (
     !statuses.has(row.status) ||
     !Object.values(PaymentMethod).includes(row.paymentMethod) ||
     !Object.values(PaymentStatus).includes(row.paymentStatus)
   ) {
-    return invalid('state');
+    return invalid("state");
   }
 
   if (
     !(row.createdAt instanceof Date) ||
     !Number.isFinite(row.createdAt.getTime())
   ) {
-    return invalid('createdAt');
+    return invalid("createdAt");
   }
 
   if (
@@ -90,32 +80,26 @@ export function mapAdminOrderListItem(
     row.total.isNegative() ||
     row.total.gt(999_999_999_999)
   ) {
-    return invalid('total');
+    return invalid("total");
   }
 
   const totalAmount = row.total.toNumber();
 
   if (!Number.isSafeInteger(totalAmount)) {
-    return invalid('total');
+    return invalid("total");
   }
 
-  const kiotOrderCode =
-    row.kiotvietLink?.kiotvietCode ?? null;
+  const kiotOrderCode = row.kiotvietLink?.kiotvietCode ?? null;
 
   if (kiotOrderCode !== null) {
-    text(kiotOrderCode, 'kiotOrderCode');
+    text(kiotOrderCode, "kiotOrderCode");
   }
 
   return {
-    id: String(positiveInt(row.id, 'id')),
-    code: text(row.code, 'code'),
-    customerId: String(
-      positiveInt(row.userId, 'customerId'),
-    ),
-    customerName: text(
-      row.user.fullName,
-      'customerName',
-    ),
+    id: String(positiveInt(row.id, "id")),
+    code: text(row.code, "code"),
+    customerId: String(positiveInt(row.userId, "customerId")),
+    customerName: text(row.user.fullName, "customerName"),
     createdAt: row.createdAt.toISOString(),
     totalAmount,
     paymentMethod: row.paymentMethod,
@@ -123,6 +107,6 @@ export function mapAdminOrderListItem(
     status: row.status,
     syncStatus: resolveOrderSyncStatus(row),
     kiotOrderCode,
-    version: positiveInt(row.version, 'version'),
+    version: positiveInt(row.version, "version"),
   } satisfies Prisma.JsonObject;
 }

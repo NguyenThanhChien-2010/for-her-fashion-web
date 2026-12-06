@@ -1,12 +1,12 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException } from "@nestjs/common";
 
-import { OrderCartCheckoutService } from './order-cart-checkout.service';
-import type { OrderPlacementTransactionContext } from './order-placement-application.service';
+import { OrderCartCheckoutService } from "./order-cart-checkout.service";
+import type { OrderPlacementTransactionContext } from "./order-placement-application.service";
 
-describe('OrderCartCheckoutService', () => {
+describe("OrderCartCheckoutService", () => {
   const service = new OrderCartCheckoutService();
 
-  function setup(source: 'CART' | 'BUY_NOW' = 'CART') {
+  function setup(source: "CART" | "BUY_NOW" = "CART") {
     const tx = {
       $queryRaw: jest.fn().mockResolvedValue([{ id: 42 }]),
       cart: { update: jest.fn().mockResolvedValue({}) },
@@ -26,8 +26,8 @@ describe('OrderCartCheckoutService', () => {
         snapshot: {
           promotion: { source },
           items: [
-            { id: '10', variantId: '100', quantity: 2 },
-            { id: '11', variantId: '101', quantity: 3 },
+            { id: "10", variantId: "100", quantity: 2 },
+            { id: "11", variantId: "101", quantity: 3 },
           ],
         },
       },
@@ -35,7 +35,7 @@ describe('OrderCartCheckoutService', () => {
     return { tx, context };
   }
 
-  it('removes fully purchased rows and keeps the remaining quantity on selected rows', async () => {
+  it("removes fully purchased rows and keeps the remaining quantity on selected rows", async () => {
     const { tx, context } = setup();
     await service.consume(context);
 
@@ -57,13 +57,13 @@ describe('OrderCartCheckoutService', () => {
     });
   });
 
-  it('does not access the cart for Buy Now', async () => {
-    const { tx, context } = setup('BUY_NOW');
+  it("does not access the cart for Buy Now", async () => {
+    const { tx, context } = setup("BUY_NOW");
     await service.consume(context);
     expect(tx.$queryRaw).not.toHaveBeenCalled();
   });
 
-  it('rejects a stale checkout after the purchased rows were removed or changed', async () => {
+  it("rejects a stale checkout after the purchased rows were removed or changed", async () => {
     const { tx, context } = setup();
     tx.cartItem.findMany.mockResolvedValueOnce([
       { id: 10, variantId: 100, quantity: 2 },

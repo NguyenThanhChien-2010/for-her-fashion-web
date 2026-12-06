@@ -11,9 +11,9 @@ import {
   UserRole,
 } from '@prisma/client';
 
-import { apiErrorPayload, ErrorCode } from '../../common/errors/api-error';
-import { PrismaService } from '../prisma/prisma.service';
-import { MembershipPolicyService } from './membership-policy.service';
+import { apiErrorPayload, ErrorCode } from '../../../common/errors/api-error';
+import { PrismaService } from '../../prisma/prisma.service';
+import { MembershipPolicyService } from '../policy/membership-policy.service';
 import {
   confirmedDelivery,
   isPrismaUniqueConflict,
@@ -23,8 +23,8 @@ import {
   sourceChannel,
   tierCode,
   tierNames,
-} from './membership.rules';
-import type { MembershipTierRule } from './membership.rules';
+} from '../membership.rules';
+import type { MembershipTierRule } from '../membership.rules';
 
 const profileWithTier = {
   tier: true,

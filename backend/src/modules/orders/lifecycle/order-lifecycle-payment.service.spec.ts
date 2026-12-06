@@ -2,28 +2,26 @@ import {
   BadRequestException,
   ConflictException,
   NotFoundException,
-} from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { OrderLifecyclePaymentService } from './order-lifecycle-payment.service';
+} from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { OrderLifecyclePaymentService } from "./order-lifecycle-payment.service";
 
-describe('M06 local payment eligibility guard', () => {
+describe("M06 local payment eligibility guard", () => {
   const service = new OrderLifecyclePaymentService();
-  const now = new Date('2026-12-01T12:00:00.000Z');
+  const now = new Date("2026-12-01T12:00:00.000Z");
 
   function fixture() {
     const order = {
       id: 1,
       version: 3,
-      status: 'AWAITING_PAYMENT',
-      paymentMethod: 'MOMO',
-      paymentStatus: 'UNPAID',
-      paymentExpiresAt: new Date(
-        '2026-12-01T11:45:00.000Z',
-      ),
-      deliveryStatus: 'NOT_SHIPPED',
+      status: "AWAITING_PAYMENT",
+      paymentMethod: "MOMO",
+      paymentStatus: "UNPAID",
+      paymentExpiresAt: new Date("2026-12-01T11:45:00.000Z"),
+      deliveryStatus: "NOT_SHIPPED",
       deliveredAt: null as Date | null,
       paymentSummary: {
-        status: 'UNPAID',
+        status: "UNPAID",
         paidAmount: new Prisma.Decimal(0),
         refundedAmount: new Prisma.Decimal(0),
         reservedRefundAmount: new Prisma.Decimal(0),
@@ -50,7 +48,7 @@ describe('M06 local payment eligibility guard', () => {
     };
   }
 
-  it('returns local eligibility but still requires provider verification', async () => {
+  it("returns local eligibility but still requires provider verification", async () => {
     const { tx } = fixture();
 
     await expect(
@@ -58,30 +56,26 @@ describe('M06 local payment eligibility guard', () => {
     ).resolves.toEqual({
       orderId: 1,
       version: 3,
-      outcome: 'LOCAL_CHECKS_PASSED',
+      outcome: "LOCAL_CHECKS_PASSED",
       requiresSourceVerification: true,
     });
   });
 
-  it('locks the order before reading payment state', async () => {
+  it("locks the order before reading payment state", async () => {
     const { tx, mock } = fixture();
 
     await service.assertLocalExpiryEligibility(tx, 1, 3, now);
 
-    expect(
-      mock.$queryRaw.mock.invocationCallOrder[0],
-    ).toBeLessThan(
+    expect(mock.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
       mock.order.findUnique.mock.invocationCallOrder[0],
     );
 
-    expect(
-      String(mock.$queryRaw.mock.calls[0][0]),
-    ).toContain('FOR UPDATE');
+    expect(String(mock.$queryRaw.mock.calls[0][0])).toContain("FOR UPDATE");
   });
 
   it.each([0, -1, 1.5, 2147483648])(
-    'rejects invalid order ID %s',
-    async id => {
+    "rejects invalid order ID %s",
+    async (id) => {
       const { tx, mock } = fixture();
 
       await expect(
@@ -92,27 +86,28 @@ describe('M06 local payment eligibility guard', () => {
     },
   );
 
-  it('rejects an invalid evaluation date', async () => {
+  it("rejects an invalid evaluation date", async () => {
+    const { tx } = fixture();
+
+    await expect(
+      service.assertLocalExpiryEligibility(tx, 1, 3, new Date(NaN)),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("rejects a future evaluation time", async () => {
     const { tx } = fixture();
 
     await expect(
       service.assertLocalExpiryEligibility(
-        tx, 1, 3, new Date(NaN),
+        tx,
+        1,
+        3,
+        new Date(Date.now() + 60000),
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('rejects a future evaluation time', async () => {
-    const { tx } = fixture();
-
-    await expect(
-      service.assertLocalExpiryEligibility(
-        tx, 1, 3, new Date(Date.now() + 60000),
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  it('rejects a missing order lock', async () => {
+  it("rejects a missing order lock", async () => {
     const { tx, mock } = fixture();
 
     mock.$queryRaw.mockResolvedValue([]);
@@ -122,7 +117,7 @@ describe('M06 local payment eligibility guard', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('rejects a stale version', async () => {
+  it("rejects a stale version", async () => {
     const { tx } = fixture();
 
     await expect(
@@ -131,59 +126,52 @@ describe('M06 local payment eligibility guard', () => {
   });
 
   it.each([
-    ['status', 'CONFIRMED'],
-    ['paymentMethod', 'COD'],
-    ['paymentStatus', 'PAID'],
-    ['paymentStatus', 'NEEDS_RECONCILIATION'],
-    ['deliveryStatus', 'IN_TRANSIT'],
-  ] as const)(
-    'rejects incompatible %s=%s',
-    async (field, value) => {
-      const { tx, order } = fixture();
-
-      order[field] = value;
-
-      await expect(
-        service.assertLocalExpiryEligibility(tx, 1, 3, now),
-      ).rejects.toBeInstanceOf(ConflictException);
-    },
-  );
-
-  it('rejects a deadline that has not been reached', async () => {
+    ["status", "CONFIRMED"],
+    ["paymentMethod", "COD"],
+    ["paymentStatus", "PAID"],
+    ["paymentStatus", "NEEDS_RECONCILIATION"],
+    ["deliveryStatus", "IN_TRANSIT"],
+  ] as const)("rejects incompatible %s=%s", async (field, value) => {
     const { tx, order } = fixture();
 
-    order.paymentExpiresAt = new Date(
-      now.getTime() + 60000,
-    );
+    order[field] = value;
 
     await expect(
       service.assertLocalExpiryEligibility(tx, 1, 3, now),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects a nonzero paid amount', async () => {
+  it("rejects a deadline that has not been reached", async () => {
     const { tx, order } = fixture();
 
-    order.paymentSummary.paidAmount =
-      new Prisma.Decimal(1000);
+    order.paymentExpiresAt = new Date(now.getTime() + 60000);
 
     await expect(
       service.assertLocalExpiryEligibility(tx, 1, 3, now),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects a reserved refund amount', async () => {
+  it("rejects a nonzero paid amount", async () => {
     const { tx, order } = fixture();
 
-    order.paymentSummary.reservedRefundAmount =
-      new Prisma.Decimal(1000);
+    order.paymentSummary.paidAmount = new Prisma.Decimal(1000);
 
     await expect(
       service.assertLocalExpiryEligibility(tx, 1, 3, now),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects unresolved payment attempts', async () => {
+  it("rejects a reserved refund amount", async () => {
+    const { tx, order } = fixture();
+
+    order.paymentSummary.reservedRefundAmount = new Prisma.Decimal(1000);
+
+    await expect(
+      service.assertLocalExpiryEligibility(tx, 1, 3, now),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("rejects unresolved payment attempts", async () => {
     const { tx, mock } = fixture();
 
     mock.payment.count.mockResolvedValue(1);
@@ -192,12 +180,10 @@ describe('M06 local payment eligibility guard', () => {
       service.assertLocalExpiryEligibility(tx, 1, 3, now),
     ).rejects.toBeInstanceOf(ConflictException);
 
-    expect(
-      mock.paymentReconciliationCase.count,
-    ).not.toHaveBeenCalled();
+    expect(mock.paymentReconciliationCase.count).not.toHaveBeenCalled();
   });
 
-  it('checks terminal status and verification of payment attempts', async () => {
+  it("checks terminal status and verification of payment attempts", async () => {
     const { tx, mock } = fixture();
 
     await service.assertLocalExpiryEligibility(tx, 1, 3, now);
@@ -206,18 +192,18 @@ describe('M06 local payment eligibility guard', () => {
       where: {
         orderId: 1,
         OR: [
-          { status: { notIn: ['FAILED', 'EXPIRED'] } },
+          { status: { notIn: ["FAILED", "EXPIRED"] } },
           { paidAt: { not: null } },
           { verifiedAt: null },
           { refundedAmount: { not: 0 } },
           { reservedRefundAmount: { not: 0 } },
-          { method: { not: 'MOMO' } },
+          { method: { not: "MOMO" } },
         ],
       },
     });
   });
 
-  it('rejects open payment reconciliation cases', async () => {
+  it("rejects open payment reconciliation cases", async () => {
     const { tx, mock } = fixture();
 
     mock.paymentReconciliationCase.count.mockResolvedValue(1);
@@ -227,9 +213,9 @@ describe('M06 local payment eligibility guard', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('propagates database failures', async () => {
+  it("propagates database failures", async () => {
     const { tx, mock } = fixture();
-    const failure = new Error('Test database failure');
+    const failure = new Error("Test database failure");
 
     mock.payment.count.mockRejectedValue(failure);
 

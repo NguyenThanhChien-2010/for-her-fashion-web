@@ -1,16 +1,13 @@
-
 import {
   BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from "@prisma/client";
 
-import {
-  validateReturnReceiptQuantities,
-} from '../../inventory/returns/return-inventory.contract';
+import { validateReturnReceiptQuantities } from "../../inventory/returns/return-inventory.contract";
 
 export interface DeliveryReceiptVerification {
   readonly orderId: number;
@@ -22,14 +19,12 @@ export interface DeliveryReceiptVerification {
 }
 
 function isPositiveInt32(value: number): boolean {
-  return (
-    Number.isInteger(value) &&
-    value >= 1 &&
-    value <= 2_147_483_647
-  );
+  return Number.isInteger(value) && value >= 1 && value <= 2_147_483_647;
 }
 
-type ReceiptItem = Prisma.DeliveryReturnItemGetPayload<{ include: { orderItem: true } }>;
+type ReceiptItem = Prisma.DeliveryReturnItemGetPayload<{
+  include: { orderItem: true };
+}>;
 type OrderReceiptItem = Prisma.DeliveryReturnItemGetPayload<{
   include: {
     receipt: { select: { orderId: true } };
@@ -41,7 +36,7 @@ function readReceiptQuantities(
   items: readonly ReceiptItem[],
   orderId: number,
   receiptId: number,
-): Pick<DeliveryReceiptVerification, 'receivedQuantity' | 'resalableQuantity'> {
+): Pick<DeliveryReceiptVerification, "receivedQuantity" | "resalableQuantity"> {
   const seen = new Set<number>();
 
   let receivedQuantity = 0;
@@ -60,44 +55,35 @@ function readReceiptQuantities(
       !isPositiveInt32(orderItem.quantity) ||
       seen.has(orderItem.id)
     ) {
-      throw new ConflictException(
-        'Invalid return receipt item identity.',
-      );
+      throw new ConflictException("Invalid return receipt item identity.");
     }
 
     seen.add(orderItem.id);
 
     validateReturnReceiptQuantities({
-      kind: 'DELIVERY_RETURN',
+      kind: "DELIVERY_RETURN",
       receivedQuantity: item.receivedQuantity,
       resalableQuantity: item.resalableQuantity,
     });
 
-    if (
-      item.receivedQuantity > orderItem.quantity
-    ) {
+    if (item.receivedQuantity > orderItem.quantity) {
       throw new ConflictException(
-        'Received quantity exceeds ordered quantity.',
+        "Received quantity exceeds ordered quantity.",
       );
     }
 
     receivedQuantity += item.receivedQuantity;
     resalableQuantity += item.resalableQuantity;
 
-    if (
-      receivedQuantity > 2_147_483_647 ||
-      resalableQuantity > 2_147_483_647
-    ) {
+    if (receivedQuantity > 2_147_483_647 || resalableQuantity > 2_147_483_647) {
       throw new ConflictException(
-        'Return receipt quantity exceeds supported limit.',
+        "Return receipt quantity exceeds supported limit.",
       );
     }
   }
 
   if (receivedQuantity === 0) {
-    throw new ConflictException(
-      'Return receipt has no received goods.',
-    );
+    throw new ConflictException("Return receipt has no received goods.");
   }
 
   return { receivedQuantity, resalableQuantity };
@@ -119,11 +105,11 @@ function assertCumulativeReceiptQuantities(
       !isPositiveInt32(item.orderItemId) ||
       !isPositiveInt32(item.orderItem.quantity)
     ) {
-      throw new ConflictException('Cross-order return receipt item.');
+      throw new ConflictException("Cross-order return receipt item.");
     }
 
     validateReturnReceiptQuantities({
-      kind: 'DELIVERY_RETURN',
+      kind: "DELIVERY_RETURN",
       receivedQuantity: item.receivedQuantity,
       resalableQuantity: item.resalableQuantity,
     });
@@ -131,13 +117,15 @@ function assertCumulativeReceiptQuantities(
     const total = (totals.get(item.orderItemId) ?? 0) + item.receivedQuantity;
 
     if (total > item.orderItem.quantity) {
-      throw new ConflictException('Cumulative received quantity exceeds ordered quantity.');
+      throw new ConflictException(
+        "Cumulative received quantity exceeds ordered quantity.",
+      );
     }
 
     totals.set(item.orderItemId, total);
 
     if (item.receiptId === receiptId) {
-      const original = receiptItems.find(row => row.id === item.id);
+      const original = receiptItems.find((row) => row.id === item.id);
       if (
         !original ||
         original.orderItemId !== item.orderItemId ||
@@ -146,14 +134,16 @@ function assertCumulativeReceiptQuantities(
         original.orderItem.quantity !== item.orderItem.quantity ||
         currentItems.has(item.id)
       ) {
-        throw new ConflictException('Return receipt changed during validation.');
+        throw new ConflictException(
+          "Return receipt changed during validation.",
+        );
       }
       currentItems.add(item.id);
     }
   }
 
   if (currentItems.size !== receiptItems.length) {
-    throw new ConflictException('Return receipt changed during validation.');
+    throw new ConflictException("Return receipt changed during validation.");
   }
 }
 
@@ -165,24 +155,17 @@ export class OrderDeliveryReceiptService {
     receiptId: number,
     sourceDocumentId: string,
   ): Promise<DeliveryReceiptVerification> {
-    if (
-      !isPositiveInt32(orderId) ||
-      !isPositiveInt32(receiptId)
-    ) {
-      throw new BadRequestException(
-        'Invalid order or receipt ID.',
-      );
+    if (!isPositiveInt32(orderId) || !isPositiveInt32(receiptId)) {
+      throw new BadRequestException("Invalid order or receipt ID.");
     }
 
     if (
-      typeof sourceDocumentId !== 'string' ||
+      typeof sourceDocumentId !== "string" ||
       sourceDocumentId.length === 0 ||
       sourceDocumentId.length > 100 ||
       sourceDocumentId.trim() !== sourceDocumentId
     ) {
-      throw new BadRequestException(
-        'Invalid source document ID.',
-      );
+      throw new BadRequestException("Invalid source document ID.");
     }
 
     const receipt = await tx.deliveryReturnReceipt.findUnique({
@@ -197,18 +180,14 @@ export class OrderDeliveryReceiptService {
     });
 
     if (receipt?.id !== receiptId) {
-      throw new NotFoundException(
-        'Delivery return receipt not found.',
-      );
+      throw new NotFoundException("Delivery return receipt not found.");
     }
 
     if (
       receipt.orderId !== orderId ||
       receipt.kiotDocumentId !== sourceDocumentId
     ) {
-      throw new ConflictException(
-        'Return receipt identity does not match.',
-      );
+      throw new ConflictException("Return receipt identity does not match.");
     }
 
     if (
@@ -216,19 +195,15 @@ export class OrderDeliveryReceiptService {
       !Number.isFinite(receipt.receivedAt.getTime()) ||
       receipt.receivedAt.getTime() > Date.now()
     ) {
-      throw new ConflictException(
-        'Invalid return receipt time.',
-      );
+      throw new ConflictException("Invalid return receipt time.");
     }
 
     if (
-      typeof receipt.sourceKey !== 'string' ||
+      typeof receipt.sourceKey !== "string" ||
       receipt.sourceKey.trim().length === 0 ||
       receipt.items.length === 0
     ) {
-      throw new ConflictException(
-        'Return receipt is incomplete.',
-      );
+      throw new ConflictException("Return receipt is incomplete.");
     }
 
     const { receivedQuantity, resalableQuantity } = readReceiptQuantities(
@@ -239,10 +214,7 @@ export class OrderDeliveryReceiptService {
 
     const allItems = await tx.deliveryReturnItem.findMany({
       where: {
-        OR: [
-          { receipt: { orderId } },
-          { orderItem: { orderId } },
-        ],
+        OR: [{ receipt: { orderId } }, { orderItem: { orderId } }],
       },
       include: {
         receipt: { select: { orderId: true } },
@@ -250,7 +222,12 @@ export class OrderDeliveryReceiptService {
       },
     });
 
-    assertCumulativeReceiptQuantities(allItems, receipt.items, orderId, receiptId);
+    assertCumulativeReceiptQuantities(
+      allItems,
+      receipt.items,
+      orderId,
+      receiptId,
+    );
 
     return {
       orderId,

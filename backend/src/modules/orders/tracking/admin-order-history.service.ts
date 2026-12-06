@@ -2,26 +2,23 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
-} from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+} from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 
-import { PrismaService } from '../../prisma/prisma.service';
-import { POSITIVE_INT32_ID_PATTERN } from '../../../common/validators/positive-int32-id';
-import type { CustomerOrderQueryDto } from './dto/customer-order-query.dto';
-import { mapOrderHistory } from './customer-order-history.service';
+import { PrismaService } from "../../prisma/prisma.service";
+import { POSITIVE_INT32_ID_PATTERN } from "../../../common/validators/positive-int32-id";
+import type { CustomerOrderQueryDto } from "./dto/customer-order-query.dto";
+import { mapOrderHistory } from "./customer-order-history.service";
 
 @Injectable()
 export class AdminOrderHistoryService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async history(
-    orderId: string,
-    query: Readonly<CustomerOrderQueryDto>,
-  ) {
+  async history(orderId: string, query: Readonly<CustomerOrderQueryDto>) {
     const { page, limit } = query;
 
     if (
-      typeof orderId !== 'string' ||
+      typeof orderId !== "string" ||
       !POSITIVE_INT32_ID_PATTERN.test(orderId) ||
       /\s/.test(orderId) ||
       !Number.isInteger(page) ||
@@ -31,23 +28,21 @@ export class AdminOrderHistoryService {
       limit < 1 ||
       limit > 100
     ) {
-      throw new BadRequestException(
-        'Invalid order history parameters.',
-      );
+      throw new BadRequestException("Invalid order history parameters.");
     }
 
     const id = Number(orderId);
     const skip = (page - 1) * limit;
 
     return await this.prisma.$transaction(
-      async tx => {
+      async (tx) => {
         const order = await tx.order.findUnique({
           where: { id },
           select: { id: true },
         });
 
         if (order?.id !== id) {
-          throw new NotFoundException('Order not found.');
+          throw new NotFoundException("Order not found.");
         }
 
         const where = { orderId: id };
@@ -63,29 +58,23 @@ export class AdminOrderHistoryService {
         }
 
         if (skip > 2_147_483_647) {
-          throw new BadRequestException(
-            'Order history offset is too large.',
-          );
+          throw new BadRequestException("Order history offset is too large.");
         }
 
         const rows = await tx.orderStatusHistory.findMany({
           where,
           skip,
           take: limit,
-          orderBy: [
-            { createdAt: 'asc' },
-            { id: 'asc' },
-          ],
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         });
 
         return {
-          items: rows.map(row => mapOrderHistory(row, id)),
+          items: rows.map((row) => mapOrderHistory(row, id)),
           pagination,
         };
       },
       {
-        isolationLevel:
-          Prisma.TransactionIsolationLevel.RepeatableRead,
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
       },
     );
   }

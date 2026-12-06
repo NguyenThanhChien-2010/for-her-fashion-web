@@ -1,33 +1,25 @@
-import { readOrderShippingAddress } from '../../shipping/order-shipping-address.rules';
+import { readOrderShippingAddress } from "../../shipping/order-shipping-address.rules";
 
 import {
   ConflictException,
   UnprocessableEntityException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import {
-  PaymentMethod,
-  Prisma,
-  PromotionType,
-} from '@prisma/client';
+import { PaymentMethod, Prisma, PromotionType } from "@prisma/client";
 
 import {
   apiErrorPayload,
   ErrorCode,
-} from '../../../../common/errors/api-error';
+} from "../../../../common/errors/api-error";
 
-import {
-  POSITIVE_INT32_ID_PATTERN,
-} from '../../../../common/validators/positive-int32-id';
+import { POSITIVE_INT32_ID_PATTERN } from "../../../../common/validators/positive-int32-id";
 
 import {
   MAX_VND_AMOUNT,
   VOUCHER_CODE_PATTERN,
-} from '../../../vouchers/voucher.rules';
+} from "../../../vouchers/voucher.rules";
 
-import {
-  calculateQuoteTotals,
-} from '../../checkout/checkout-quote.service';
+import { calculateQuoteTotals } from "../../checkout/checkout-quote.service";
 
 import type {
   OrderCheckoutSource,
@@ -36,45 +28,34 @@ import type {
   OrderSnapshotInput,
   OrderSnapshotItem,
   ValidatedOrderSnapshot,
-} from './order-snapshot.types';
+} from "./order-snapshot.types";
 
 function conflict(field: string): never {
   throw new ConflictException(
     apiErrorPayload(
       ErrorCode.CONFLICT,
-      'Dữ liệu báo giá không hợp lệ. Vui lòng tạo báo giá mới.',
+      "Dữ liệu báo giá không hợp lệ. Vui lòng tạo báo giá mới.",
       [
         {
           field,
-          message: 'Dữ liệu báo giá đã lưu không hợp lệ.',
+          message: "Dữ liệu báo giá đã lưu không hợp lệ.",
         },
       ],
     ),
   );
 }
 
-function readObject(
-  value: unknown,
-  field: string,
-): Record<string, unknown> {
-  if (
-    value === null ||
-    typeof value !== 'object' ||
-    Array.isArray(value)
-  ) {
+function readObject(value: unknown, field: string): Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
     return conflict(field);
   }
 
   return value as Record<string, unknown>;
 }
 
-function readText(
-  value: unknown,
-  field: string,
-  maxLength: number,
-): string {
+function readText(value: unknown, field: string, maxLength: number): string {
   if (
-    typeof value !== 'string' ||
+    typeof value !== "string" ||
     value.trim().length === 0 ||
     Array.from(value).length > maxLength
   ) {
@@ -84,14 +65,8 @@ function readText(
   return value;
 }
 
-function readId(
-  value: unknown,
-  field: string,
-): string {
-  if (
-    typeof value !== 'string' ||
-    !POSITIVE_INT32_ID_PATTERN.test(value)
-  ) {
+function readId(value: unknown, field: string): string {
+  if (typeof value !== "string" || !POSITIVE_INT32_ID_PATTERN.test(value)) {
     return conflict(field);
   }
 
@@ -105,7 +80,7 @@ function readInteger(
   max = MAX_VND_AMOUNT,
 ): number {
   if (
-    typeof value !== 'number' ||
+    typeof value !== "number" ||
     !Number.isSafeInteger(value) ||
     value < min ||
     value > max
@@ -116,24 +91,13 @@ function readInteger(
   return value;
 }
 
-function readPositiveInt(
-  value: unknown,
-  field: string,
-): number {
-  return readInteger(
-    value,
-    field,
-    1,
-    2_147_483_647,
-  );
+function readPositiveInt(value: unknown, field: string): number {
+  return readInteger(value, field, 1, 2_147_483_647);
 }
 
-function readPercent(
-  value: unknown,
-  field: string,
-): number {
+function readPercent(value: unknown, field: string): number {
   if (
-    typeof value !== 'number' ||
+    typeof value !== "number" ||
     !Number.isFinite(value) ||
     value < 0 ||
     value > 100
@@ -144,33 +108,24 @@ function readPercent(
   return value;
 }
 
-function readSource(
-  value: unknown,
-): OrderCheckoutSource {
-  if (
-    value !== 'CART' &&
-    value !== 'BUY_NOW'
-  ) {
-    return conflict('source');
+function readSource(value: unknown): OrderCheckoutSource {
+  if (value !== "CART" && value !== "BUY_NOW") {
+    return conflict("source");
   }
 
   return value;
 }
 
-function readTier(
-  value: unknown,
-): OrderMembershipTier {
+function readTier(value: unknown): OrderMembershipTier {
   switch (value) {
-    case 'UNRANKED':
-    case 'LOYAL':
-    case 'VIP':
-    case 'SUPER_VIP':
+    case "UNRANKED":
+    case "LOYAL":
+    case "VIP":
+    case "SUPER_VIP":
       return value;
 
     default:
-      return conflict(
-        'promotionSnapshot.membershipTier',
-      );
+      return conflict("promotionSnapshot.membershipTier");
   }
 }
 
@@ -179,27 +134,15 @@ function rejectFields(
   fields: readonly string[],
 ): void {
   for (const field of fields) {
-    if (
-      Object.hasOwn(
-        snapshot,
-        field,
-      )
-    ) {
-      conflict(
-        `promotionSnapshot.${field}`,
-      );
+    if (Object.hasOwn(snapshot, field)) {
+      conflict(`promotionSnapshot.${field}`);
     }
   }
 }
 
-export function readOrderSnapshotItems(
-  value: unknown,
-): OrderSnapshotItem[] {
-  if (
-    !Array.isArray(value) ||
-    value.length === 0
-  ) {
-    return conflict('itemsSnapshot');
+export function readOrderSnapshotItems(value: unknown): OrderSnapshotItem[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    return conflict("itemsSnapshot");
   }
 
   const seenVariants = new Set<string>();
@@ -212,40 +155,22 @@ export function readOrderSnapshotItems(
 
     const item = readObject(row, path);
 
-    const id = readId(
-      item.id,
-      `${path}.id`,
-    );
+    const id = readId(item.id, `${path}.id`);
 
-    const variantId = readId(
-      item.variantId,
-      `${path}.variantId`,
-    );
+    const variantId = readId(item.variantId, `${path}.variantId`);
 
-    if (
-      seenVariants.has(variantId) ||
-      seenIds.has(id)
-    ) {
+    if (seenVariants.has(variantId) || seenIds.has(id)) {
       return conflict(`${path}.variantId`);
     }
 
     seenVariants.add(variantId);
     seenIds.add(id);
 
-    const color = readObject(
-      item.color,
-      `${path}.color`,
-    );
+    const color = readObject(item.color, `${path}.color`);
 
-    const size = readObject(
-      item.size,
-      `${path}.size`,
-    );
+    const size = readObject(item.size, `${path}.size`);
 
-    const quantity = readPositiveInt(
-      item.quantity,
-      `${path}.quantity`,
-    );
+    const quantity = readPositiveInt(item.quantity, `${path}.quantity`);
 
     const originalUnitPrice = readInteger(
       item.originalUnitPrice,
@@ -253,10 +178,7 @@ export function readOrderSnapshotItems(
       1,
     );
 
-    const unitPrice = readInteger(
-      item.unitPrice,
-      `${path}.unitPrice`,
-    );
+    const unitPrice = readInteger(item.unitPrice, `${path}.unitPrice`);
 
     const discountPercent = readPercent(
       item.discountPercent,
@@ -264,32 +186,20 @@ export function readOrderSnapshotItems(
     );
 
     const expectedUnitPrice = Math.round(
-      (
-        originalUnitPrice *
-        (100 - discountPercent)
-      ) / 100,
+      (originalUnitPrice * (100 - discountPercent)) / 100,
     );
 
-    if (
-      unitPrice > originalUnitPrice ||
-      unitPrice !== expectedUnitPrice
-    ) {
+    if (unitPrice > originalUnitPrice || unitPrice !== expectedUnitPrice) {
       return conflict(`${path}.unitPrice`);
     }
 
-    const lineTotal = readInteger(
-      item.lineTotal,
-      `${path}.lineTotal`,
-    );
+    const lineTotal = readInteger(item.lineTotal, `${path}.lineTotal`);
 
     if (lineTotal !== unitPrice * quantity) {
       return conflict(`${path}.lineTotal`);
     }
 
-    if (
-      item.selected !== true ||
-      item.eligible !== true
-    ) {
+    if (item.selected !== true || item.eligible !== true) {
       return conflict(`${path}.eligible`);
     }
 
@@ -297,34 +207,15 @@ export function readOrderSnapshotItems(
       id,
       variantId,
 
-      productId: readId(
-        item.productId,
-        `${path}.productId`,
-      ),
+      productId: readId(item.productId, `${path}.productId`),
 
-      productName: readText(
-        item.productName,
-        `${path}.productName`,
-        255,
-      ),
+      productName: readText(item.productName, `${path}.productName`, 255),
 
-      sku: readText(
-        item.sku,
-        `${path}.sku`,
-        80,
-      ),
+      sku: readText(item.sku, `${path}.sku`, 80),
 
-      colorName: readText(
-        color.name,
-        `${path}.color.name`,
-        60,
-      ),
+      colorName: readText(color.name, `${path}.color.name`, 60),
 
-      sizeCode: readText(
-        size.code,
-        `${path}.size.code`,
-        10,
-      ),
+      sizeCode: readText(size.code, `${path}.size.code`, 10),
 
       quantity,
       originalUnitPrice,
@@ -341,64 +232,51 @@ function readVoucherMetadata(
 ): void {
   const code = readText(
     snapshot.voucherCode,
-    'promotionSnapshot.voucherCode',
+    "promotionSnapshot.voucherCode",
     40,
   );
 
   if (!VOUCHER_CODE_PATTERN.test(code)) {
-    return conflict(
-      'promotionSnapshot.voucherCode',
-    );
+    return conflict("promotionSnapshot.voucherCode");
   }
 
   result.voucherCode = code;
 
   result.voucherId = readPositiveInt(
     snapshot.voucherId,
-    'promotionSnapshot.voucherId',
+    "promotionSnapshot.voucherId",
   );
 
   result.voucherVersion = readPositiveInt(
     snapshot.voucherVersion,
-    'promotionSnapshot.voucherVersion',
+    "promotionSnapshot.voucherVersion",
   );
 
   if (result.promotionPercent <= 0) {
-    return conflict(
-      'promotionSnapshot.promotionPercent',
-    );
+    return conflict("promotionSnapshot.promotionPercent");
   }
 }
 
 export function readOrderPromotionSnapshot(
   value: unknown,
 ): OrderPromotionSnapshot {
-  const snapshot = readObject(
-    value,
-    'promotionSnapshot',
-  );
+  const snapshot = readObject(value, "promotionSnapshot");
 
   if (snapshot.snapshotVersion !== 1) {
-    return conflict(
-      'promotionSnapshot.snapshotVersion',
-    );
+    return conflict("promotionSnapshot.snapshotVersion");
   }
 
   const source = readSource(snapshot.source);
 
-  if (
-    typeof snapshot.requiresVerification !== 'boolean'
-  ) {
-    return conflict(
-      'promotionSnapshot.requiresVerification',
-    );
+  if (typeof snapshot.requiresVerification !== "boolean") {
+    return conflict("promotionSnapshot.requiresVerification");
   }
 
   if (snapshot.requiresVerification) {
     throw new UnprocessableEntityException(
       apiErrorPayload(
         ErrorCode.BUSINESS_RULE_VIOLATION,
-        'Ưu đãi đang chờ xác minh.',
+        "Ưu đãi đang chờ xác minh.",
       ),
     );
   }
@@ -411,9 +289,7 @@ export function readOrderPromotionSnapshot(
     promotionType !== PromotionType.MEMBER &&
     promotionType !== PromotionType.BIRTHDAY
   ) {
-    return conflict(
-      'promotionSnapshot.promotionType',
-    );
+    return conflict("promotionSnapshot.promotionType");
   }
 
   const paymentMethod = snapshot.paymentMethod;
@@ -422,23 +298,19 @@ export function readOrderPromotionSnapshot(
     paymentMethod !== PaymentMethod.COD &&
     paymentMethod !== PaymentMethod.MOMO
   ) {
-    return conflict(
-      'promotionSnapshot.paymentMethod',
-    );
+    return conflict("promotionSnapshot.paymentMethod");
   }
 
-  const address = readOrderShippingAddress(
-    snapshot.address,
-  );
+  const address = readOrderShippingAddress(snapshot.address);
 
   const promotionPercent = readPercent(
     snapshot.promotionPercent,
-    'promotionSnapshot.promotionPercent',
+    "promotionSnapshot.promotionPercent",
   );
 
   const promotionDiscount = readInteger(
     snapshot.promotionDiscount,
-    'promotionSnapshot.promotionDiscount',
+    "promotionSnapshot.promotionDiscount",
   );
 
   const result: OrderPromotionSnapshot = {
@@ -450,12 +322,12 @@ export function readOrderPromotionSnapshot(
 
     productDiscountAmount: readInteger(
       snapshot.productDiscountAmount,
-      'promotionSnapshot.productDiscountAmount',
+      "promotionSnapshot.productDiscountAmount",
     ),
 
     merchandiseSubtotal: readInteger(
       snapshot.merchandiseSubtotal,
-      'promotionSnapshot.merchandiseSubtotal',
+      "promotionSnapshot.merchandiseSubtotal",
     ),
 
     requiresVerification: false,
@@ -467,16 +339,13 @@ export function readOrderPromotionSnapshot(
     address,
   };
 
-  const voucherFields = [
-    'voucherId',
-    'voucherVersion',
-  ];
+  const voucherFields = ["voucherId", "voucherVersion"];
 
   const membershipFields = [
-    'membershipTier',
-    'membershipPolicyVersion',
-    'memberProfileId',
-    'birthdayYear',
+    "membershipTier",
+    "membershipPolicyVersion",
+    "memberProfileId",
+    "birthdayYear",
   ];
 
   if (promotionType === PromotionType.VOUCHER) {
@@ -486,9 +355,7 @@ export function readOrderPromotionSnapshot(
   }
 
   if (snapshot.voucherCode !== null) {
-    return conflict(
-      'promotionSnapshot.voucherCode',
-    );
+    return conflict("promotionSnapshot.voucherCode");
   }
 
   rejectFields(snapshot, voucherFields);
@@ -496,49 +363,36 @@ export function readOrderPromotionSnapshot(
   if (promotionType === PromotionType.NONE) {
     rejectFields(snapshot, membershipFields);
 
-    if (
-      promotionPercent !== 0 ||
-      promotionDiscount !== 0
-    ) {
-      return conflict(
-        'promotionSnapshot.promotionDiscount',
-      );
+    if (promotionPercent !== 0 || promotionDiscount !== 0) {
+      return conflict("promotionSnapshot.promotionDiscount");
     }
 
     return result;
   }
 
   if (promotionPercent <= 0) {
-    return conflict(
-      'promotionSnapshot.promotionPercent',
-    );
+    return conflict("promotionSnapshot.promotionPercent");
   }
 
-  result.membershipTier = readTier(
-    snapshot.membershipTier,
-  );
+  result.membershipTier = readTier(snapshot.membershipTier);
 
-  result.membershipPolicyVersion =
-    readPositiveInt(
-      snapshot.membershipPolicyVersion,
-      'promotionSnapshot.membershipPolicyVersion',
-    );
+  result.membershipPolicyVersion = readPositiveInt(
+    snapshot.membershipPolicyVersion,
+    "promotionSnapshot.membershipPolicyVersion",
+  );
 
   result.memberProfileId = readPositiveInt(
     snapshot.memberProfileId,
-    'promotionSnapshot.memberProfileId',
+    "promotionSnapshot.memberProfileId",
   );
 
   if (promotionType === PromotionType.BIRTHDAY) {
     result.birthdayYear = readPositiveInt(
       snapshot.birthdayYear,
-      'promotionSnapshot.birthdayYear',
+      "promotionSnapshot.birthdayYear",
     );
   } else {
-    rejectFields(
-      snapshot,
-      ['birthdayYear'],
-    );
+    rejectFields(snapshot, ["birthdayYear"]);
   }
 
   return result;
@@ -549,27 +403,15 @@ function assertPromotionDiscount(
   items: readonly OrderSnapshotItem[],
   merchandiseSubtotal: number,
 ): void {
-  if (
-    promotion.promotionType === PromotionType.VOUCHER
-  ) {
-    const maximumDiscount = new Prisma.Decimal(
-      merchandiseSubtotal,
-    )
+  if (promotion.promotionType === PromotionType.VOUCHER) {
+    const maximumDiscount = new Prisma.Decimal(merchandiseSubtotal)
       .mul(promotion.promotionPercent)
       .div(100)
-      .toDecimalPlaces(
-        0,
-        Prisma.Decimal.ROUND_HALF_UP,
-      )
+      .toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP)
       .toNumber();
 
-    if (
-      promotion.promotionDiscount >
-      maximumDiscount
-    ) {
-      return conflict(
-        'promotionSnapshot.promotionDiscount',
-      );
+    if (promotion.promotionDiscount > maximumDiscount) {
+      return conflict("promotionSnapshot.promotionDiscount");
     }
   }
 
@@ -577,44 +419,29 @@ function assertPromotionDiscount(
     promotion.promotionType === PromotionType.MEMBER ||
     promotion.promotionType === PromotionType.BIRTHDAY
   ) {
-    const fullPriceSubtotal = items.reduce(
-      (sum, item) => {
-        if (
-          item.discountPercent !== 0 ||
-          item.originalUnitPrice !== item.unitPrice
-        ) {
-          return sum;
-        }
+    const fullPriceSubtotal = items.reduce((sum, item) => {
+      if (
+        item.discountPercent !== 0 ||
+        item.originalUnitPrice !== item.unitPrice
+      ) {
+        return sum;
+      }
 
-        return sum + item.lineTotal;
-      },
-      0,
-    );
+      return sum + item.lineTotal;
+    }, 0);
 
     if (fullPriceSubtotal <= 0) {
-      return conflict(
-        'promotionSnapshot.promotionDiscount',
-      );
+      return conflict("promotionSnapshot.promotionDiscount");
     }
 
-    const expectedDiscount = new Prisma.Decimal(
-      fullPriceSubtotal,
-    )
+    const expectedDiscount = new Prisma.Decimal(fullPriceSubtotal)
       .mul(promotion.promotionPercent)
       .div(100)
-      .toDecimalPlaces(
-        0,
-        Prisma.Decimal.ROUND_HALF_UP,
-      )
+      .toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP)
       .toNumber();
 
-    if (
-      promotion.promotionDiscount !==
-      expectedDiscount
-    ) {
-      return conflict(
-        'promotionSnapshot.promotionDiscount',
-      );
+    if (promotion.promotionDiscount !== expectedDiscount) {
+      return conflict("promotionSnapshot.promotionDiscount");
     }
   }
 }
@@ -622,67 +449,50 @@ function assertPromotionDiscount(
 export function validateOrderSnapshot(
   input: OrderSnapshotInput,
 ): ValidatedOrderSnapshot {
-  const items = readOrderSnapshotItems(
-    input.itemsSnapshot,
-  );
+  const items = readOrderSnapshotItems(input.itemsSnapshot);
 
-  const promotion = readOrderPromotionSnapshot(
-    input.promotionSnapshot,
-  );
+  const promotion = readOrderPromotionSnapshot(input.promotionSnapshot);
 
   const source = readSource(input.source);
 
   if (source !== promotion.source) {
-    return conflict(
-      'promotionSnapshot.source',
-    );
+    return conflict("promotionSnapshot.source");
   }
 
   if (
-    source === 'BUY_NOW' &&
-    (
-      items.length !== 1 ||
-      items[0].id !== items[0].variantId
-    )
+    source === "BUY_NOW" &&
+    (items.length !== 1 || items[0].id !== items[0].variantId)
   ) {
-    return conflict('itemsSnapshot');
+    return conflict("itemsSnapshot");
   }
 
-  let totals: ReturnType<
-    typeof calculateQuoteTotals
-  >;
+  let totals: ReturnType<typeof calculateQuoteTotals>;
 
   try {
-    totals = calculateQuoteTotals(
-      items,
-      promotion.promotionDiscount,
-    );
+    totals = calculateQuoteTotals(items, promotion.promotionDiscount);
   } catch (error) {
-    if (
-      error instanceof UnprocessableEntityException
-    ) {
-      return conflict('totals');
+    if (error instanceof UnprocessableEntityException) {
+      return conflict("totals");
     }
 
     throw error;
   }
 
   if (
-    promotion.merchandiseSubtotal !==
-      totals.merchandiseSubtotal ||
+    promotion.merchandiseSubtotal !== totals.merchandiseSubtotal ||
     promotion.productDiscountAmount !==
       totals.subtotal - totals.merchandiseSubtotal
   ) {
-    return conflict('promotionSnapshot');
+    return conflict("promotionSnapshot");
   }
 
   assertPromotionDiscount(promotion, items, totals.merchandiseSubtotal);
 
   const fields = [
-    'subtotal',
-    'discountAmount',
-    'shippingFee',
-    'totalAmount',
+    "subtotal",
+    "discountAmount",
+    "shippingFee",
+    "totalAmount",
   ] as const;
 
   for (const field of fields) {

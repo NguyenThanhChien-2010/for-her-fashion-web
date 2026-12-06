@@ -3,13 +3,13 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
-} from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+} from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
 
 export interface LocalPaymentEligibility {
   readonly orderId: number;
   readonly version: number;
-  readonly outcome: 'LOCAL_CHECKS_PASSED';
+  readonly outcome: "LOCAL_CHECKS_PASSED";
   readonly requiresSourceVerification: true;
 }
 
@@ -29,9 +29,7 @@ export class OrderLifecyclePaymentService {
     evaluatedAt: Date,
   ): Promise<LocalPaymentEligibility> {
     const validInt = (value: number): boolean =>
-      Number.isInteger(value) &&
-      value > 0 &&
-      value <= 2_147_483_647;
+      Number.isInteger(value) && value > 0 && value <= 2_147_483_647;
 
     if (
       !validInt(orderId) ||
@@ -40,9 +38,7 @@ export class OrderLifecyclePaymentService {
       !Number.isFinite(evaluatedAt.getTime()) ||
       evaluatedAt.getTime() > Date.now()
     ) {
-      throw new BadRequestException(
-        'Invalid payment eligibility request.',
-      );
+      throw new BadRequestException("Invalid payment eligibility request.");
     }
 
     const evaluationTime = evaluatedAt.getTime();
@@ -55,7 +51,7 @@ export class OrderLifecyclePaymentService {
     `;
 
     if (locked.length !== 1 || locked[0].id !== orderId) {
-      throw new NotFoundException('Order not found.');
+      throw new NotFoundException("Order not found.");
     }
 
     const order = await tx.order.findUnique({
@@ -81,25 +77,25 @@ export class OrderLifecyclePaymentService {
     });
 
     if (order?.id !== orderId) {
-      throw new NotFoundException('Order not found.');
+      throw new NotFoundException("Order not found.");
     }
 
     if (order.version !== expectedVersion) {
-      throw new ConflictException('Order version changed.');
+      throw new ConflictException("Order version changed.");
     }
 
     if (
-      order.status !== 'AWAITING_PAYMENT' ||
-      order.paymentMethod !== 'MOMO' ||
-      order.paymentStatus !== 'UNPAID' ||
-      order.deliveryStatus !== 'NOT_SHIPPED' ||
+      order.status !== "AWAITING_PAYMENT" ||
+      order.paymentMethod !== "MOMO" ||
+      order.paymentStatus !== "UNPAID" ||
+      order.deliveryStatus !== "NOT_SHIPPED" ||
       order.deliveredAt !== null ||
       !(order.paymentExpiresAt instanceof Date) ||
       !Number.isFinite(order.paymentExpiresAt.getTime()) ||
       order.paymentExpiresAt.getTime() > evaluationTime
     ) {
       throw new ConflictException(
-        'Order is not locally eligible for payment expiry.',
+        "Order is not locally eligible for payment expiry.",
       );
     }
 
@@ -107,55 +103,49 @@ export class OrderLifecyclePaymentService {
 
     if (
       summary &&
-      (
-        summary.status !== 'UNPAID' ||
+      (summary.status !== "UNPAID" ||
         !summary.paidAmount.isZero() ||
         !summary.refundedAmount.isZero() ||
-        !summary.reservedRefundAmount.isZero()
-      )
+        !summary.reservedRefundAmount.isZero())
     ) {
-      throw new ConflictException(
-        'Payment summary requires reconciliation.',
-      );
+      throw new ConflictException("Payment summary requires reconciliation.");
     }
 
     const unresolved = await tx.payment.count({
       where: {
         orderId,
         OR: [
-          { status: { notIn: ['FAILED', 'EXPIRED'] } },
+          { status: { notIn: ["FAILED", "EXPIRED"] } },
           { paidAt: { not: null } },
           { verifiedAt: null },
           { refundedAmount: { not: 0 } },
           { reservedRefundAmount: { not: 0 } },
-          { method: { not: 'MOMO' } },
+          { method: { not: "MOMO" } },
         ],
       },
     });
 
     if (unresolved !== 0) {
       throw new ConflictException(
-        'Unresolved or inconsistent payment attempts.',
+        "Unresolved or inconsistent payment attempts.",
       );
     }
 
     const openCases = await tx.paymentReconciliationCase.count({
       where: {
         payment: { orderId },
-        status: 'OPEN',
+        status: "OPEN",
       },
     });
 
     if (openCases !== 0) {
-      throw new ConflictException(
-        'Payment reconciliation is incomplete.',
-      );
+      throw new ConflictException("Payment reconciliation is incomplete.");
     }
 
     return {
       orderId,
       version: order.version,
-      outcome: 'LOCAL_CHECKS_PASSED',
+      outcome: "LOCAL_CHECKS_PASSED",
       requiresSourceVerification: true,
     };
   }

@@ -2,30 +2,19 @@ import {
   ConflictException,
   NotFoundException,
   UnprocessableEntityException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import {
-  Prisma,
-  PromotionType,
-} from '@prisma/client';
+import { Prisma, PromotionType } from "@prisma/client";
 
-import type {
-  OrderQuoteValidationService,
-} from './order-quote-validation.service';
+import type { OrderQuoteValidationService } from "./order-quote-validation.service";
 
-import type {
-  OrderPriceRevalidationService,
-} from './revalidation/order-price-revalidation.service';
+import type { OrderPriceRevalidationService } from "./revalidation/order-price-revalidation.service";
 
-import type {
-  OrderPromotionRevalidationService,
-} from './revalidation/order-promotion-revalidation.service';
+import type { OrderPromotionRevalidationService } from "./revalidation/order-promotion-revalidation.service";
 
-import {
-  OrderPlacementValidationService,
-} from './order-placement-validation.service';
+import { OrderPlacementValidationService } from "./order-placement-validation.service";
 
-describe('M06 Order Placement Validation Integration', () => {
+describe("M06 Order Placement Validation Integration", () => {
   let service: OrderPlacementValidationService;
 
   const validateQuote = jest.fn();
@@ -63,29 +52,29 @@ describe('M06 Order Placement Validation Integration', () => {
   const userId = 7;
 
   const request = {
-    quoteId: '13',
+    quoteId: "13",
     confirmedTotalAmount: 730_000,
     confirmed: true,
   };
 
   function makeItem() {
     return {
-      id: '1',
-      variantId: '1',
-      productId: '10',
-      productName: 'Local product',
-      sku: 'LOCAL-SKU-001',
-      slug: 'local-product',
+      id: "1",
+      variantId: "1",
+      productId: "10",
+      productName: "Local product",
+      sku: "LOCAL-SKU-001",
+      slug: "local-product",
 
       color: {
-        id: '1',
-        name: 'Red',
-        hex: '#FF0000',
+        id: "1",
+        name: "Red",
+        hex: "#FF0000",
       },
 
       size: {
-        code: 'M',
-        label: 'Medium',
+        code: "M",
+        label: "Medium",
       },
 
       images: [],
@@ -95,7 +84,7 @@ describe('M06 Order Placement Validation Integration', () => {
       eligible: true,
 
       availableQuantity: 10,
-      availability: 'AVAILABLE',
+      availability: "AVAILABLE",
       ineligibleReason: null,
 
       originalUnitPrice: 350_000,
@@ -108,9 +97,9 @@ describe('M06 Order Placement Validation Integration', () => {
   function makePromotion() {
     return {
       snapshotVersion: 1,
-      source: 'BUY_NOW',
+      source: "BUY_NOW",
 
-      promotionType: 'NONE',
+      promotionType: "NONE",
       promotionPercent: 0,
       promotionDiscount: 0,
 
@@ -120,14 +109,14 @@ describe('M06 Order Placement Validation Integration', () => {
       requiresVerification: false,
       voucherCode: null,
 
-      paymentMethod: 'COD',
+      paymentMethod: "COD",
 
       address: {
-        recipientName: 'Local Customer',
-        phone: '0901234567',
-        addressLine: 'Local test address',
-        email: 'customer@example.test',
-        province: 'TP.HCM',
+        recipientName: "Local Customer",
+        phone: "0901234567",
+        addressLine: "Local test address",
+        email: "customer@example.test",
+        province: "TP.HCM",
         ward: null,
         district: null,
         postalCode: null,
@@ -148,22 +137,18 @@ describe('M06 Order Placement Validation Integration', () => {
       itemsSnapshot: [makeItem()],
       promotionSnapshot: makePromotion(),
 
-      expiresAt: new Date(
-        Date.now() + 60_000,
-      ),
+      expiresAt: new Date(Date.now() + 60_000),
 
       createdAt: new Date(),
 
       context: {
         id: 12,
         userId,
-        source: 'BUY_NOW',
+        source: "BUY_NOW",
 
         items: [makeItem()],
 
-        expiresAt: new Date(
-          Date.now() + 120_000,
-        ),
+        expiresAt: new Date(Date.now() + 120_000),
 
         createdAt: new Date(),
       },
@@ -175,11 +160,9 @@ describe('M06 Order Placement Validation Integration', () => {
   function makePrepared() {
     return {
       contextId: 12,
-      source: 'BUY_NOW',
+      source: "BUY_NOW",
 
-      expiresAt: new Date(
-        Date.now() + 120_000,
-      ),
+      expiresAt: new Date(Date.now() + 120_000),
 
       items: [makeItem()],
 
@@ -214,57 +197,41 @@ describe('M06 Order Placement Validation Integration', () => {
   beforeEach(() => {
     jest.resetAllMocks();
 
-    service =
-      new OrderPlacementValidationService(
-        {
-          validate: validateQuote,
-        } as unknown as OrderQuoteValidationService,
+    service = new OrderPlacementValidationService(
+      {
+        validate: validateQuote,
+      } as unknown as OrderQuoteValidationService,
 
-        {
-          revalidate: revalidatePrice,
-        } as unknown as OrderPriceRevalidationService,
+      {
+        revalidate: revalidatePrice,
+      } as unknown as OrderPriceRevalidationService,
 
-        {
-          revalidate: revalidatePromotion,
-        } as unknown as OrderPromotionRevalidationService,
-      );
-
-    validateQuote.mockResolvedValue(
-      makeQuote(),
+      {
+        revalidate: revalidatePromotion,
+      } as unknown as OrderPromotionRevalidationService,
     );
 
-    revalidatePrice.mockResolvedValue(
-      makePrepared(),
-    );
+    validateQuote.mockResolvedValue(makeQuote());
 
-    revalidatePromotion.mockResolvedValue(
-      makeCurrentPromotion(),
-    );
+    revalidatePrice.mockResolvedValue(makePrepared());
+
+    revalidatePromotion.mockResolvedValue(makeCurrentPromotion());
   });
 
   afterEach(() => {
-    expect(createOrder)
-      .not.toHaveBeenCalled();
+    expect(createOrder).not.toHaveBeenCalled();
 
-    expect(createOrderItem)
-      .not.toHaveBeenCalled();
+    expect(createOrderItem).not.toHaveBeenCalled();
 
-    expect(updateInventory)
-      .not.toHaveBeenCalled();
+    expect(updateInventory).not.toHaveBeenCalled();
 
-    expect(createBirthdayUsage)
-      .not.toHaveBeenCalled();
+    expect(createBirthdayUsage).not.toHaveBeenCalled();
 
-    expect(createOutbox)
-      .not.toHaveBeenCalled();
+    expect(createOutbox).not.toHaveBeenCalled();
   });
 
-  it('VI-01 returns a fully validated placement result', async () => {
-    const result = await service.validate(
-      tx,
-      userId,
-      request,
-    );
+  it("VI-01 returns a fully validated placement result", async () => {
+    const result = await service.validate(tx, userId, request);
 
     expect(result).toMatchObject({
       userId: 7,
@@ -288,222 +255,137 @@ describe('M06 Order Placement Validation Integration', () => {
     });
   });
 
-  it('VI-02 passes the same transaction and customer to all services', async () => {
-    const result = await service.validate(
+  it("VI-02 passes the same transaction and customer to all services", async () => {
+    const result = await service.validate(tx, userId, request);
+
+    expect(validateQuote).toHaveBeenCalledWith(tx, userId, request);
+
+    expect(revalidatePrice).toHaveBeenCalledWith(
       tx,
       userId,
-      request,
+      12,
+      result.snapshot,
     );
 
-    expect(validateQuote)
-      .toHaveBeenCalledWith(
-        tx,
-        userId,
-        request,
-      );
-
-    expect(revalidatePrice)
-      .toHaveBeenCalledWith(
-        tx,
-        userId,
-        12,
-        result.snapshot,
-      );
-
-    expect(revalidatePromotion)
-      .toHaveBeenCalledWith(
-        tx,
-        userId,
-        result.prepared,
-        result.snapshot,
-      );
+    expect(revalidatePromotion).toHaveBeenCalledWith(
+      tx,
+      userId,
+      result.prepared,
+      result.snapshot,
+    );
   });
 
-  it('VI-03 executes the validation services in the correct order', async () => {
-    await service.validate(
-      tx,
-      userId,
-      request,
-    );
+  it("VI-03 executes the validation services in the correct order", async () => {
+    await service.validate(tx, userId, request);
 
-    expect(validateQuote)
-      .toHaveBeenCalledTimes(1);
+    expect(validateQuote).toHaveBeenCalledTimes(1);
 
-    expect(revalidatePrice)
-      .toHaveBeenCalledTimes(1);
+    expect(revalidatePrice).toHaveBeenCalledTimes(1);
 
-    expect(revalidatePromotion)
-      .toHaveBeenCalledTimes(1);
+    expect(revalidatePromotion).toHaveBeenCalledTimes(1);
 
-    expect(
-      validateQuote.mock.invocationCallOrder[0],
-    ).toBeLessThan(
+    expect(validateQuote.mock.invocationCallOrder[0]).toBeLessThan(
       revalidatePrice.mock.invocationCallOrder[0],
     );
 
-    expect(
-      revalidatePrice.mock.invocationCallOrder[0],
-    ).toBeLessThan(
+    expect(revalidatePrice.mock.invocationCallOrder[0]).toBeLessThan(
       revalidatePromotion.mock.invocationCallOrder[0],
     );
   });
 
-  it('VI-04 stops when quote validation fails', async () => {
-    const error = new NotFoundException(
-      'Quote not found',
-    );
+  it("VI-04 stops when quote validation fails", async () => {
+    const error = new NotFoundException("Quote not found");
 
     validateQuote.mockRejectedValue(error);
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBe(error);
+    await expect(service.validate(tx, userId, request)).rejects.toBe(error);
 
-    expect(revalidatePrice)
-      .not.toHaveBeenCalled();
+    expect(revalidatePrice).not.toHaveBeenCalled();
 
-    expect(revalidatePromotion)
-      .not.toHaveBeenCalled();
+    expect(revalidatePromotion).not.toHaveBeenCalled();
   });
 
-  it('VI-05 stops when the item snapshot is invalid', async () => {
+  it("VI-05 stops when the item snapshot is invalid", async () => {
     validateQuote.mockResolvedValue({
       ...makeQuote(),
       itemsSnapshot: [],
     });
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBeInstanceOf(
+    await expect(service.validate(tx, userId, request)).rejects.toBeInstanceOf(
       ConflictException,
     );
 
-    expect(revalidatePrice)
-      .not.toHaveBeenCalled();
+    expect(revalidatePrice).not.toHaveBeenCalled();
 
-    expect(revalidatePromotion)
-      .not.toHaveBeenCalled();
+    expect(revalidatePromotion).not.toHaveBeenCalled();
   });
 
-  it('VI-06 stops when the promotion snapshot is invalid', async () => {
+  it("VI-06 stops when the promotion snapshot is invalid", async () => {
     validateQuote.mockResolvedValue({
       ...makeQuote(),
       promotionSnapshot: null,
     });
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBeInstanceOf(
+    await expect(service.validate(tx, userId, request)).rejects.toBeInstanceOf(
       ConflictException,
     );
 
-    expect(revalidatePrice)
-      .not.toHaveBeenCalled();
+    expect(revalidatePrice).not.toHaveBeenCalled();
 
-    expect(revalidatePromotion)
-      .not.toHaveBeenCalled();
+    expect(revalidatePromotion).not.toHaveBeenCalled();
   });
 
-  it('VI-07 stops when stored quote totals are inconsistent', async () => {
+  it("VI-07 stops when stored quote totals are inconsistent", async () => {
     validateQuote.mockResolvedValue({
       ...makeQuote(),
 
-      discountAmount: new Prisma.Decimal(
-        100,
-      ),
+      discountAmount: new Prisma.Decimal(100),
     });
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBeInstanceOf(
+    await expect(service.validate(tx, userId, request)).rejects.toBeInstanceOf(
       ConflictException,
     );
 
-    expect(revalidatePrice)
-      .not.toHaveBeenCalled();
+    expect(revalidatePrice).not.toHaveBeenCalled();
 
-    expect(revalidatePromotion)
-      .not.toHaveBeenCalled();
+    expect(revalidatePromotion).not.toHaveBeenCalled();
   });
 
-  it('VI-08 stops when checkout context items do not match', async () => {
+  it("VI-08 stops when checkout context items do not match", async () => {
     const quote = makeQuote();
 
     quote.context.items[0].quantity = 3;
 
     validateQuote.mockResolvedValue(quote);
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBeInstanceOf(
+    await expect(service.validate(tx, userId, request)).rejects.toBeInstanceOf(
       ConflictException,
     );
 
-    expect(revalidatePrice)
-      .not.toHaveBeenCalled();
+    expect(revalidatePrice).not.toHaveBeenCalled();
 
-    expect(revalidatePromotion)
-      .not.toHaveBeenCalled();
+    expect(revalidatePromotion).not.toHaveBeenCalled();
   });
 
-  it('VI-09 stops when current prices or stock are invalid', async () => {
-    const error = new ConflictException(
-      'Current price or stock changed',
-    );
+  it("VI-09 stops when current prices or stock are invalid", async () => {
+    const error = new ConflictException("Current price or stock changed");
 
     revalidatePrice.mockRejectedValue(error);
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBe(error);
+    await expect(service.validate(tx, userId, request)).rejects.toBe(error);
 
-    expect(revalidatePromotion)
-      .not.toHaveBeenCalled();
+    expect(revalidatePromotion).not.toHaveBeenCalled();
   });
 
-  it('VI-10 stops when promotion revalidation fails', async () => {
-    const error = new ConflictException(
-      'Voucher expired',
-    );
+  it("VI-10 stops when promotion revalidation fails", async () => {
+    const error = new ConflictException("Voucher expired");
 
-    revalidatePromotion.mockRejectedValue(
-      error,
-    );
+    revalidatePromotion.mockRejectedValue(error);
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBe(error);
+    await expect(service.validate(tx, userId, request)).rejects.toBe(error);
   });
 
-  it('VI-11 rejects a pending birthday snapshot', async () => {
+  it("VI-11 rejects a pending birthday snapshot", async () => {
     const quote = makeQuote();
 
     validateQuote.mockResolvedValue({
@@ -512,175 +394,109 @@ describe('M06 Order Placement Validation Integration', () => {
       promotionSnapshot: {
         ...quote.promotionSnapshot,
 
-        promotionType: 'BIRTHDAY',
+        promotionType: "BIRTHDAY",
         requiresVerification: true,
       },
     });
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBeInstanceOf(
+    await expect(service.validate(tx, userId, request)).rejects.toBeInstanceOf(
       UnprocessableEntityException,
     );
 
-    expect(revalidatePrice)
-      .not.toHaveBeenCalled();
+    expect(revalidatePrice).not.toHaveBeenCalled();
 
-    expect(revalidatePromotion)
-      .not.toHaveBeenCalled();
+    expect(revalidatePromotion).not.toHaveBeenCalled();
   });
 
-  it('VI-12 rejects a quote expiring during price revalidation', async () => {
+  it("VI-12 rejects a quote expiring during price revalidation", async () => {
     const quote = makeQuote();
 
     validateQuote.mockResolvedValue(quote);
 
     revalidatePrice.mockImplementation(() => {
-      quote.expiresAt.setTime(
-        Date.now() - 1,
-      );
+      quote.expiresAt.setTime(Date.now() - 1);
 
-      return Promise.resolve(
-        makePrepared(),
-      );
+      return Promise.resolve(makePrepared());
     });
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBeInstanceOf(
+    await expect(service.validate(tx, userId, request)).rejects.toBeInstanceOf(
       ConflictException,
     );
 
-    expect(revalidatePromotion)
-      .not.toHaveBeenCalled();
+    expect(revalidatePromotion).not.toHaveBeenCalled();
   });
 
-  it('VI-13 rejects a quote expiring during promotion revalidation', async () => {
+  it("VI-13 rejects a quote expiring during promotion revalidation", async () => {
     const quote = makeQuote();
 
     validateQuote.mockResolvedValue(quote);
 
     revalidatePromotion.mockImplementation(() => {
-      quote.expiresAt.setTime(
-        Date.now() - 1,
-      );
+      quote.expiresAt.setTime(Date.now() - 1);
 
-      return Promise.resolve(
-        makeCurrentPromotion(),
-      );
+      return Promise.resolve(makeCurrentPromotion());
     });
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBeInstanceOf(
+    await expect(service.validate(tx, userId, request)).rejects.toBeInstanceOf(
       ConflictException,
     );
   });
 
-  it('VI-14 rejects a context expiring during validation', async () => {
+  it("VI-14 rejects a context expiring during validation", async () => {
     const quote = makeQuote();
 
     validateQuote.mockResolvedValue(quote);
 
     revalidatePrice.mockImplementation(() => {
-      quote.context.expiresAt.setTime(
-        Date.now() - 1,
-      );
+      quote.context.expiresAt.setTime(Date.now() - 1);
 
-      return Promise.resolve(
-        makePrepared(),
-      );
+      return Promise.resolve(makePrepared());
     });
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBeInstanceOf(
+    await expect(service.validate(tx, userId, request)).rejects.toBeInstanceOf(
       ConflictException,
     );
 
-    expect(revalidatePromotion)
-      .not.toHaveBeenCalled();
+    expect(revalidatePromotion).not.toHaveBeenCalled();
   });
 
-  it('VI-15 rejects an expired prepared checkout', async () => {
+  it("VI-15 rejects an expired prepared checkout", async () => {
     revalidatePrice.mockResolvedValue({
       ...makePrepared(),
 
-      expiresAt: new Date(
-        Date.now() - 1,
-      ),
+      expiresAt: new Date(Date.now() - 1),
     });
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBeInstanceOf(
+    await expect(service.validate(tx, userId, request)).rejects.toBeInstanceOf(
       ConflictException,
     );
 
-    expect(revalidatePromotion)
-      .not.toHaveBeenCalled();
+    expect(revalidatePromotion).not.toHaveBeenCalled();
   });
 
-  it('VI-16 rejects a final amount different from the confirmed amount', async () => {
+  it("VI-16 rejects a final amount different from the confirmed amount", async () => {
     const promotion = makeCurrentPromotion();
 
     promotion.totals.totalAmount = 730_001;
 
-    revalidatePromotion.mockResolvedValue(
-      promotion,
-    );
+    revalidatePromotion.mockResolvedValue(promotion);
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBeInstanceOf(
+    await expect(service.validate(tx, userId, request)).rejects.toBeInstanceOf(
       ConflictException,
     );
   });
 
-  it('VI-17 preserves infrastructure errors', async () => {
-    const error = new Error(
-      'Database operation failed',
-    );
+  it("VI-17 preserves infrastructure errors", async () => {
+    const error = new Error("Database operation failed");
 
     revalidatePrice.mockRejectedValue(error);
 
-    await expect(
-      service.validate(
-        tx,
-        userId,
-        request,
-      ),
-    ).rejects.toBe(error);
+    await expect(service.validate(tx, userId, request)).rejects.toBe(error);
 
-    expect(revalidatePromotion)
-      .not.toHaveBeenCalled();
+    expect(revalidatePromotion).not.toHaveBeenCalled();
   });
 
-  it('VI-18 does not mutate the persisted quote or request', async () => {
+  it("VI-18 does not mutate the persisted quote or request", async () => {
     const quote = makeQuote();
 
     const before = JSON.stringify({
@@ -690,11 +506,7 @@ describe('M06 Order Placement Validation Integration', () => {
 
     validateQuote.mockResolvedValue(quote);
 
-    await service.validate(
-      tx,
-      userId,
-      request,
-    );
+    await service.validate(tx, userId, request);
 
     expect(
       JSON.stringify({
@@ -704,14 +516,9 @@ describe('M06 Order Placement Validation Integration', () => {
     ).toBe(before);
   });
 
-
-  describe('financial allocation integration', () => {
-    it('PF-01 returns financial data for a valid placement', async () => {
-      const result = await service.validate(
-        tx,
-        userId,
-        request,
-      );
+  describe("financial allocation integration", () => {
+    it("PF-01 returns financial data for a valid placement", async () => {
+      const result = await service.validate(tx, userId, request);
 
       expect(result.financial).toMatchObject({
         subtotal: 700_000,
@@ -735,35 +542,24 @@ describe('M06 Order Placement Validation Integration', () => {
       ]);
     });
 
-    it('PF-02 preserves quote financial totals', async () => {
-      const result = await service.validate(
-        tx,
-        userId,
-        request,
+    it("PF-02 preserves quote financial totals", async () => {
+      const result = await service.validate(tx, userId, request);
+
+      expect(result.financial.subtotal).toBe(result.snapshot.subtotal);
+
+      expect(result.financial.discountAmount).toBe(
+        result.snapshot.discountAmount,
       );
 
-      expect(result.financial.subtotal)
-        .toBe(result.snapshot.subtotal);
+      expect(result.financial.shippingFee).toBe(result.snapshot.shippingFee);
 
-      expect(result.financial.discountAmount)
-        .toBe(result.snapshot.discountAmount);
+      expect(result.financial.totalAmount).toBe(result.snapshot.totalAmount);
 
-      expect(result.financial.shippingFee)
-        .toBe(result.snapshot.shippingFee);
-
-      expect(result.financial.totalAmount)
-        .toBe(result.snapshot.totalAmount);
-
-      expect(result.financial.totalAmount)
-        .toBe(request.confirmedTotalAmount);
+      expect(result.financial.totalAmount).toBe(request.confirmedTotalAmount);
     });
 
-    it('PF-03 preserves the sum of financial order lines', async () => {
-      const result = await service.validate(
-        tx,
-        userId,
-        request,
-      );
+    it("PF-03 preserves the sum of financial order lines", async () => {
+      const result = await service.validate(tx, userId, request);
 
       const gross = result.financial.items.reduce(
         (sum, item) => sum + item.lineTotal,
@@ -782,14 +578,14 @@ describe('M06 Order Placement Validation Integration', () => {
 
       expect(gross).toBe(result.financial.subtotal);
 
-      expect(discount)
-        .toBe(result.financial.discountAmount);
+      expect(discount).toBe(result.financial.discountAmount);
 
-      expect(net + result.financial.shippingFee)
-        .toBe(result.financial.totalAmount);
+      expect(net + result.financial.shippingFee).toBe(
+        result.financial.totalAmount,
+      );
     });
 
-    it('PF-04 rejects a mismatched revalidated promotion amount', async () => {
+    it("PF-04 rejects a mismatched revalidated promotion amount", async () => {
       const current = makeCurrentPromotion();
 
       revalidatePromotion.mockResolvedValue({
@@ -802,22 +598,15 @@ describe('M06 Order Placement Validation Integration', () => {
 
       await expect(
         service.validate(tx, userId, request),
-      ).rejects.toBeInstanceOf(
-        ConflictException,
-      );
+      ).rejects.toBeInstanceOf(ConflictException);
     });
 
-    it('PF-05 preserves failures from promotion revalidation', async () => {
-      const error = new ConflictException(
-        'Promotion changed',
-      );
+    it("PF-05 preserves failures from promotion revalidation", async () => {
+      const error = new ConflictException("Promotion changed");
 
       revalidatePromotion.mockRejectedValue(error);
 
-      await expect(
-        service.validate(tx, userId, request),
-      ).rejects.toBe(error);
+      await expect(service.validate(tx, userId, request)).rejects.toBe(error);
     });
   });
-
 });

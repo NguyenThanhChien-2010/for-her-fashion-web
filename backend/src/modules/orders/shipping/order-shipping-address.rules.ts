@@ -1,14 +1,8 @@
-import {
-  BadRequestException,
-  ConflictException,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException } from "@nestjs/common";
 
-import { isEmail } from 'class-validator';
+import { isEmail } from "class-validator";
 
-import {
-  apiErrorPayload,
-  ErrorCode,
-} from '../../../common/errors/api-error';
+import { apiErrorPayload, ErrorCode } from "../../../common/errors/api-error";
 
 export const ORDER_SHIPPING_LIMITS = {
   recipientName: 150,
@@ -21,8 +15,7 @@ export const ORDER_SHIPPING_LIMITS = {
   postalCode: 10,
 } as const;
 
-export const ORDER_SHIPPING_PHONE_PATTERN =
-  /^\+?\d{9,15}$/;
+export const ORDER_SHIPPING_PHONE_PATTERN = /^\+?\d{9,15}$/;
 
 export interface OrderShippingAddress {
   recipientName: string;
@@ -46,24 +39,21 @@ export interface OrderShippingColumns {
   shipPostalCode: string | null;
 }
 
-type AddressErrorMode = 'REQUEST' | 'SNAPSHOT';
+type AddressErrorMode = "REQUEST" | "SNAPSHOT";
 
-function invalid(
-  mode: AddressErrorMode,
-  field: string,
-): never {
+function invalid(mode: AddressErrorMode, field: string): never {
   const details = [
     {
       field: `address.${field}`,
-      message: 'Trường thông tin giao hàng không hợp lệ.',
+      message: "Trường thông tin giao hàng không hợp lệ.",
     },
   ];
 
-  if (mode === 'SNAPSHOT') {
+  if (mode === "SNAPSHOT") {
     throw new ConflictException(
       apiErrorPayload(
         ErrorCode.CONFLICT,
-        'Dữ liệu địa chỉ báo giá không hợp lệ. Vui lòng tạo báo giá mới.',
+        "Dữ liệu địa chỉ báo giá không hợp lệ. Vui lòng tạo báo giá mới.",
         details,
       ),
     );
@@ -72,7 +62,7 @@ function invalid(
   throw new BadRequestException(
     apiErrorPayload(
       ErrorCode.VALIDATION_ERROR,
-      'Thông tin giao hàng không hợp lệ.',
+      "Thông tin giao hàng không hợp lệ.",
       details,
     ),
   );
@@ -82,12 +72,8 @@ function readObject(
   value: unknown,
   mode: AddressErrorMode,
 ): Record<string, unknown> {
-  if (
-    value === null ||
-    typeof value !== 'object' ||
-    Array.isArray(value)
-  ) {
-    return invalid(mode, 'object');
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return invalid(mode, "object");
   }
 
   return value as Record<string, unknown>;
@@ -99,7 +85,7 @@ function requiredText(
   maxLength: number,
   mode: AddressErrorMode,
 ): string {
-  if (typeof value !== 'string') {
+  if (typeof value !== "string") {
     return invalid(mode, field);
   }
 
@@ -129,12 +115,7 @@ function optionalText(
     return null;
   }
 
-  return requiredText(
-    value,
-    field,
-    maxLength,
-    mode,
-  );
+  return requiredText(value, field, maxLength, mode);
 }
 
 function normalizeAddress(
@@ -144,31 +125,31 @@ function normalizeAddress(
 ): OrderShippingAddress {
   const recipientName = requiredText(
     address.recipientName,
-    'recipientName',
+    "recipientName",
     ORDER_SHIPPING_LIMITS.recipientName,
     mode,
   );
 
   const phone = requiredText(
     address.phone,
-    'phone',
+    "phone",
     ORDER_SHIPPING_LIMITS.phone,
     mode,
   );
 
   if (!ORDER_SHIPPING_PHONE_PATTERN.test(phone)) {
-    return invalid(mode, 'phone');
+    return invalid(mode, "phone");
   }
 
   const normalizedEmail = requiredText(
     email,
-    'email',
+    "email",
     ORDER_SHIPPING_LIMITS.email,
     mode,
   );
 
   if (!isEmail(normalizedEmail)) {
-    return invalid(mode, 'email');
+    return invalid(mode, "email");
   }
 
   return {
@@ -178,35 +159,30 @@ function normalizeAddress(
 
     addressLine: requiredText(
       address.addressLine,
-      'addressLine',
+      "addressLine",
       ORDER_SHIPPING_LIMITS.addressLine,
       mode,
     ),
 
     province: requiredText(
       address.province,
-      'province',
+      "province",
       ORDER_SHIPPING_LIMITS.province,
       mode,
     ),
 
-    ward: optionalText(
-      address.ward,
-      'ward',
-      ORDER_SHIPPING_LIMITS.ward,
-      mode,
-    ),
+    ward: optionalText(address.ward, "ward", ORDER_SHIPPING_LIMITS.ward, mode),
 
     district: optionalText(
       address.district,
-      'district',
+      "district",
       ORDER_SHIPPING_LIMITS.district,
       mode,
     ),
 
     postalCode: optionalText(
       address.postalCode,
-      'postalCode',
+      "postalCode",
       ORDER_SHIPPING_LIMITS.postalCode,
       mode,
     ),
@@ -221,41 +197,23 @@ export function buildOrderShippingAddress(
   input: unknown,
   accountEmail: unknown,
 ): OrderShippingAddress {
-  const address = readObject(input, 'REQUEST');
+  const address = readObject(input, "REQUEST");
 
-  if (
-    Object.hasOwn(
-      address,
-      'email',
-    )
-  ) {
-    return invalid('REQUEST', 'email');
+  if (Object.hasOwn(address, "email")) {
+    return invalid("REQUEST", "email");
   }
 
-  return normalizeAddress(
-    address,
-    accountEmail,
-    'REQUEST',
-  );
+  return normalizeAddress(address, accountEmail, "REQUEST");
 }
 
 /**
  * Read a previously persisted shipping snapshot.
  * Legacy incomplete snapshots require a new quote.
  */
-export function readOrderShippingAddress(
-  input: unknown,
-): OrderShippingAddress {
-  const address = readObject(
-    input,
-    'SNAPSHOT',
-  );
+export function readOrderShippingAddress(input: unknown): OrderShippingAddress {
+  const address = readObject(input, "SNAPSHOT");
 
-  return normalizeAddress(
-    address,
-    address.email,
-    'SNAPSHOT',
-  );
+  return normalizeAddress(address, address.email, "SNAPSHOT");
 }
 
 /**

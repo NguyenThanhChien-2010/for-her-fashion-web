@@ -1,24 +1,21 @@
-
 import {
   BadRequestException,
   ConflictException,
   NotFoundException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from "@prisma/client";
 
-import {
-  OrderDeliveryReceiptService,
-} from './order-delivery-receipt.service';
+import { OrderDeliveryReceiptService } from "./order-delivery-receipt.service";
 
-const receivedAt = new Date('2026-12-01T09:00:00Z');
+const receivedAt = new Date("2026-12-01T09:00:00Z");
 
 function fixture() {
   return {
     id: 7,
     orderId: 1,
-    sourceKey: 'M06-RECEIPT-7',
-    kiotDocumentId: 'KV-RETURN-7',
+    sourceKey: "M06-RECEIPT-7",
+    kiotDocumentId: "KV-RETURN-7",
     receivedAt,
     actorId: null,
     items: [
@@ -39,7 +36,7 @@ function fixture() {
   };
 }
 
-describe('M06 delivery receipt validation', () => {
+describe("M06 delivery receipt validation", () => {
   const service = new OrderDeliveryReceiptService();
   const findUnique = jest.fn();
   const findMany = jest.fn();
@@ -53,25 +50,25 @@ describe('M06 delivery receipt validation', () => {
     jest.resetAllMocks();
     findUnique.mockResolvedValue(fixture());
     findMany.mockImplementation(async () => {
-      const data = await (findUnique.mock.results[0].value as Promise<ReturnType<typeof fixture>>);
-      return data.items.map(item => ({ ...item, receipt: { orderId: data.orderId } }));
+      const data = await (findUnique.mock.results[0].value as Promise<
+        ReturnType<typeof fixture>
+      >);
+      return data.items.map((item) => ({
+        ...item,
+        receipt: { orderId: data.orderId },
+      }));
     });
   });
 
   function validate() {
-    return service.validate(
-      tx,
-      1,
-      7,
-      'KV-RETURN-7',
-    );
+    return service.validate(tx, 1, 7, "KV-RETURN-7");
   }
 
-  it('validates an existing receipt and its quantities', async () => {
+  it("validates an existing receipt and its quantities", async () => {
     expect(await validate()).toEqual({
       orderId: 1,
       receiptId: 7,
-      sourceDocumentId: 'KV-RETURN-7',
+      sourceDocumentId: "KV-RETURN-7",
       receivedAt,
       receivedQuantity: 2,
       resalableQuantity: 1,
@@ -89,7 +86,7 @@ describe('M06 delivery receipt validation', () => {
     });
   });
 
-  it('accepts received goods with no resalable quantity', async () => {
+  it("accepts received goods with no resalable quantity", async () => {
     const data = fixture();
     data.items[0].resalableQuantity = 0;
 
@@ -105,133 +102,116 @@ describe('M06 delivery receipt validation', () => {
     [2147483648, 7],
     [1, 0],
     [1, 2147483648],
-  ])('rejects invalid identifiers %p %p', async (orderId, receiptId) => {
+  ])("rejects invalid identifiers %p %p", async (orderId, receiptId) => {
     await expect(
-      service.validate(
-        tx,
-        orderId,
-        receiptId,
-        'KV-RETURN-7',
-      ),
+      service.validate(tx, orderId, receiptId, "KV-RETURN-7"),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(findUnique).not.toHaveBeenCalled();
   });
 
-  it.each([
-    '',
-    ' ',
-    ' KV-RETURN-7',
-    'a'.repeat(101),
-  ])('rejects invalid document ID %p', async documentId => {
-    await expect(
-      service.validate(tx, 1, 7, documentId),
-    ).rejects.toBeInstanceOf(BadRequestException);
+  it.each(["", " ", " KV-RETURN-7", "a".repeat(101)])(
+    "rejects invalid document ID %p",
+    async (documentId) => {
+      await expect(
+        service.validate(tx, 1, 7, documentId),
+      ).rejects.toBeInstanceOf(BadRequestException);
 
-    expect(findUnique).not.toHaveBeenCalled();
-  });
+      expect(findUnique).not.toHaveBeenCalled();
+    },
+  );
 
-  it('rejects a missing receipt', async () => {
+  it("rejects a missing receipt", async () => {
     findUnique.mockResolvedValue(null);
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(NotFoundException);
+    await expect(validate()).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('rejects a mismatched receipt ID', async () => {
+  it("rejects a mismatched receipt ID", async () => {
     findUnique.mockResolvedValue({
       ...fixture(),
       id: 8,
     });
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(NotFoundException);
+    await expect(validate()).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('rejects a receipt belonging to another order', async () => {
+  it("rejects a receipt belonging to another order", async () => {
     findUnique.mockResolvedValue({
       ...fixture(),
       orderId: 2,
     });
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects a different source document', async () => {
+  it("rejects a different source document", async () => {
     findUnique.mockResolvedValue({
       ...fixture(),
-      kiotDocumentId: 'OTHER-DOCUMENT',
+      kiotDocumentId: "OTHER-DOCUMENT",
     });
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it.each([
-    new Date(NaN),
-    new Date('9999-01-01T00:00:00Z'),
-  ])('rejects invalid receipt time %p', async date => {
+  it.each([new Date(NaN), new Date("9999-01-01T00:00:00Z")])(
+    "rejects invalid receipt time %p",
+    async (date) => {
+      findUnique.mockResolvedValue({
+        ...fixture(),
+        receivedAt: date,
+      });
+
+      await expect(validate()).rejects.toBeInstanceOf(ConflictException);
+    },
+  );
+
+  it("rejects an empty source key", async () => {
     findUnique.mockResolvedValue({
       ...fixture(),
-      receivedAt: date,
+      sourceKey: "",
     });
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects an empty source key', async () => {
-    findUnique.mockResolvedValue({
-      ...fixture(),
-      sourceKey: '',
-    });
-
-    await expect(validate())
-      .rejects.toBeInstanceOf(ConflictException);
-  });
-
-  it('rejects an empty receipt', async () => {
+  it("rejects an empty receipt", async () => {
     findUnique.mockResolvedValue({
       ...fixture(),
       items: [],
     });
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects a foreign order item', async () => {
+  it("rejects a foreign order item", async () => {
     const data = fixture();
     data.items[0].orderItem.orderId = 99;
 
     findUnique.mockResolvedValue(data);
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects a foreign receipt item', async () => {
+  it("rejects a foreign receipt item", async () => {
     const data = fixture();
     data.items[0].receiptId = 99;
 
     findUnique.mockResolvedValue(data);
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects inconsistent order item identity', async () => {
+  it("rejects inconsistent order item identity", async () => {
     const data = fixture();
     data.items[0].orderItemId = 99;
 
     findUnique.mockResolvedValue(data);
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects duplicate order items', async () => {
+  it("rejects duplicate order items", async () => {
     const data = fixture();
 
     data.items.push({
@@ -241,41 +221,37 @@ describe('M06 delivery receipt validation', () => {
 
     findUnique.mockResolvedValue(data);
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects received quantity exceeding ordered quantity', async () => {
+  it("rejects received quantity exceeding ordered quantity", async () => {
     const data = fixture();
     data.items[0].receivedQuantity = 3;
 
     findUnique.mockResolvedValue(data);
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects resalable quantity exceeding received quantity', async () => {
+  it("rejects resalable quantity exceeding received quantity", async () => {
     const data = fixture();
     data.items[0].resalableQuantity = 3;
 
     findUnique.mockResolvedValue(data);
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(validate()).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('rejects negative received quantity', async () => {
+  it("rejects negative received quantity", async () => {
     const data = fixture();
     data.items[0].receivedQuantity = -1;
 
     findUnique.mockResolvedValue(data);
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(validate()).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('rejects a receipt without received goods', async () => {
+  it("rejects a receipt without received goods", async () => {
     const data = fixture();
 
     data.items[0].receivedQuantity = 0;
@@ -283,19 +259,18 @@ describe('M06 delivery receipt validation', () => {
 
     findUnique.mockResolvedValue(data);
 
-    await expect(validate())
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('returns an independent receipt timestamp', async () => {
+  it("returns an independent receipt timestamp", async () => {
     const result = await validate();
 
     expect(result.receivedAt).toEqual(receivedAt);
     expect(result.receivedAt).not.toBe(receivedAt);
   });
 
-  it('propagates repository failures', async () => {
-    const failure = new Error('Receipt repository failed');
+  it("propagates repository failures", async () => {
+    const failure = new Error("Receipt repository failed");
 
     findUnique.mockRejectedValueOnce(failure);
 
@@ -307,38 +282,41 @@ describe('M06 delivery receipt validation', () => {
     data.items[0].resalableQuantity = Math.min(first, 1);
     findUnique.mockResolvedValue(data);
     const row = { ...data.items[0], receipt: { orderId: 1 } };
-    return [row, {
-      ...row,
-      id: 12,
-      receiptId: 8,
-      receivedQuantity: second,
-      resalableQuantity: Math.min(second, 1),
-    }];
+    return [
+      row,
+      {
+        ...row,
+        id: 12,
+        receiptId: 8,
+        receivedQuantity: second,
+        resalableQuantity: Math.min(second, 1),
+      },
+    ];
   }
 
-  it('accepts cumulative quantity exactly equal to ordered quantity', async () => {
+  it("accepts cumulative quantity exactly equal to ordered quantity", async () => {
     findMany.mockResolvedValue(cumulativeRows(1, 1));
     expect((await validate()).receivedQuantity).toBe(1);
   });
 
-  it('rejects cumulative quantity above ordered quantity', async () => {
+  it("rejects cumulative quantity above ordered quantity", async () => {
     findMany.mockResolvedValue(cumulativeRows(2, 1));
     await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects a foreign receipt referencing this order item', async () => {
+  it("rejects a foreign receipt referencing this order item", async () => {
     const rows = cumulativeRows(1, 1);
     rows[1].receipt.orderId = 99;
     findMany.mockResolvedValue(rows);
     await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects missing current receipt rows', async () => {
+  it("rejects missing current receipt rows", async () => {
     findMany.mockResolvedValue([]);
     await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('rejects a changed current receipt quantity', async () => {
+  it("rejects a changed current receipt quantity", async () => {
     const rows = cumulativeRows(1, 1);
     rows[0].receivedQuantity = 2;
     rows[1].receivedQuantity = 0;
@@ -346,5 +324,4 @@ describe('M06 delivery receipt validation', () => {
     findMany.mockResolvedValue(rows);
     await expect(validate()).rejects.toBeInstanceOf(ConflictException);
   });
-
 });

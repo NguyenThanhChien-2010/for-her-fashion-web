@@ -3,21 +3,24 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import { DeliveryStatus, Prisma } from '@prisma/client';
+import { DeliveryStatus, Prisma } from "@prisma/client";
 
 import {
   evaluateOrderCancellation,
   type CancellationEvidence,
-} from './order-cancellation.rules';
+} from "./order-cancellation.rules";
 
 import {
   evaluateDeliveryFailure,
   type DeliveryFailureEvidence,
-} from './order-delivery-failure.rules';
+} from "./order-delivery-failure.rules";
 
-import { kiotVietProgressDeliveryStatus, kiotVietProgressSteps } from './order-kiotviet-progress.rules';
+import {
+  kiotVietProgressDeliveryStatus,
+  kiotVietProgressSteps,
+} from "./order-kiotviet-progress.rules";
 
 export const lifecycleOrderSelect = {
   id: true,
@@ -47,19 +50,13 @@ export interface LifecyclePersistenceResult {
   readonly deliveryStatus: DeliveryStatus;
   readonly deliveredAt?: Date;
   readonly reason: string | null;
-  readonly historySource: 'KIOTVIET' | 'SYSTEM';
+  readonly historySource: "KIOTVIET" | "SYSTEM";
   readonly requiresReturnReconciliation: boolean;
 }
 
 function assertPositiveInt32(value: number): void {
-  if (
-    !Number.isInteger(value) ||
-    value < 1 ||
-    value > 2_147_483_647
-  ) {
-    throw new BadRequestException(
-      'Invalid order ID or version.',
-    );
+  if (!Number.isInteger(value) || value < 1 || value > 2_147_483_647) {
+    throw new BadRequestException("Invalid order ID or version.");
   }
 }
 
@@ -79,11 +76,11 @@ export class OrderLifecyclePersistenceService {
     });
 
     if (order?.id !== orderId) {
-      throw new NotFoundException('Order not found.');
+      throw new NotFoundException("Order not found.");
     }
 
     if (order.version !== expectedVersion) {
-      throw new ConflictException('Order version changed.');
+      throw new ConflictException("Order version changed.");
     }
 
     return order;
@@ -95,7 +92,7 @@ export class OrderLifecyclePersistenceService {
     data: Prisma.OrderUpdateManyMutationInput,
   ): Promise<void> {
     if (order.version >= 2_147_483_647) {
-      throw new ConflictException('Order version exhausted.');
+      throw new ConflictException("Order version exhausted.");
     }
 
     const result = await tx.order.updateMany({
@@ -108,8 +105,7 @@ export class OrderLifecyclePersistenceService {
         paymentStatus: order.paymentStatus,
         paymentExpiresAt: order.paymentExpiresAt,
         deliveredAt: order.deliveredAt,
-        deliveryUnsuccessfulAt:
-          order.deliveryUnsuccessfulAt,
+        deliveryUnsuccessfulAt: order.deliveryUnsuccessfulAt,
         cancelReason: order.cancelReason,
         updatedAt: order.updatedAt,
       },
@@ -120,9 +116,7 @@ export class OrderLifecyclePersistenceService {
     });
 
     if (result.count !== 1) {
-      throw new ConflictException(
-        'Order changed concurrently.',
-      );
+      throw new ConflictException("Order changed concurrently.");
     }
   }
 
@@ -133,21 +127,34 @@ export class OrderLifecyclePersistenceService {
     sourceModifiedAt: Date,
   ): Promise<LifecyclePersistenceResult> {
     const steps = kiotVietProgressSteps(order.status, status);
-    if (steps < 1 || order.deliveredAt !== null || order.deliveryUnsuccessfulAt !== null) {
-      throw new ConflictException('Order status does not permit KiotViet progression.');
+    if (
+      steps < 1 ||
+      order.deliveredAt !== null ||
+      order.deliveryUnsuccessfulAt !== null
+    ) {
+      throw new ConflictException(
+        "Order status does not permit KiotViet progression.",
+      );
     }
 
-    if (order.paymentMethod === 'MOMO' && order.paymentStatus !== 'PAID') {
-      throw new ConflictException('MoMo payment must be confirmed before order progression.');
+    if (order.paymentMethod === "MOMO" && order.paymentStatus !== "PAID") {
+      throw new ConflictException(
+        "MoMo payment must be confirmed before order progression.",
+      );
     }
 
     const deliveryStatus = kiotVietProgressDeliveryStatus(status);
-    if (order.deliveryStatus === 'RETURNING' || order.deliveryStatus === 'RETURNED' ||
-        order.deliveryStatus === 'DELIVERED' || order.cancelReason !== null) {
-      throw new ConflictException('Order requires delivery reconciliation.');
+    if (
+      order.deliveryStatus === "RETURNING" ||
+      order.deliveryStatus === "RETURNED" ||
+      order.deliveryStatus === "DELIVERED" ||
+      order.cancelReason !== null
+    ) {
+      throw new ConflictException("Order requires delivery reconciliation.");
     }
 
-    const deliveryTime = status === 'DELIVERED' ? { deliveredAt: sourceModifiedAt } : {};
+    const deliveryTime =
+      status === "DELIVERED" ? { deliveredAt: sourceModifiedAt } : {};
     await this.persist(tx, order, { status, deliveryStatus, ...deliveryTime });
 
     return {
@@ -159,8 +166,11 @@ export class OrderLifecyclePersistenceService {
       toStatus: status,
       deliveryStatus,
       ...deliveryTime,
-      reason: steps > 1 ? 'Tiến trạng thái sau khi đối soát trực tiếp từ KiotViet.' : null,
-      historySource: 'KIOTVIET',
+      reason:
+        steps > 1
+          ? "Tiến trạng thái sau khi đối soát trực tiếp từ KiotViet."
+          : null,
+      historySource: "KIOTVIET",
       requiresReturnReconciliation: false,
     };
   }
@@ -171,29 +181,16 @@ export class OrderLifecyclePersistenceService {
     expectedVersion: number,
     evidence: CancellationEvidence,
   ): Promise<LifecyclePersistenceResult> {
-    const order = await this.load(
-      tx,
-      orderId,
-      expectedVersion,
-    );
+    const order = await this.load(tx, orderId, expectedVersion);
 
-    const decision = evaluateOrderCancellation(
-      order,
-      evidence,
-    );
+    const decision = evaluateOrderCancellation(order, evidence);
 
-    if (
-      Array.from(decision.reason).length > 255
-    ) {
-      throw new BadRequestException(
-        'Cancellation reason is too long.',
-      );
+    if (Array.from(decision.reason).length > 255) {
+      throw new BadRequestException("Cancellation reason is too long.");
     }
 
     if (order.deliveryUnsuccessfulAt !== null) {
-      throw new ConflictException(
-        'Order has a previous delivery failure.',
-      );
+      throw new ConflictException("Order has a previous delivery failure.");
     }
 
     await this.persist(tx, order, {
@@ -221,19 +218,11 @@ export class OrderLifecyclePersistenceService {
     expectedVersion: number,
     evidence: DeliveryFailureEvidence,
   ): Promise<LifecyclePersistenceResult> {
-    const order = await this.load(
-      tx,
-      orderId,
-      expectedVersion,
-    );
+    const order = await this.load(tx, orderId, expectedVersion);
 
-    const decision = evaluateDeliveryFailure(
-      order,
-      evidence,
-    );
+    const decision = evaluateDeliveryFailure(order, evidence);
 
-    const deliveryStatus =
-      DeliveryStatus[decision.deliveryStatus];
+    const deliveryStatus = DeliveryStatus[decision.deliveryStatus];
 
     const changed =
       order.status !== decision.status ||
@@ -244,8 +233,7 @@ export class OrderLifecyclePersistenceService {
       await this.persist(tx, order, {
         status: decision.status,
         deliveryStatus,
-        deliveryUnsuccessfulAt:
-          decision.deliveryUnsuccessfulAt,
+        deliveryUnsuccessfulAt: decision.deliveryUnsuccessfulAt,
       });
     }
 
@@ -259,8 +247,7 @@ export class OrderLifecyclePersistenceService {
       deliveryStatus,
       reason: null,
       historySource: decision.historySource,
-      requiresReturnReconciliation:
-        decision.requiresReturnReconciliation,
+      requiresReturnReconciliation: decision.requiresReturnReconciliation,
     };
   }
 }

@@ -1,40 +1,26 @@
-import {
-  Injectable,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from "@nestjs/common";
 
-import { PromotionType } from '@prisma/client';
-import type { Prisma } from '@prisma/client';
+import { PromotionType } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
-import {
-  apiErrorPayload,
-  ErrorCode,
-} from '../../../common/errors/api-error';
+import { apiErrorPayload, ErrorCode } from "../../../common/errors/api-error";
 
-import {
-  VoucherDiscountService,
-} from '../../vouchers/voucher-discount.service';
+import { VoucherDiscountService } from "../../vouchers/voucher-discount.service";
 
-import {
-  MembershipBenefitsService,
-} from '../../membership/membership-benefits.service';
+import { MembershipBenefitsService } from "../../membership/benefits/membership-benefits.service";
 
 import type {
   MembershipDiscountInput,
   MembershipDiscountResult,
-} from '../../membership/membership-benefits.service';
+} from "../../membership/benefits/membership-benefits.service";
 
-import type {
-  MembershipTierCode,
-} from '../../membership/membership.rules';
+import type { MembershipTierCode } from "../../membership/membership.rules";
 
-import type {
-  CheckoutQuoteDto,
-} from './checkout-quote.dto';
+import type { CheckoutQuoteDto } from "./checkout-quote.dto";
 
 export type CheckoutPromotionInput = Pick<
   CheckoutQuoteDto,
-  'promotionType' | 'voucherCode'
+  "promotionType" | "voucherCode"
 >;
 
 export interface CheckoutPromotionResult {
@@ -61,19 +47,14 @@ export class CheckoutPromotionService {
     private readonly membership: MembershipBenefitsService,
   ) {}
 
-  validateSelection(
-    input: CheckoutPromotionInput,
-  ): void {
+  validateSelection(input: CheckoutPromotionInput): void {
     const hasVoucher =
-      input.voucherCode != null &&
-      input.voucherCode.trim() !== '';
+      input.voucherCode != null && input.voucherCode.trim() !== "";
 
     switch (input.promotionType) {
       case PromotionType.NONE:
         if (hasVoucher) {
-          this.reject(
-            'Không được gửi mã ưu đãi khi chọn NONE.',
-          );
+          this.reject("Không được gửi mã ưu đãi khi chọn NONE.");
         }
 
         return;
@@ -83,26 +64,20 @@ export class CheckoutPromotionService {
 
       case PromotionType.MEMBER:
         if (hasVoucher) {
-          this.reject(
-            'Không được kết hợp mã ưu đãi với ưu đãi thành viên.',
-          );
+          this.reject("Không được kết hợp mã ưu đãi với ưu đãi thành viên.");
         }
 
         return;
 
       case PromotionType.BIRTHDAY:
         if (hasVoucher) {
-          this.reject(
-            'Không được kết hợp mã ưu đãi với ưu đãi sinh nhật.',
-          );
+          this.reject("Không được kết hợp mã ưu đãi với ưu đãi sinh nhật.");
         }
 
         return;
 
       default:
-        this.reject(
-          'Loại ưu đãi chưa được hỗ trợ ở giai đoạn này.',
-        );
+        this.reject("Loại ưu đãi chưa được hỗ trợ ở giai đoạn này.");
     }
   }
 
@@ -110,10 +85,7 @@ export class CheckoutPromotionService {
     input: CheckoutPromotionInput,
     merchandiseSubtotal: number,
     tx: Prisma.TransactionClient,
-    context: Pick<
-      MembershipDiscountInput,
-      'userId' | 'lines'
-    >,
+    context: Pick<MembershipDiscountInput, "userId" | "lines">,
   ): Promise<CheckoutPromotionResult> {
     this.validateSelection(input);
 
@@ -154,7 +126,7 @@ export class CheckoutPromotionService {
         {
           userId: context.userId,
 
-          promotionType: 'MEMBER',
+          promotionType: "MEMBER",
 
           lines: context.lines,
 
@@ -165,25 +137,17 @@ export class CheckoutPromotionService {
       );
 
       if (!result.eligible) {
-        if (
-          result.reason === 'VERIFICATION_REQUIRED'
-        ) {
+        if (result.reason === "VERIFICATION_REQUIRED") {
+          this.reject("Hồ sơ thành viên chưa được xác minh.");
+        }
+
+        if (result.reason === "NO_FULL_PRICE_ITEMS") {
           this.reject(
-            'Hồ sơ thành viên chưa được xác minh.',
+            "Không có sản phẩm nguyên giá để áp dụng ưu đãi thành viên.",
           );
         }
 
-        if (
-          result.reason === 'NO_FULL_PRICE_ITEMS'
-        ) {
-          this.reject(
-            'Không có sản phẩm nguyên giá để áp dụng ưu đãi thành viên.',
-          );
-        }
-
-        this.reject(
-          'Không đủ điều kiện áp dụng ưu đãi thành viên.',
-        );
+        this.reject("Không đủ điều kiện áp dụng ưu đãi thành viên.");
       }
 
       return {
@@ -193,29 +157,25 @@ export class CheckoutPromotionService {
 
         discountAmount: result.discountAmount,
 
-        requiresVerification:
-          result.requiresVerification,
+        requiresVerification: result.requiresVerification,
 
         voucherCode: null,
 
         membershipTier: result.tier,
 
-        membershipPolicyVersion:
-          result.policyVersion,
+        membershipPolicyVersion: result.policyVersion,
 
         memberProfileId: result.profileId,
       };
     }
 
     // M09: Birthday promotion.
-    if (
-      input.promotionType === PromotionType.BIRTHDAY
-    ) {
+    if (input.promotionType === PromotionType.BIRTHDAY) {
       const result = await this.membership.evaluate(
         {
           userId: context.userId,
 
-          promotionType: 'BIRTHDAY',
+          promotionType: "BIRTHDAY",
 
           lines: context.lines,
 
@@ -256,8 +216,7 @@ export class CheckoutPromotionService {
 
       membershipTier: result.tier,
 
-      membershipPolicyVersion:
-        result.policyVersion,
+      membershipPolicyVersion: result.policyVersion,
 
       memberProfileId: result.profileId,
 
@@ -270,32 +229,25 @@ export class CheckoutPromotionService {
         result.profileId == null ||
         result.birthdayYear == null
       ) {
-        return this.reject(
-          'Kết quả xác minh ưu đãi sinh nhật không hợp lệ.',
-        );
+        return this.reject("Kết quả xác minh ưu đãi sinh nhật không hợp lệ.");
       }
 
       return {
         ...base,
 
-        promotionPercent:
-          result.discountPercent,
+        promotionPercent: result.discountPercent,
 
-        discountAmount:
-          result.discountAmount,
+        discountAmount: result.discountAmount,
 
         requiresVerification: false,
       };
     }
 
     switch (result.reason) {
-      case 'VERIFICATION_REQUIRED':
-        if (
-          result.profileId == null ||
-          result.birthdayYear == null
-        ) {
+      case "VERIFICATION_REQUIRED":
+        if (result.profileId == null || result.birthdayYear == null) {
           return this.reject(
-            'Hồ sơ thành viên hoặc ngày sinh chưa được xác minh.',
+            "Hồ sơ thành viên hoặc ngày sinh chưa được xác minh.",
           );
         }
 
@@ -314,31 +266,29 @@ export class CheckoutPromotionService {
           requiresVerification: true,
         };
 
-      case 'OUTSIDE_BIRTHDAY_WINDOW':
+      case "OUTSIDE_BIRTHDAY_WINDOW":
         return this.reject(
-          'Chưa đến hoặc đã hết thời gian áp dụng ưu đãi sinh nhật.',
+          "Chưa đến hoặc đã hết thời gian áp dụng ưu đãi sinh nhật.",
         );
 
-      case 'BIRTHDAY_ALREADY_CLAIMED':
+      case "BIRTHDAY_ALREADY_CLAIMED":
         return this.reject(
-          'Ưu đãi sinh nhật đã được sử dụng hoặc đang được giữ.',
+          "Ưu đãi sinh nhật đã được sử dụng hoặc đang được giữ.",
         );
 
-      case 'NO_FULL_PRICE_ITEMS':
+      case "NO_FULL_PRICE_ITEMS":
         return this.reject(
-          'Không có sản phẩm nguyên giá để áp dụng ưu đãi sinh nhật.',
+          "Không có sản phẩm nguyên giá để áp dụng ưu đãi sinh nhật.",
         );
 
-      case 'PROMOTION_NOT_STACKABLE':
+      case "PROMOTION_NOT_STACKABLE":
         return this.reject(
-          'Không được cộng dồn ưu đãi sinh nhật với ưu đãi khác.',
+          "Không được cộng dồn ưu đãi sinh nhật với ưu đãi khác.",
         );
 
-      case 'NOT_ELIGIBLE':
+      case "NOT_ELIGIBLE":
       default:
-        return this.reject(
-          'Không đủ điều kiện áp dụng ưu đãi sinh nhật.',
-        );
+        return this.reject("Không đủ điều kiện áp dụng ưu đãi sinh nhật.");
     }
   }
 

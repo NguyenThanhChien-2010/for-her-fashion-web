@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
-import type { LifecyclePersistenceResult } from './order-lifecycle-persistence.service';
-import { buildOrderLifecycleEvents } from './order-lifecycle-event.contract';
+import { Injectable } from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
+import type { LifecyclePersistenceResult } from "./order-lifecycle-persistence.service";
+import { buildOrderLifecycleEvents } from "./order-lifecycle-event.contract";
 
 /** Call once after a successful guarded transition in the same transaction.
  * The surrounding transaction must enforce replay protection.

@@ -1,11 +1,18 @@
-import { Injectable } from '@nestjs/common';
-import { InventoryReason, type Prisma } from '@prisma/client';
-import { OrderInventoryService, type OrderStockResult } from '../../inventory/orders/order-inventory.service';
-import type { LifecyclePersistenceResult } from './order-lifecycle-persistence.service';
-import { evaluateLifecycleEffects, type InventorySourceDisposition, type LifecycleEffectsDecision } from './order-lifecycle-effects.policy';
+import { Injectable } from "@nestjs/common";
+import { InventoryReason, type Prisma } from "@prisma/client";
+import {
+  OrderInventoryService,
+  type OrderStockResult,
+} from "../../inventory/orders/order-inventory.service";
+import type { LifecyclePersistenceResult } from "./order-lifecycle-persistence.service";
+import {
+  evaluateLifecycleEffects,
+  type InventorySourceDisposition,
+  type LifecycleEffectsDecision,
+} from "./order-lifecycle-effects.policy";
 
 export interface LifecycleInventoryResult {
-  readonly decision: LifecycleEffectsDecision['inventory'];
+  readonly decision: LifecycleEffectsDecision["inventory"];
   readonly movements: readonly OrderStockResult[];
 }
 
@@ -22,15 +29,18 @@ export class OrderLifecycleInventoryService {
     transition: Readonly<LifecyclePersistenceResult>,
     disposition: InventorySourceDisposition,
   ): Promise<LifecycleInventoryResult> {
-    const { inventory: decision } = evaluateLifecycleEffects(transition, disposition);
-    if (decision !== 'LOCAL_RELEASE_ELIGIBLE') {
+    const { inventory: decision } = evaluateLifecycleEffects(
+      transition,
+      disposition,
+    );
+    if (decision !== "LOCAL_RELEASE_ELIGIBLE") {
       return { decision, movements: [] };
     }
     const movements = await this.inventory.releaseForOrder(
       tx,
       transition.orderId,
       InventoryReason.PAYMENT_EXPIRED,
-      'VERIFIED_LOCAL_ONLY',
+      "VERIFIED_LOCAL_ONLY",
     );
     return { decision, movements };
   }

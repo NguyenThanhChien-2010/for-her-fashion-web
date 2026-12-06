@@ -1,64 +1,44 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException } from "@nestjs/common";
 
-import {
-  apiErrorPayload,
-  ErrorCode,
-} from '../../../common/errors/api-error';
+import { apiErrorPayload, ErrorCode } from "../../../common/errors/api-error";
 
-import {
-  POSITIVE_INT32_ID_PATTERN,
-} from '../../../common/validators/positive-int32-id';
+import { POSITIVE_INT32_ID_PATTERN } from "../../../common/validators/positive-int32-id";
 
-import {
-  MAX_VND_AMOUNT,
-} from '../../vouchers/voucher.rules';
+import { MAX_VND_AMOUNT } from "../../vouchers/voucher.rules";
 
 import type {
   OrderFinancialInput,
   OrderFinancialInputLine,
   OrderFinancialLine,
   OrderFinancialResult,
-} from './order-financial.types';
+} from "./order-financial.types";
 
 function invalid(field: string): never {
   throw new ConflictException(
     apiErrorPayload(
       ErrorCode.CONFLICT,
-      'Dữ liệu tài chính báo giá không hợp lệ. Vui lòng tạo báo giá mới.',
+      "Dữ liệu tài chính báo giá không hợp lệ. Vui lòng tạo báo giá mới.",
       [
         {
           field,
-          message: 'Dữ liệu tài chính đơn hàng không hợp lệ.',
+          message: "Dữ liệu tài chính đơn hàng không hợp lệ.",
         },
       ],
     ),
   );
 }
 
-function money(
-  value: number,
-  field: string,
-): number {
-  if (
-    !Number.isSafeInteger(value) ||
-    value < 0 ||
-    value > MAX_VND_AMOUNT
-  ) {
+function money(value: number, field: string): number {
+  if (!Number.isSafeInteger(value) || value < 0 || value > MAX_VND_AMOUNT) {
     return invalid(field);
   }
 
   return value;
 }
 
-function sumMoney(
-  values: ReadonlyArray<number>,
-  field: string,
-): number {
+function sumMoney(values: ReadonlyArray<number>, field: string): number {
   return values.reduce(
-    (sum, value) => money(
-      sum + money(value, field),
-      field,
-    ),
+    (sum, value) => money(sum + money(value, field), field),
     0,
   );
 }
@@ -81,26 +61,21 @@ function allocate(
   rows: ReadonlyArray<AllocationRow>,
   discount: number,
 ): Map<string, number> {
-  const result = new Map(
-    rows.map((row) => [row.variantId, 0]),
-  );
+  const result = new Map(rows.map((row) => [row.variantId, 0]));
 
   const weightTotal = sumMoney(
     rows.map((row) => row.weight),
-    'promotion.allocationBase',
+    "promotion.allocationBase",
   );
 
-  money(discount, 'promotion.promotionDiscount');
+  money(discount, "promotion.promotionDiscount");
 
   if (discount === 0) {
     return result;
   }
 
-  if (
-    weightTotal === 0 ||
-    discount > weightTotal
-  ) {
-    return invalid('promotion.promotionDiscount');
+  if (weightTotal === 0 || discount > weightTotal) {
+    return invalid("promotion.promotionDiscount");
   }
 
   const denominator = BigInt(weightTotal);
@@ -108,8 +83,7 @@ function allocate(
   const shares = rows
     .filter((row) => row.weight > 0)
     .map((row) => {
-      const numerator =
-        BigInt(discount) * BigInt(row.weight);
+      const numerator = BigInt(discount) * BigInt(row.weight);
 
       return {
         ...row,
@@ -120,37 +94,28 @@ function allocate(
 
   const allocated = sumMoney(
     shares.map((share) => share.amount),
-    'promotion.allocatedDiscount',
+    "promotion.allocatedDiscount",
   );
 
   const remaining = discount - allocated;
 
-  if (
-    remaining < 0 ||
-    remaining > shares.length
-  ) {
-    return invalid('promotion.allocatedDiscount');
+  if (remaining < 0 || remaining > shares.length) {
+    return invalid("promotion.allocatedDiscount");
   }
 
   shares.sort((left, right) => {
     if (left.remainder !== right.remainder) {
-      return left.remainder > right.remainder
-        ? -1
-        : 1;
+      return left.remainder > right.remainder ? -1 : 1;
     }
 
-    return (
-      Number(left.variantId) -
-      Number(right.variantId)
-    );
+    return Number(left.variantId) - Number(right.variantId);
   });
 
   for (const [index, share] of shares.entries()) {
-    const amount =
-      share.amount + (index < remaining ? 1 : 0);
+    const amount = share.amount + (index < remaining ? 1 : 0);
 
     if (amount > share.weight) {
-      return invalid('promotion.allocatedDiscount');
+      return invalid("promotion.allocatedDiscount");
     }
 
     result.set(share.variantId, amount);
@@ -159,18 +124,15 @@ function allocate(
   return result;
 }
 
-function validateLine(
-  item: OrderFinancialInputLine,
-  seen: Set<string>,
-): void {
+function validateLine(item: OrderFinancialInputLine, seen: Set<string>): void {
   if (
-    typeof item.variantId !== 'string' ||
+    typeof item.variantId !== "string" ||
     !POSITIVE_INT32_ID_PATTERN.test(item.variantId) ||
     !Number.isSafeInteger(Number(item.variantId)) ||
     Number(item.variantId) > 2_147_483_647 ||
     seen.has(item.variantId)
   ) {
-    return invalid('items.variantId');
+    return invalid("items.variantId");
   }
 
   seen.add(item.variantId);
@@ -180,17 +142,14 @@ function validateLine(
     item.quantity < 1 ||
     item.quantity > 2_147_483_647
   ) {
-    return invalid('items.quantity');
+    return invalid("items.quantity");
   }
 
-  money(item.originalUnitPrice, 'items.originalUnitPrice');
-  money(item.unitPrice, 'items.unitPrice');
+  money(item.originalUnitPrice, "items.originalUnitPrice");
+  money(item.unitPrice, "items.unitPrice");
 
-  if (
-    item.originalUnitPrice === 0 ||
-    item.unitPrice > item.originalUnitPrice
-  ) {
-    return invalid('items.unitPrice');
+  if (item.originalUnitPrice === 0 || item.unitPrice > item.originalUnitPrice) {
+    return invalid("items.unitPrice");
   }
 
   if (
@@ -198,35 +157,26 @@ function validateLine(
     item.discountPercent < 0 ||
     item.discountPercent > 100
   ) {
-    return invalid('items.discountPercent');
+    return invalid("items.discountPercent");
   }
 
   const expectedPrice = Math.round(
-    (
-      item.originalUnitPrice *
-      (100 - item.discountPercent)
-    ) / 100,
+    (item.originalUnitPrice * (100 - item.discountPercent)) / 100,
   );
 
   if (item.unitPrice !== expectedPrice) {
-    return invalid('items.unitPrice');
+    return invalid("items.unitPrice");
   }
 
   const gross = money(
     item.originalUnitPrice * item.quantity,
-    'items.lineTotal',
+    "items.lineTotal",
   );
 
-  const merchandise = money(
-    item.unitPrice * item.quantity,
-    'items.lineTotal',
-  );
+  const merchandise = money(item.unitPrice * item.quantity, "items.lineTotal");
 
-  if (
-    merchandise > gross ||
-    item.lineTotal !== merchandise
-  ) {
-    return invalid('items.lineTotal');
+  if (merchandise > gross || item.lineTotal !== merchandise) {
+    return invalid("items.lineTotal");
   }
 }
 
@@ -240,11 +190,8 @@ function validateLine(
 export function buildOrderFinancials(
   input: Readonly<OrderFinancialInput>,
 ): OrderFinancialResult {
-  if (
-    !Array.isArray(input.items) ||
-    input.items.length === 0
-  ) {
-    return invalid('items');
+  if (!Array.isArray(input.items) || input.items.length === 0) {
+    return invalid("items");
   }
 
   const {
@@ -255,26 +202,23 @@ export function buildOrderFinancials(
   } = input.promotion;
 
   if (requiresVerification !== false) {
-    return invalid('promotion.requiresVerification');
+    return invalid("promotion.requiresVerification");
   }
 
   if (
-    promotionType !== 'NONE' &&
-    promotionType !== 'VOUCHER' &&
-    promotionType !== 'MEMBER' &&
-    promotionType !== 'BIRTHDAY'
+    promotionType !== "NONE" &&
+    promotionType !== "VOUCHER" &&
+    promotionType !== "MEMBER" &&
+    promotionType !== "BIRTHDAY"
   ) {
-    return invalid('promotion.promotionType');
+    return invalid("promotion.promotionType");
   }
 
-  money(promotionDiscount, 'promotion.promotionDiscount');
-  money(productDiscountAmount, 'promotion.productDiscountAmount');
+  money(promotionDiscount, "promotion.promotionDiscount");
+  money(productDiscountAmount, "promotion.productDiscountAmount");
 
-  if (
-    promotionType === 'NONE' &&
-    promotionDiscount !== 0
-  ) {
-    return invalid('promotion.promotionDiscount');
+  if (promotionType === "NONE" && promotionDiscount !== 0) {
+    return invalid("promotion.promotionDiscount");
   }
 
   const seen = new Set<string>();
@@ -284,15 +228,13 @@ export function buildOrderFinancials(
   }
 
   const subtotal = sumMoney(
-    input.items.map(
-      (item) => item.originalUnitPrice * item.quantity,
-    ),
-    'subtotal',
+    input.items.map((item) => item.originalUnitPrice * item.quantity),
+    "subtotal",
   );
 
   const merchandiseSubtotal = sumMoney(
     input.items.map((item) => item.lineTotal),
-    'merchandiseSubtotal',
+    "merchandiseSubtotal",
   );
 
   if (
@@ -300,23 +242,22 @@ export function buildOrderFinancials(
     input.merchandiseSubtotal !== merchandiseSubtotal ||
     productDiscountAmount !== subtotal - merchandiseSubtotal
   ) {
-    return invalid('subtotal');
+    return invalid("subtotal");
   }
 
   if (promotionDiscount > merchandiseSubtotal) {
-    return invalid('promotion.promotionDiscount');
+    return invalid("promotion.promotionDiscount");
   }
 
   const memberPromotion =
-    promotionType === 'MEMBER' ||
-    promotionType === 'BIRTHDAY';
+    promotionType === "MEMBER" || promotionType === "BIRTHDAY";
 
   const allocations = allocate(
     input.items.map((item) => ({
       variantId: item.variantId,
 
       weight:
-        promotionType === 'NONE' ||
+        promotionType === "NONE" ||
         (memberPromotion &&
           (item.discountPercent !== 0 ||
             item.unitPrice !== item.originalUnitPrice))
@@ -326,68 +267,54 @@ export function buildOrderFinancials(
     promotionDiscount,
   );
 
-  const items: OrderFinancialLine[] =
-    input.items.map((item) => {
-      const gross =
-        item.originalUnitPrice * item.quantity;
+  const items: OrderFinancialLine[] = input.items.map((item) => {
+    const gross = item.originalUnitPrice * item.quantity;
 
-      const productDiscount =
-        gross - item.lineTotal;
+    const productDiscount = gross - item.lineTotal;
 
-      const allocated =
-        allocations.get(item.variantId) ?? 0;
+    const allocated = allocations.get(item.variantId) ?? 0;
 
-      const discountAmount = money(
-        productDiscount + allocated,
-        'items.discountAmount',
-      );
+    const discountAmount = money(
+      productDiscount + allocated,
+      "items.discountAmount",
+    );
 
-      return {
-        variantId: item.variantId,
-        quantity: item.quantity,
+    return {
+      variantId: item.variantId,
+      quantity: item.quantity,
 
-        unitPrice: item.originalUnitPrice,
-        lineTotal: gross,
+      unitPrice: item.originalUnitPrice,
+      lineTotal: gross,
 
-        productDiscountAmount: productDiscount,
-        promotionDiscountAmount: allocated,
+      productDiscountAmount: productDiscount,
+      promotionDiscountAmount: allocated,
 
-        discountAmount,
-        netAmount: money(
-          gross - discountAmount,
-          'items.netAmount',
-        ),
-      };
-    });
+      discountAmount,
+      netAmount: money(gross - discountAmount, "items.netAmount"),
+    };
+  });
 
   const discountAmount = sumMoney(
     items.map((item) => item.discountAmount),
-    'discountAmount',
+    "discountAmount",
   );
 
   const merchandiseNetAmount = sumMoney(
     items.map((item) => item.netAmount),
-    'merchandiseNetAmount',
+    "merchandiseNetAmount",
   );
 
-  const shippingFee = money(
-    input.shippingFee,
-    'shippingFee',
-  );
+  const shippingFee = money(input.shippingFee, "shippingFee");
 
-  const totalAmount = money(
-    merchandiseNetAmount + shippingFee,
-    'totalAmount',
-  );
+  const totalAmount = money(merchandiseNetAmount + shippingFee, "totalAmount");
 
   if (
-    discountAmount !==
-      productDiscountAmount + promotionDiscount ||
+    discountAmount !== productDiscountAmount + promotionDiscount ||
     discountAmount !== input.discountAmount ||
     merchandiseNetAmount !== subtotal - discountAmount ||
     totalAmount !== input.totalAmount
   ) {
-    return invalid('totalAmount');
+    return invalid("totalAmount");
   }
 
   return {

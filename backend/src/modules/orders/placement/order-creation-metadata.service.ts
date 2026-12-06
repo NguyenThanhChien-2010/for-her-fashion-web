@@ -1,23 +1,18 @@
-import {
-  Injectable,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from "@nestjs/common";
 
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from "@prisma/client";
 
 import {
   productImagesQuery,
   toProductImage,
-} from '../../products/product-image.mapper';
+} from "../../products/product-image.mapper";
 
-import type {
-  PersistedOrder,
-} from '../persistence/order-persistence.service';
+import type { PersistedOrder } from "../persistence/order-persistence.service";
 
 import type {
   OrderCreationImage,
   OrderCreationResponseMetadata,
-} from './order-creation-response.mapper';
+} from "./order-creation-response.mapper";
 
 function invalidMetadata(field: string): never {
   throw new InternalServerErrorException(
@@ -26,11 +21,7 @@ function invalidMetadata(field: string): never {
 }
 
 function isPositiveId(value: number): boolean {
-  return (
-    Number.isSafeInteger(value) &&
-    value > 0 &&
-    value <= 2_147_483_647
-  );
+  return Number.isSafeInteger(value) && value > 0 && value <= 2_147_483_647;
 }
 
 function resolveVariantImage(
@@ -40,36 +31,32 @@ function resolveVariantImage(
   // M02 already sorts by sortOrder and id.
   // Prefer the exact variant color.
   const selected =
-    images.find(
-      (image) => image.colorId === colorId,
-    ) ??
-    images.find(
-      (image) => image.colorId === null,
-    );
+    images.find((image) => image.colorId === colorId) ??
+    images.find((image) => image.colorId === null);
 
   // Never invent a File ID or display
   // another color as the ordered variant.
   if (!selected) {
-    return invalidMetadata('variant.image');
+    return invalidMetadata("variant.image");
   }
 
   if (
     !isPositiveId(selected.fileId) ||
     !selected.file ||
-    typeof selected.file.storageKey !== 'string' ||
-    selected.file.storageKey.trim() === ''
+    typeof selected.file.storageKey !== "string" ||
+    selected.file.storageKey.trim() === ""
   ) {
-    return invalidMetadata('variant.image.file');
+    return invalidMetadata("variant.image.file");
   }
 
   const image = toProductImage(selected);
 
   if (
     image.fileId !== String(selected.fileId) ||
-    !image.url.startsWith('/uploads/') ||
-    image.url === '/uploads/'
+    !image.url.startsWith("/uploads/") ||
+    image.url === "/uploads/"
   ) {
-    return invalidMetadata('variant.image.url');
+    return invalidMetadata("variant.image.url");
   }
 
   return { fileId: image.fileId, url: image.url };
@@ -93,7 +80,7 @@ export class OrderCreationMetadataService {
       !isPositiveId(order.userId) ||
       order.items.length === 0
     ) {
-      return invalidMetadata('order');
+      return invalidMetadata("order");
     }
 
     const variantIds = new Set<number>();
@@ -104,7 +91,7 @@ export class OrderCreationMetadataService {
         !isPositiveId(item.variantId) ||
         variantIds.has(item.variantId)
       ) {
-        return invalidMetadata('items.variantId');
+        return invalidMetadata("items.variantId");
       }
 
       variantIds.add(item.variantId);
@@ -124,10 +111,10 @@ export class OrderCreationMetadataService {
     if (
       !customer ||
       customer.id !== order.userId ||
-      typeof customer.fullName !== 'string' ||
-      customer.fullName.trim() === ''
+      typeof customer.fullName !== "string" ||
+      customer.fullName.trim() === ""
     ) {
-      return invalidMetadata('customer');
+      return invalidMetadata("customer");
     }
 
     // Read all variants and their images in one
@@ -150,13 +137,10 @@ export class OrderCreationMetadataService {
     });
 
     if (variants.length !== variantIds.size) {
-      return invalidMetadata('variants');
+      return invalidMetadata("variants");
     }
 
-    const imagesByVariantId = new Map<
-      number,
-      OrderCreationImage
-    >();
+    const imagesByVariantId = new Map<number, OrderCreationImage>();
 
     for (const variant of variants) {
       if (
@@ -164,15 +148,18 @@ export class OrderCreationMetadataService {
         imagesByVariantId.has(variant.id) ||
         !isPositiveId(variant.colorId)
       ) {
-        return invalidMetadata('variant.identity');
+        return invalidMetadata("variant.identity");
       }
 
-      const image = resolveVariantImage(variant.product.images, variant.colorId);
+      const image = resolveVariantImage(
+        variant.product.images,
+        variant.colorId,
+      );
       imagesByVariantId.set(variant.id, image);
     }
 
     if (imagesByVariantId.size !== variantIds.size) {
-      return invalidMetadata('imagesByVariantId');
+      return invalidMetadata("imagesByVariantId");
     }
 
     return {

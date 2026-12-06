@@ -1,18 +1,18 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
+import { Controller, Get, Param, Query } from "@nestjs/common";
+import { UserRole } from "@prisma/client";
 
-import { Roles } from '../../../common/decorators/roles.decorator';
-import { AdminOrderQueryDto } from './dto/admin-order-query.dto';
+import { Roles } from "../../../common/decorators/roles.decorator";
+import { AdminOrderQueryDto } from "./dto/admin-order-query.dto";
 import {
   CustomerOrderParamsDto,
   CustomerOrderQueryDto,
-} from './dto/customer-order-query.dto';
+} from "./dto/customer-order-query.dto";
 
-import { AdminOrderListService } from './admin-order-list.service';
-import { AdminOrderDetailService } from './admin-order-detail.service';
-import { AdminOrderHistoryService } from './admin-order-history.service';
+import { AdminOrderListService } from "./admin-order-list.service";
+import { AdminOrderDetailService } from "./admin-order-detail.service";
+import { AdminOrderHistoryService } from "./admin-order-history.service";
 
-@Controller('admin/orders')
+@Controller("admin/orders")
 @Roles(UserRole.ADMIN, UserRole.STAFF)
 export class AdminOrdersController {
   constructor(
@@ -26,19 +26,16 @@ export class AdminOrdersController {
     return this.listService.list(query);
   }
 
-  @Get(':orderId')
+  @Get(":orderId")
   detail(@Param() params: CustomerOrderParamsDto) {
     return this.detailService.detail(params.orderId);
   }
 
-  @Get(':orderId/history')
+  @Get(":orderId/history")
   history(
     @Param() params: CustomerOrderParamsDto,
     @Query() query: CustomerOrderQueryDto,
   ) {
-    return this.historyService.history(
-      params.orderId,
-      query,
-    );
+    return this.historyService.history(params.orderId, query);
   }
 }

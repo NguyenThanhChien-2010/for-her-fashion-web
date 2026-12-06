@@ -1,53 +1,36 @@
-import {
-  ConflictException,
-  Injectable,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from "@nestjs/common";
 
-import {
-  Prisma,
-  StatusSource,
-} from '@prisma/client';
+import { Prisma, StatusSource } from "@prisma/client";
 
-import {
-  apiErrorPayload,
-  ErrorCode,
-} from '../../../common/errors/api-error';
+import { apiErrorPayload, ErrorCode } from "../../../common/errors/api-error";
 
-import type {
-  OrderPlacementTransactionContext,
-} from '../placement/order-placement-application.service';
+import type { OrderPlacementTransactionContext } from "../placement/order-placement-application.service";
 
-import {
-  buildOrderPersistenceData,
-} from './order-persistence.mapper';
+import { buildOrderPersistenceData } from "./order-persistence.mapper";
 
 export const orderPersistenceInclude = {
   items: {
     orderBy: {
-      id: 'asc',
+      id: "asc",
     },
   },
   statusHistory: {
     orderBy: {
-      id: 'asc',
+      id: "asc",
     },
   },
 } satisfies Prisma.OrderInclude;
 
-export type PersistedOrder =
-  Prisma.OrderGetPayload<{
-    include: typeof orderPersistenceInclude;
-  }>;
+export type PersistedOrder = Prisma.OrderGetPayload<{
+  include: typeof orderPersistenceInclude;
+}>;
 
-type PersistenceConflict =
-  | 'checkoutQuoteId'
-  | 'idempotencyKey'
-  | 'code';
+type PersistenceConflict = "checkoutQuoteId" | "idempotencyKey" | "code";
 
 function identifyUniqueConflict(
   error: Prisma.PrismaClientKnownRequestError,
 ): PersistenceConflict | null {
-  if (error.code !== 'P2002') {
+  if (error.code !== "P2002") {
     return null;
   }
 
@@ -55,54 +38,47 @@ function identifyUniqueConflict(
 
   if (Array.isArray(target)) {
     const fields = target.filter(
-      (value): value is string =>
-        typeof value === 'string',
+      (value): value is string => typeof value === "string",
     );
 
     if (fields.length !== target.length) {
       return null;
     }
 
-    if (
-      fields.length === 1 &&
-      fields[0] === 'checkoutQuoteId'
-    ) {
-      return 'checkoutQuoteId';
+    if (fields.length === 1 && fields[0] === "checkoutQuoteId") {
+      return "checkoutQuoteId";
     }
 
     if (
       fields.length === 2 &&
-      fields.includes('userId') &&
-      fields.includes('idempotencyKey')
+      fields.includes("userId") &&
+      fields.includes("idempotencyKey")
     ) {
-      return 'idempotencyKey';
+      return "idempotencyKey";
     }
 
-    if (
-      fields.length === 1 &&
-      fields[0] === 'code'
-    ) {
-      return 'code';
+    if (fields.length === 1 && fields[0] === "code") {
+      return "code";
     }
 
     return null;
   }
 
-  if (typeof target !== 'string') {
+  if (typeof target !== "string") {
     return null;
   }
 
   switch (target) {
-    case 'checkoutQuoteId':
-    case 'orders_checkoutQuoteId_key':
-      return 'checkoutQuoteId';
+    case "checkoutQuoteId":
+    case "orders_checkoutQuoteId_key":
+      return "checkoutQuoteId";
 
-    case 'orders_userId_idempotencyKey_key':
-      return 'idempotencyKey';
+    case "orders_userId_idempotencyKey_key":
+      return "idempotencyKey";
 
-    case 'code':
-    case 'orders_code_key':
-      return 'code';
+    case "code":
+    case "orders_code_key":
+      return "code";
 
     default:
       return null;
@@ -121,11 +97,7 @@ export class OrderPersistenceService {
   async create(
     context: Readonly<OrderPlacementTransactionContext>,
   ): Promise<PersistedOrder> {
-    const {
-      tx,
-      placement,
-      identity,
-    } = context;
+    const { tx, placement, identity } = context;
 
     const createdAt = new Date();
 
@@ -135,16 +107,14 @@ export class OrderPersistenceService {
       createdAt,
     });
 
-    const history:
-      Prisma.OrderStatusHistoryUncheckedCreateWithoutOrderInput =
-      {
-        fromStatus: null,
-        toStatus: data.status,
-        source: StatusSource.CUSTOMER,
-        actorId: placement.userId,
-        note: 'Khách hàng tạo đơn hàng.',
-        createdAt,
-      };
+    const history: Prisma.OrderStatusHistoryUncheckedCreateWithoutOrderInput = {
+      fromStatus: null,
+      toStatus: data.status,
+      source: StatusSource.CUSTOMER,
+      actorId: placement.userId,
+      note: "Khách hàng tạo đơn hàng.",
+      createdAt,
+    };
 
     try {
       return await tx.order.create({
@@ -157,10 +127,7 @@ export class OrderPersistenceService {
         include: orderPersistenceInclude,
       });
     } catch (error) {
-      if (
-        error instanceof
-        Prisma.PrismaClientKnownRequestError
-      ) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
         const field = identifyUniqueConflict(error);
 
         if (field !== null) {
@@ -172,39 +139,24 @@ export class OrderPersistenceService {
     }
   }
 
-  private conflict(
-    field: PersistenceConflict,
-  ): never {
-    const messages: Record<
-      PersistenceConflict,
-      string
-    > = {
-      checkoutQuoteId:
-        'Báo giá đã được sử dụng để tạo đơn hàng.',
+  private conflict(field: PersistenceConflict): never {
+    const messages: Record<PersistenceConflict, string> = {
+      checkoutQuoteId: "Báo giá đã được sử dụng để tạo đơn hàng.",
 
-      idempotencyKey:
-        'Yêu cầu đặt hàng đã được sử dụng.',
+      idempotencyKey: "Yêu cầu đặt hàng đã được sử dụng.",
 
-      code:
-        'Mã đơn hàng bị trùng. Vui lòng thử lại.',
+      code: "Mã đơn hàng bị trùng. Vui lòng thử lại.",
     };
 
     const message = messages[field];
 
     throw new ConflictException(
-      apiErrorPayload(
-        ErrorCode.CONFLICT,
-        message,
-        [
-          {
-            field:
-              field === 'checkoutQuoteId'
-                ? 'quote.order'
-                : field,
-            message,
-          },
-        ],
-      ),
+      apiErrorPayload(ErrorCode.CONFLICT, message, [
+        {
+          field: field === "checkoutQuoteId" ? "quote.order" : field,
+          message,
+        },
+      ]),
     );
   }
 }

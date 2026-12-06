@@ -11,9 +11,9 @@ import {
   PromotionType,
 } from '@prisma/client';
 
-import { apiErrorPayload, ErrorCode } from '../../common/errors/api-error';
-import { PrismaService } from '../prisma/prisma.service';
-import { MembershipPolicyService } from './membership-policy.service';
+import { apiErrorPayload, ErrorCode } from '../../../common/errors/api-error';
+import { PrismaService } from '../../prisma/prisma.service';
+import { MembershipPolicyService } from '../policy/membership-policy.service';
 import {
   birthdayCycle,
   birthdayEventPrefix,
@@ -24,8 +24,8 @@ import {
   membershipSyncStatus,
   sourceChannel,
   tierCode,
-} from './membership.rules';
-import type { MembershipTierCode } from './membership.rules';
+} from '../membership.rules';
+import type { MembershipTierCode } from '../membership.rules';
 
 // M08 cung cấp kết quả đối chiếu nguồn cho đúng hồ sơ và kỳ sinh nhật.
 export interface BirthdaySourceVerification {

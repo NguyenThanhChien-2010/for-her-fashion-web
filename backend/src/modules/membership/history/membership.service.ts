@@ -6,13 +6,13 @@ import {
 import { LoyaltyEntryType, Prisma, SyncState, UserRole } from '@prisma/client';
 import type { LoyaltyEntry } from '@prisma/client';
 
-import { apiErrorPayload, ErrorCode } from '../../common/errors/api-error';
-import { PrismaService } from '../prisma/prisma.service';
-import { MembershipPolicyService } from './membership-policy.service';
+import { apiErrorPayload, ErrorCode } from '../../../common/errors/api-error';
+import { PrismaService } from '../../prisma/prisma.service';
+import { MembershipPolicyService } from '../policy/membership-policy.service';
 import type {
   AdminMembershipHistoryQueryDto,
   MembershipPageDto,
-} from './dto/membership.dto';
+} from '../dto/membership.dto';
 import {
   birthdayEventPrefix,
   discountRates,
@@ -21,11 +21,11 @@ import {
   tierCode,
   tierNames,
   vietnamDateStart,
-} from './membership.rules';
+} from '../membership.rules';
 import type {
   MembershipHistoryType,
   MembershipSyncStatus,
-} from './membership.rules';
+} from '../membership.rules';
 
 const birthdayEvents: Prisma.LoyaltyEntryWhereInput = {
   sourceEventKey: { startsWith: birthdayEventPrefix },

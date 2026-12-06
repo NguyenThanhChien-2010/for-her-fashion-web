@@ -234,3 +234,4 @@ Before production activation, verify:
 
 Live integration tests must use the isolated M06
 test database, never the development database.
+

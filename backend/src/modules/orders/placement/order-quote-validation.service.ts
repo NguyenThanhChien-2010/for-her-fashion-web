@@ -4,26 +4,17 @@ import {
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from "@prisma/client";
 
-import {
-  apiErrorPayload,
-  ErrorCode,
-} from '../../../common/errors/api-error';
+import { apiErrorPayload, ErrorCode } from "../../../common/errors/api-error";
 
-import {
-  POSITIVE_INT32_ID_PATTERN,
-} from '../../../common/validators/positive-int32-id';
+import { POSITIVE_INT32_ID_PATTERN } from "../../../common/validators/positive-int32-id";
 
-import {
-  MAX_VND_AMOUNT,
-} from '../../vouchers/voucher.rules';
+import { MAX_VND_AMOUNT } from "../../vouchers/voucher.rules";
 
-import type {
-  OrderCreateDto,
-} from './dto/order-create.dto';
+import type { OrderCreateDto } from "./dto/order-create.dto";
 
 @Injectable()
 export class OrderQuoteValidationService {
@@ -34,14 +25,11 @@ export class OrderQuoteValidationService {
   ) {
     // Validate the identifier before accessing Prisma.
     if (
-      typeof input.quoteId !== 'string' ||
+      typeof input.quoteId !== "string" ||
       !POSITIVE_INT32_ID_PATTERN.test(input.quoteId)
     ) {
       throw new BadRequestException(
-        apiErrorPayload(
-          ErrorCode.VALIDATION_ERROR,
-          'Mã báo giá không hợp lệ.',
-        ),
+        apiErrorPayload(ErrorCode.VALIDATION_ERROR, "Mã báo giá không hợp lệ."),
       );
     }
 
@@ -50,7 +38,7 @@ export class OrderQuoteValidationService {
       throw new UnprocessableEntityException(
         apiErrorPayload(
           ErrorCode.BUSINESS_RULE_VIOLATION,
-          'Khách hàng chưa xác nhận đặt hàng.',
+          "Khách hàng chưa xác nhận đặt hàng.",
         ),
       );
     }
@@ -63,7 +51,7 @@ export class OrderQuoteValidationService {
       throw new BadRequestException(
         apiErrorPayload(
           ErrorCode.VALIDATION_ERROR,
-          'Số tiền xác nhận không hợp lệ.',
+          "Số tiền xác nhận không hợp lệ.",
         ),
       );
     }
@@ -90,7 +78,7 @@ export class OrderQuoteValidationService {
       throw new NotFoundException(
         apiErrorPayload(
           ErrorCode.NOT_FOUND,
-          'Không tìm thấy báo giá thanh toán.',
+          "Không tìm thấy báo giá thanh toán.",
         ),
       );
     }
@@ -100,7 +88,7 @@ export class OrderQuoteValidationService {
       throw new NotFoundException(
         apiErrorPayload(
           ErrorCode.NOT_FOUND,
-          'Không tìm thấy báo giá thanh toán.',
+          "Không tìm thấy báo giá thanh toán.",
         ),
       );
     }
@@ -109,8 +97,8 @@ export class OrderQuoteValidationService {
     // before this validation.
     if (quote.order !== null) {
       return this.conflict(
-        'quote.order',
-        'Báo giá đã được sử dụng để tạo đơn hàng.',
+        "quote.order",
+        "Báo giá đã được sử dụng để tạo đơn hàng.",
       );
     }
 
@@ -118,32 +106,27 @@ export class OrderQuoteValidationService {
 
     if (quote.expiresAt.getTime() <= now) {
       return this.conflict(
-        'quote.expiresAt',
-        'Báo giá thanh toán đã hết hạn. Vui lòng tạo báo giá mới.',
+        "quote.expiresAt",
+        "Báo giá thanh toán đã hết hạn. Vui lòng tạo báo giá mới.",
       );
     }
 
     if (quote.context.expiresAt.getTime() <= now) {
       return this.conflict(
-        'context.expiresAt',
-        'Phiên thanh toán đã hết hạn. Vui lòng tạo lại phiên thanh toán.',
+        "context.expiresAt",
+        "Phiên thanh toán đã hết hạn. Vui lòng tạo lại phiên thanh toán.",
       );
     }
 
-    if (
-      quote.context.source !== 'CART' &&
-      quote.context.source !== 'BUY_NOW'
-    ) {
+    if (quote.context.source !== "CART" && quote.context.source !== "BUY_NOW") {
       return this.conflict(
-        'context.source',
-        'Nguồn phiên thanh toán không hợp lệ.',
+        "context.source",
+        "Nguồn phiên thanh toán không hợp lệ.",
       );
     }
 
     // Prisma Decimal -> integer VND.
-    const totalAmount = Number(
-      quote.totalAmount.toString(),
-    );
+    const totalAmount = Number(quote.totalAmount.toString());
 
     if (
       !Number.isSafeInteger(totalAmount) ||
@@ -151,15 +134,15 @@ export class OrderQuoteValidationService {
       totalAmount > MAX_VND_AMOUNT
     ) {
       return this.conflict(
-        'quote.totalAmount',
-        'Dữ liệu tổng tiền báo giá không hợp lệ.',
+        "quote.totalAmount",
+        "Dữ liệu tổng tiền báo giá không hợp lệ.",
       );
     }
 
     if (totalAmount !== input.confirmedTotalAmount) {
       return this.conflict(
-        'confirmedTotalAmount',
-        'Tổng tiền đã thay đổi. Vui lòng xác nhận lại.',
+        "confirmedTotalAmount",
+        "Tổng tiền đã thay đổi. Vui lòng xác nhận lại.",
       );
     }
 
@@ -168,21 +151,19 @@ export class OrderQuoteValidationService {
 
     if (
       snapshot === null ||
-      typeof snapshot !== 'object' ||
+      typeof snapshot !== "object" ||
       Array.isArray(snapshot)
     ) {
       return this.conflict(
-        'promotionSnapshot',
-        'Dữ liệu ưu đãi của báo giá không hợp lệ.',
+        "promotionSnapshot",
+        "Dữ liệu ưu đãi của báo giá không hợp lệ.",
       );
     }
 
-    if (
-      typeof snapshot.requiresVerification !== 'boolean'
-    ) {
+    if (typeof snapshot.requiresVerification !== "boolean") {
       return this.conflict(
-        'promotionSnapshot.requiresVerification',
-        'Trạng thái xác minh của báo giá không hợp lệ.',
+        "promotionSnapshot.requiresVerification",
+        "Trạng thái xác minh của báo giá không hợp lệ.",
       );
     }
 
@@ -190,11 +171,11 @@ export class OrderQuoteValidationService {
       throw new UnprocessableEntityException(
         apiErrorPayload(
           ErrorCode.BUSINESS_RULE_VIOLATION,
-          'Ưu đãi đang chờ xác minh. Vui lòng kiểm tra lại báo giá.',
+          "Ưu đãi đang chờ xác minh. Vui lòng kiểm tra lại báo giá.",
           [
             {
-              field: 'promotionSnapshot.requiresVerification',
-              message: 'Ưu đãi chưa được xác minh.',
+              field: "promotionSnapshot.requiresVerification",
+              message: "Ưu đãi chưa được xác minh.",
             },
           ],
         ),
@@ -207,21 +188,14 @@ export class OrderQuoteValidationService {
     return quote;
   }
 
-  private conflict(
-    field: string,
-    message: string,
-  ): never {
+  private conflict(field: string, message: string): never {
     throw new ConflictException(
-      apiErrorPayload(
-        ErrorCode.CONFLICT,
-        message,
-        [
-          {
-            field,
-            message,
-          },
-        ],
-      ),
+      apiErrorPayload(ErrorCode.CONFLICT, message, [
+        {
+          field,
+          message,
+        },
+      ]),
     );
   }
 }

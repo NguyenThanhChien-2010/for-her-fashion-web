@@ -2,35 +2,25 @@ import {
   ConflictException,
   Injectable,
   UnprocessableEntityException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import { PromotionType } from '@prisma/client';
-import type { Prisma } from '@prisma/client';
+import { PromotionType } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
 import {
   apiErrorPayload,
   ErrorCode,
-} from '../../../../common/errors/api-error';
+} from "../../../../common/errors/api-error";
 
-import {
-  CheckoutPromotionService,
-} from '../../checkout/checkout-promotion.service';
+import { CheckoutPromotionService } from "../../checkout/checkout-promotion.service";
 
-import type {
-  CheckoutPromotionResult,
-} from '../../checkout/checkout-promotion.service';
+import type { CheckoutPromotionResult } from "../../checkout/checkout-promotion.service";
 
-import {
-  calculateQuoteTotals,
-} from '../../checkout/checkout-quote.service';
+import { calculateQuoteTotals } from "../../checkout/checkout-quote.service";
 
-import type {
-  ValidatedOrderSnapshot,
-} from '../snapshot/order-snapshot.types';
+import type { ValidatedOrderSnapshot } from "../snapshot/order-snapshot.types";
 
-import type {
-  PreparedOrderCheckout,
-} from './order-price-revalidation.service';
+import type { PreparedOrderCheckout } from "./order-price-revalidation.service";
 
 export interface RevalidatedOrderPromotion {
   promotion: CheckoutPromotionResult;
@@ -39,9 +29,7 @@ export interface RevalidatedOrderPromotion {
 
 @Injectable()
 export class OrderPromotionRevalidationService {
-  constructor(
-    private readonly promotions: CheckoutPromotionService,
-  ) {}
+  constructor(private readonly promotions: CheckoutPromotionService) {}
 
   async revalidate(
     tx: Prisma.TransactionClient,
@@ -56,28 +44,24 @@ export class OrderPromotionRevalidationService {
       return this.verificationRequired();
     }
 
-    if (
-      prepared.source !== expected.source
-    ) {
-      return this.conflict('source');
+    if (prepared.source !== expected.source) {
+      return this.conflict("source");
     }
 
-    if (
-      prepared.expiresAt.getTime() <= Date.now()
-    ) {
-      return this.conflict('expiresAt');
+    if (prepared.expiresAt.getTime() <= Date.now()) {
+      return this.conflict("expiresAt");
     }
 
-    if (
-      prepared.merchandiseSubtotal !==
-      snapshot.merchandiseSubtotal
-    ) {
-      return this.conflict(
-        'merchandiseSubtotal',
-      );
+    if (prepared.merchandiseSubtotal !== snapshot.merchandiseSubtotal) {
+      return this.conflict("merchandiseSubtotal");
     }
 
-    const current = await this.evaluatePromotion(tx, userId, prepared, expected);
+    const current = await this.evaluatePromotion(
+      tx,
+      userId,
+      prepared,
+      expected,
+    );
 
     if (current.requiresVerification !== false) {
       return this.verificationRequired();
@@ -105,24 +89,23 @@ export class OrderPromotionRevalidationService {
     // Actual source verification remains owned
     // by the M08/M09 integration.
     if (
-      current.promotionType ===
-        PromotionType.BIRTHDAY &&
-      (
-        current.memberProfileId == null ||
-        current.birthdayYear == null
-      )
+      current.promotionType === PromotionType.BIRTHDAY &&
+      (current.memberProfileId == null || current.birthdayYear == null)
     ) {
       return this.verificationRequired();
     }
 
-    const totals = this.recalculateTotals(prepared.items, current.discountAmount);
+    const totals = this.recalculateTotals(
+      prepared.items,
+      current.discountAmount,
+    );
 
     const fields = [
-      'subtotal',
-      'merchandiseSubtotal',
-      'discountAmount',
-      'shippingFee',
-      'totalAmount',
+      "subtotal",
+      "merchandiseSubtotal",
+      "discountAmount",
+      "shippingFee",
+      "totalAmount",
     ] as const;
 
     for (const field of fields) {
@@ -133,10 +116,8 @@ export class OrderPromotionRevalidationService {
 
     // Recheck expiration after asynchronous
     // promotion evaluation.
-    if (
-      prepared.expiresAt.getTime() <= Date.now()
-    ) {
-      return this.conflict('expiresAt');
+    if (prepared.expiresAt.getTime() <= Date.now()) {
+      return this.conflict("expiresAt");
     }
 
     // Evaluation only.
@@ -152,7 +133,7 @@ export class OrderPromotionRevalidationService {
     tx: Prisma.TransactionClient,
     userId: number,
     prepared: PreparedOrderCheckout,
-    expected: ValidatedOrderSnapshot['promotion'],
+    expected: ValidatedOrderSnapshot["promotion"],
   ): Promise<CheckoutPromotionResult> {
     try {
       return await this.promotions.evaluate(
@@ -170,12 +151,8 @@ export class OrderPromotionRevalidationService {
     } catch (error) {
       // A previously valid promotion may no longer
       // satisfy the current business conditions.
-      if (
-        error instanceof UnprocessableEntityException
-      ) {
-        return this.conflict(
-          'promotion',
-        );
+      if (error instanceof UnprocessableEntityException) {
+        return this.conflict("promotion");
       }
 
       // Preserve infrastructure errors and other
@@ -185,16 +162,14 @@ export class OrderPromotionRevalidationService {
   }
 
   private recalculateTotals(
-    items: PreparedOrderCheckout['items'],
+    items: PreparedOrderCheckout["items"],
     discountAmount: number,
   ): ReturnType<typeof calculateQuoteTotals> {
     try {
       return calculateQuoteTotals(items, discountAmount);
     } catch (error) {
-      if (
-        error instanceof UnprocessableEntityException
-      ) {
-        return this.conflict('totals');
+      if (error instanceof UnprocessableEntityException) {
+        return this.conflict("totals");
       }
 
       throw error;
@@ -205,7 +180,7 @@ export class OrderPromotionRevalidationService {
     throw new UnprocessableEntityException(
       apiErrorPayload(
         ErrorCode.BUSINESS_RULE_VIOLATION,
-        'Ưu đãi đang chờ xác minh. Vui lòng tạo báo giá mới.',
+        "Ưu đãi đang chờ xác minh. Vui lòng tạo báo giá mới.",
       ),
     );
   }
@@ -214,11 +189,11 @@ export class OrderPromotionRevalidationService {
     throw new ConflictException(
       apiErrorPayload(
         ErrorCode.CONFLICT,
-        'Điều kiện ưu đãi hoặc tổng tiền đã thay đổi. Vui lòng tạo báo giá mới.',
+        "Điều kiện ưu đãi hoặc tổng tiền đã thay đổi. Vui lòng tạo báo giá mới.",
         [
           {
             field,
-            message: 'Điều kiện ưu đãi không còn phù hợp với báo giá.',
+            message: "Điều kiện ưu đãi không còn phù hợp với báo giá.",
           },
         ],
       ),

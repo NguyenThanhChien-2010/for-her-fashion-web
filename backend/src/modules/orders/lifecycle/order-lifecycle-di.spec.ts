@@ -1,37 +1,23 @@
-import { MODULE_METADATA } from '@nestjs/common/constants';
-import { Test } from '@nestjs/testing';
+import { MODULE_METADATA } from "@nestjs/common/constants";
+import { Test } from "@nestjs/testing";
 
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from "../../prisma/prisma.service";
 
-import { OrdersModule } from '../orders.module';
+import { OrdersModule } from "../orders.module";
 
-import {
-  OrderLifecyclePersistenceService,
-} from './order-lifecycle-persistence.service';
+import { OrderLifecyclePersistenceService } from "./order-lifecycle-persistence.service";
 
-import {
-  OrderLifecycleHistoryService,
-} from './order-lifecycle-history.service';
+import { OrderLifecycleHistoryService } from "./order-lifecycle-history.service";
 
-import {
-  OrderDeliveryReceiptService,
-} from './order-delivery-receipt.service';
+import { OrderDeliveryReceiptService } from "./order-delivery-receipt.service";
 
-import {
-  OrderDeliveryReturnService,
-} from './order-delivery-return.service';
+import { OrderDeliveryReturnService } from "./order-delivery-return.service";
 
-import {
-  OrderLifecycleOutboxService,
-} from './order-lifecycle-outbox.service';
+import { OrderLifecycleOutboxService } from "./order-lifecycle-outbox.service";
 
-import {
-  OrderLifecycleOrchestrationService,
-} from './order-lifecycle-orchestration.service';
+import { OrderLifecycleOrchestrationService } from "./order-lifecycle-orchestration.service";
 
-import {
-  OrderLifecycleTransactionService,
-} from './order-lifecycle-transaction.service';
+import { OrderLifecycleTransactionService } from "./order-lifecycle-transaction.service";
 
 const lifecycleProviders = [
   OrderLifecyclePersistenceService,
@@ -42,29 +28,28 @@ const lifecycleProviders = [
   OrderLifecycleOrchestrationService,
 ];
 
-describe('M06 lifecycle dependency injection', () => {
+describe("M06 lifecycle dependency injection", () => {
   it.each(lifecycleProviders)(
-    'registers %p exactly once in OrdersModule',
-    provider => {
+    "registers %p exactly once in OrdersModule",
+    (provider) => {
       const registered = Reflect.getMetadata(
         MODULE_METADATA.PROVIDERS,
         OrdersModule,
       ) as unknown[];
 
-      expect(
-        registered.filter(item => item === provider),
-      ).toHaveLength(1);
+      expect(registered.filter((item) => item === provider)).toHaveLength(1);
     },
   );
 
-  it('does not register the legacy transaction owner', () => {
+  it("does not register the legacy transaction owner", () => {
     const registered = Reflect.getMetadata(
-      MODULE_METADATA.PROVIDERS, OrdersModule,
+      MODULE_METADATA.PROVIDERS,
+      OrdersModule,
     ) as unknown[];
     expect(registered).not.toContain(OrderLifecycleTransactionService);
   });
 
-  it('resolves the real lifecycle dependency chain', async () => {
+  it("resolves the real lifecycle dependency chain", async () => {
     const prisma = {
       $transaction: jest.fn(),
     };
@@ -81,29 +66,21 @@ describe('M06 lifecycle dependency injection', () => {
 
     try {
       for (const provider of lifecycleProviders) {
-        expect(
-          testingModule.get(provider),
-        ).toBeInstanceOf(provider);
+        expect(testingModule.get(provider)).toBeInstanceOf(provider);
       }
 
-      expect(
-        prisma.$transaction,
-      ).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     } finally {
       await testingModule.close();
     }
   });
 
-  it('keeps lifecycle transaction owner internal', () => {
-    const exported = (
-      Reflect.getMetadata(
-        MODULE_METADATA.EXPORTS,
-        OrdersModule,
-      ) ?? []
-    ) as unknown[];
+  it("keeps lifecycle transaction owner internal", () => {
+    const exported = (Reflect.getMetadata(
+      MODULE_METADATA.EXPORTS,
+      OrdersModule,
+    ) ?? []) as unknown[];
 
-    expect(exported).not.toContain(
-      OrderLifecycleTransactionService,
-    );
+    expect(exported).not.toContain(OrderLifecycleTransactionService);
   });
 });

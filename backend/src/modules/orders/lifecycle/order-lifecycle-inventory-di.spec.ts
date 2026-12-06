@@ -1,15 +1,15 @@
-import { MODULE_METADATA } from '@nestjs/common/constants';
-import { Test } from '@nestjs/testing';
+import { MODULE_METADATA } from "@nestjs/common/constants";
+import { Test } from "@nestjs/testing";
 
-import { OrderInventoryService } from '../../inventory/orders/order-inventory.service';
-import { InventoryModule } from '../../inventory/inventory.module';
-import { OrdersModule } from '../orders.module';
+import { OrderInventoryService } from "../../inventory/orders/order-inventory.service";
+import { InventoryModule } from "../../inventory/inventory.module";
+import { OrdersModule } from "../orders.module";
 
-import { OrderLifecycleInventoryService } from './order-lifecycle-inventory.service';
-import { OrderLifecycleReplayTransactionService } from './order-lifecycle-replay-transaction.service';
+import { OrderLifecycleInventoryService } from "./order-lifecycle-inventory.service";
+import { OrderLifecycleReplayTransactionService } from "./order-lifecycle-replay-transaction.service";
 
-describe('M06 lifecycle inventory dependency injection', () => {
-  it('registers the lifecycle inventory adapter exactly once', () => {
+describe("M06 lifecycle inventory dependency injection", () => {
+  it("registers the lifecycle inventory adapter exactly once", () => {
     const providers = Reflect.getMetadata(
       MODULE_METADATA.PROVIDERS,
       OrdersModule,
@@ -17,12 +17,12 @@ describe('M06 lifecycle inventory dependency injection', () => {
 
     expect(
       providers.filter(
-        provider => provider === OrderLifecycleInventoryService,
+        (provider) => provider === OrderLifecycleInventoryService,
       ),
     ).toHaveLength(1);
   });
 
-  it('imports the real inventory module', () => {
+  it("imports the real inventory module", () => {
     const imports = Reflect.getMetadata(
       MODULE_METADATA.IMPORTS,
       OrdersModule,
@@ -31,7 +31,7 @@ describe('M06 lifecycle inventory dependency injection', () => {
     expect(imports).toContain(InventoryModule);
   });
 
-  it('uses an exported M03 inventory provider', () => {
+  it("uses an exported M03 inventory provider", () => {
     const exported = Reflect.getMetadata(
       MODULE_METADATA.EXPORTS,
       InventoryModule,
@@ -40,7 +40,7 @@ describe('M06 lifecycle inventory dependency injection', () => {
     expect(exported).toContain(OrderInventoryService);
   });
 
-  it('resolves the adapter without performing inventory writes', async () => {
+  it("resolves the adapter without performing inventory writes", async () => {
     const inventory = {
       releaseForOrder: jest.fn(),
     };
@@ -56,9 +56,9 @@ describe('M06 lifecycle inventory dependency injection', () => {
     }).compile();
 
     try {
-      expect(
-        module.get(OrderLifecycleInventoryService),
-      ).toBeInstanceOf(OrderLifecycleInventoryService);
+      expect(module.get(OrderLifecycleInventoryService)).toBeInstanceOf(
+        OrderLifecycleInventoryService,
+      );
 
       expect(inventory.releaseForOrder).not.toHaveBeenCalled();
     } finally {
@@ -66,20 +66,14 @@ describe('M06 lifecycle inventory dependency injection', () => {
     }
   });
 
-  it('keeps the adapter and replay transaction owner internal', () => {
-    const exported = (
-      Reflect.getMetadata(
-        MODULE_METADATA.EXPORTS,
-        OrdersModule,
-      ) ?? []
-    ) as unknown[];
+  it("keeps the adapter and replay transaction owner internal", () => {
+    const exported = (Reflect.getMetadata(
+      MODULE_METADATA.EXPORTS,
+      OrdersModule,
+    ) ?? []) as unknown[];
 
-    expect(exported).not.toContain(
-      OrderLifecycleInventoryService,
-    );
+    expect(exported).not.toContain(OrderLifecycleInventoryService);
 
-    expect(exported).not.toContain(
-      OrderLifecycleReplayTransactionService,
-    );
+    expect(exported).not.toContain(OrderLifecycleReplayTransactionService);
   });
 });

@@ -22,7 +22,7 @@ describe("OpenAPI contract", () => {
 
   it("loads the agreed contract and API paths", () => {
     expect(contract.openapi).toBe("3.0.3");
-    expect(contract.info.version).toBe("1.0.2");
+    expect(contract.info.version).toBe("1.1.0");
     expect(Object.keys(contract.paths).length).toBeGreaterThan(0);
   });
 
@@ -267,6 +267,37 @@ describe("OpenAPI contract", () => {
     );
     expect(buyNowExample?.data?.items?.[0]?.images?.[0]?.url).toBe(
       "/uploads/product-10.jpg",
+    );
+  });
+
+  it("documents the admin in-app notification bell contract", () => {
+    expect(contract.paths["/admin/in-app-notifications"]).toHaveProperty("get");
+    expect(
+      contract.paths["/admin/in-app-notifications/unread-count"],
+    ).toHaveProperty("get");
+    expect(
+      contract.paths["/admin/in-app-notifications/read-all"],
+    ).toHaveProperty("patch");
+    expect(
+      contract.paths["/admin/in-app-notifications/{notificationId}/read"],
+    ).toHaveProperty("patch");
+
+    const type = contract.components.schemas.AdminNotificationType as {
+      enum?: string[];
+    };
+    expect(type.enum).toEqual(
+      expect.arrayContaining([
+        "ORDER_CREATED",
+        "ORDER_CANCELLED",
+        "PAYMENT_FAILED",
+        "REFUND_FAILED",
+        "RETURN_REQUESTED",
+        "TAILORING_REQUESTED",
+        "LOW_STOCK",
+        "OUT_OF_STOCK",
+        "KIOTVIET_SYNC_FAILED",
+        "EMAIL_DELIVERY_FAILED",
+      ]),
     );
   });
 });

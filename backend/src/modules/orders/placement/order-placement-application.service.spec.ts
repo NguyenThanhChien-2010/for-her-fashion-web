@@ -1,45 +1,30 @@
-import {
-  BadRequestException,
-  ConflictException,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException } from "@nestjs/common";
 
-import { Prisma } from '@prisma/client';
+import { Prisma } from "@prisma/client";
 
-import type {
-  IdempotencyService,
-} from '../../../common/services/idempotency.service';
+import type { IdempotencyService } from "../../../common/services/idempotency.service";
 
-import type {
-  OrderDuplicateGuard,
-} from './idempotency/order-duplicate.guard';
+import type { OrderDuplicateGuard } from "./idempotency/order-duplicate.guard";
 
-import {
-  buildOrderIdempotencyIdentity,
-} from './idempotency/order-idempotency.identity';
+import { buildOrderIdempotencyIdentity } from "./idempotency/order-idempotency.identity";
 
-import {
-  OrderPlacementApplicationService,
-} from './order-placement-application.service';
+import { OrderPlacementApplicationService } from "./order-placement-application.service";
 
-import type {
-  OrderPlacementOperation,
-} from './order-placement-application.service';
+import type { OrderPlacementOperation } from "./order-placement-application.service";
 
 import type {
   OrderPlacementValidationService,
   ValidatedOrderPlacement,
-} from './order-placement-validation.service';
+} from "./order-placement-validation.service";
 
-import type {
-  OrderPlacementCommand,
-} from './order-placement.types';
+import type { OrderPlacementCommand } from "./order-placement.types";
 
 type TestResult = {
   id: string;
   status: string;
 };
 
-describe('M06 OrderPlacementApplicationService', () => {
+describe("M06 OrderPlacementApplicationService", () => {
   let service: OrderPlacementApplicationService;
   let command: OrderPlacementCommand;
 
@@ -58,13 +43,11 @@ describe('M06 OrderPlacementApplicationService', () => {
   } as ValidatedOrderPlacement;
 
   const result: TestResult = {
-    id: '25',
-    status: 'AWAITING_CONFIRMATION',
+    id: "25",
+    status: "AWAITING_CONFIRMATION",
   };
 
-  type Callback = (
-    client: Prisma.TransactionClient,
-  ) => Promise<{
+  type Callback = (client: Prisma.TransactionClient) => Promise<{
     statusCode: number;
     data: TestResult;
   }>;
@@ -87,9 +70,9 @@ describe('M06 OrderPlacementApplicationService', () => {
 
     command = {
       userId: 7,
-      idempotencyKey: 'order-create-001',
+      idempotencyKey: "order-create-001",
       input: {
-        quoteId: '11',
+        quoteId: "11",
         confirmedTotalAmount: 730_000,
         confirmed: true,
       },
@@ -126,16 +109,14 @@ describe('M06 OrderPlacementApplicationService', () => {
     );
   });
 
-  it('APP-01 delegates transaction ownership to Common Idempotency', async () => {
+  it("APP-01 delegates transaction ownership to Common Idempotency", async () => {
     const identity = buildOrderIdempotencyIdentity(
       command.userId,
       command.idempotencyKey,
       command.input,
     );
 
-    await expect(
-      service.execute(command, operation),
-    ).resolves.toEqual(result);
+    await expect(service.execute(command, operation)).resolves.toEqual(result);
 
     expect(execute).toHaveBeenCalledTimes(1);
 
@@ -149,20 +130,12 @@ describe('M06 OrderPlacementApplicationService', () => {
     );
   });
 
-  it('APP-02 uses the same transaction client for all stages', async () => {
+  it("APP-02 uses the same transaction client for all stages", async () => {
     await service.execute(command, operation);
 
-    expect(assertNotExists).toHaveBeenCalledWith(
-      tx,
-      7,
-      'order-create-001',
-    );
+    expect(assertNotExists).toHaveBeenCalledWith(tx, 7, "order-create-001");
 
-    expect(validate).toHaveBeenCalledWith(
-      tx,
-      7,
-      command.input,
-    );
+    expect(validate).toHaveBeenCalledWith(tx, 7, command.input);
 
     const context = operation.mock.calls[0][0];
 
@@ -170,26 +143,24 @@ describe('M06 OrderPlacementApplicationService', () => {
 
     expect(context.placement).toBe(placement);
 
-    expect(context.identity.key).toBe(
-      command.idempotencyKey,
-    );
+    expect(context.identity.key).toBe(command.idempotencyKey);
   });
 
-  it('APP-03 runs guard before validation and operation', async () => {
+  it("APP-03 runs guard before validation and operation", async () => {
     const sequence: string[] = [];
 
     assertNotExists.mockImplementation(() => {
-      sequence.push('guard');
+      sequence.push("guard");
       return Promise.resolve();
     });
 
     validate.mockImplementation(() => {
-      sequence.push('validation');
+      sequence.push("validation");
       return Promise.resolve(placement);
     });
 
     operation.mockImplementation(() => {
-      sequence.push('operation');
+      sequence.push("operation");
 
       return Promise.resolve({
         statusCode: 201,
@@ -199,77 +170,63 @@ describe('M06 OrderPlacementApplicationService', () => {
 
     await service.execute(command, operation);
 
-    expect(sequence).toEqual([
-      'guard',
-      'validation',
-      'operation',
-    ]);
+    expect(sequence).toEqual(["guard", "validation", "operation"]);
   });
 
-  it('APP-04 returns replay without running business stages', async () => {
+  it("APP-04 returns replay without running business stages", async () => {
     execute.mockResolvedValue(result);
 
-    await expect(
-      service.execute(command, operation),
-    ).resolves.toEqual(result);
+    await expect(service.execute(command, operation)).resolves.toEqual(result);
 
     expect(assertNotExists).not.toHaveBeenCalled();
     expect(validate).not.toHaveBeenCalled();
     expect(operation).not.toHaveBeenCalled();
   });
 
-  it('APP-05 stops after persistent duplicate conflict', async () => {
-    const error = new ConflictException('Duplicate order');
+  it("APP-05 stops after persistent duplicate conflict", async () => {
+    const error = new ConflictException("Duplicate order");
 
     assertNotExists.mockRejectedValue(error);
 
-    await expect(
-      service.execute(command, operation),
-    ).rejects.toBe(error);
+    await expect(service.execute(command, operation)).rejects.toBe(error);
 
     expect(validate).not.toHaveBeenCalled();
 
     expect(operation).not.toHaveBeenCalled();
   });
 
-  it('APP-06 stops after placement validation failure', async () => {
-    const error = new ConflictException('Quote expired');
+  it("APP-06 stops after placement validation failure", async () => {
+    const error = new ConflictException("Quote expired");
 
     validate.mockRejectedValue(error);
 
-    await expect(
-      service.execute(command, operation),
-    ).rejects.toBe(error);
+    await expect(service.execute(command, operation)).rejects.toBe(error);
 
     expect(assertNotExists).toHaveBeenCalledTimes(1);
 
     expect(operation).not.toHaveBeenCalled();
   });
 
-  it('APP-07 propagates operation failure without retry', async () => {
-    const error = new Error('Persistence failed');
+  it("APP-07 propagates operation failure without retry", async () => {
+    const error = new Error("Persistence failed");
 
     operation.mockRejectedValue(error);
 
-    await expect(
-      service.execute(command, operation),
-    ).rejects.toBe(error);
+    await expect(service.execute(command, operation)).rejects.toBe(error);
 
     expect(operation).toHaveBeenCalledTimes(1);
 
     expect(execute).toHaveBeenCalledTimes(1);
   });
 
-  it('APP-08 propagates Common Idempotency conflict', async () => {
+  it("APP-08 propagates Common Idempotency conflict", async () => {
     const error = new ConflictException({
-      code: 'IDEMPOTENCY_KEY_REUSED',
+      code: "IDEMPOTENCY_KEY_REUSED",
     });
 
     execute.mockRejectedValue(error);
 
-    await expect(
-      service.execute(command, operation),
-    ).rejects.toBe(error);
+    await expect(service.execute(command, operation)).rejects.toBe(error);
 
     expect(assertNotExists).not.toHaveBeenCalled();
 
@@ -278,38 +235,38 @@ describe('M06 OrderPlacementApplicationService', () => {
     expect(operation).not.toHaveBeenCalled();
   });
 
-  it('APP-09 rejects invalid key before opening transaction', async () => {
-    command.idempotencyKey = 'invalid key';
+  it("APP-09 rejects invalid key before opening transaction", async () => {
+    command.idempotencyKey = "invalid key";
 
-    await expect(
-      service.execute(command, operation),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.execute(command, operation)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
 
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it('APP-10 rejects invalid customer before opening transaction', async () => {
+  it("APP-10 rejects invalid customer before opening transaction", async () => {
     command.userId = 0;
 
-    await expect(
-      service.execute(command, operation),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.execute(command, operation)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
 
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it('APP-11 preserves omitted note', async () => {
+  it("APP-11 preserves omitted note", async () => {
     await service.execute(command, operation);
 
     const context = operation.mock.calls[0][0];
 
-    expect(context.input).not.toHaveProperty('note');
+    expect(context.input).not.toHaveProperty("note");
 
     expect(context.identity.request.note).toBeNull();
   });
 
-  it.each(['', '  Please call first.  '])(
-    'APP-12 preserves explicit note: %s',
+  it.each(["", "  Please call first.  "])(
+    "APP-12 preserves explicit note: %s",
     async (note) => {
       command.input = {
         ...command.input,
@@ -326,7 +283,7 @@ describe('M06 OrderPlacementApplicationService', () => {
     },
   );
 
-  it('APP-13 preserves the hashed input during async execution', async () => {
+  it("APP-13 preserves the hashed input during async execution", async () => {
     execute.mockImplementation(
       async (
         _subjectKey: string,
@@ -338,7 +295,7 @@ describe('M06 OrderPlacementApplicationService', () => {
 
         command.input = {
           ...command.input,
-          quoteId: '999',
+          quoteId: "999",
           confirmedTotalAmount: 1,
         };
 
@@ -348,15 +305,11 @@ describe('M06 OrderPlacementApplicationService', () => {
 
     await service.execute(command, operation);
 
-    expect(validate).toHaveBeenCalledWith(
-      tx,
-      7,
-      {
-        quoteId: '11',
-        confirmedTotalAmount: 730_000,
-        confirmed: true,
-      },
-    );
+    expect(validate).toHaveBeenCalledWith(tx, 7, {
+      quoteId: "11",
+      confirmedTotalAmount: 730_000,
+      confirmed: true,
+    });
 
     const context = operation.mock.calls[0][0];
 
@@ -367,7 +320,7 @@ describe('M06 OrderPlacementApplicationService', () => {
     expect(Object.isFrozen(context.identity.request)).toBe(true);
   });
 
-  it('APP-14 passes operation status and response to Common Idempotency', async () => {
+  it("APP-14 passes operation status and response to Common Idempotency", async () => {
     execute.mockImplementation(
       async (
         _subjectKey: string,
@@ -386,8 +339,6 @@ describe('M06 OrderPlacementApplicationService', () => {
       },
     );
 
-    await expect(
-      service.execute(command, operation),
-    ).resolves.toEqual(result);
+    await expect(service.execute(command, operation)).resolves.toEqual(result);
   });
 });

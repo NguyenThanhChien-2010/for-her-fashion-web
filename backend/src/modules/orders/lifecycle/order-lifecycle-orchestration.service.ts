@@ -1,47 +1,36 @@
-
 import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from "@prisma/client";
 
-import type {
-  CancellationEvidence,
-} from './order-cancellation.rules';
+import type { CancellationEvidence } from "./order-cancellation.rules";
 
-import type {
-  DeliveryFailureEvidence,
-} from './order-delivery-failure.rules';
+import type { DeliveryFailureEvidence } from "./order-delivery-failure.rules";
 
 import {
   OrderLifecyclePersistenceService,
   type LifecyclePersistenceResult,
-} from './order-lifecycle-persistence.service';
+} from "./order-lifecycle-persistence.service";
 
-import {
-  OrderLifecycleHistoryService,
-} from './order-lifecycle-history.service';
+import { OrderLifecycleHistoryService } from "./order-lifecycle-history.service";
 
 import {
   OrderDeliveryReturnService,
   type FinalizeDeliveryReturnCommand,
-} from './order-delivery-return.service';
+} from "./order-delivery-return.service";
 
-import {
-  OrderLifecycleOutboxService,
-} from './order-lifecycle-outbox.service';
+import { OrderLifecycleOutboxService } from "./order-lifecycle-outbox.service";
 
 import {
   evaluateLifecycleEffects,
   type InventorySourceDisposition,
   type LifecycleEffectsDecision,
-} from './order-lifecycle-effects.policy';
+} from "./order-lifecycle-effects.policy";
 
-import {
-  buildOrderLifecycleEvents,
-} from './order-lifecycle-event.contract';
+import { buildOrderLifecycleEvents } from "./order-lifecycle-event.contract";
 
 export interface LifecycleOrchestrationResult {
   readonly transition: LifecyclePersistenceResult;
@@ -65,32 +54,24 @@ export class OrderLifecycleOrchestrationService {
     historyRecorded: boolean,
     disposition: InventorySourceDisposition,
   ): Promise<LifecycleOrchestrationResult> {
-    const effects = evaluateLifecycleEffects(
-      transition,
-      disposition,
-    );
+    const effects = evaluateLifecycleEffects(transition, disposition);
 
     const expectedHistory =
-      transition.changed &&
-      transition.fromStatus !== transition.toStatus;
+      transition.changed && transition.fromStatus !== transition.toStatus;
 
     if (historyRecorded !== expectedHistory) {
       throw new InternalServerErrorException(
-        'Unexpected lifecycle history result.',
+        "Unexpected lifecycle history result.",
       );
     }
 
-    const expectedEvents =
-      buildOrderLifecycleEvents(transition).length;
+    const expectedEvents = buildOrderLifecycleEvents(transition).length;
 
-    const eventsRecorded = await this.outbox.record(
-      tx,
-      transition,
-    );
+    const eventsRecorded = await this.outbox.record(tx, transition);
 
     if (eventsRecorded !== expectedEvents) {
       throw new InternalServerErrorException(
-        'Unexpected lifecycle outbox result.',
+        "Unexpected lifecycle outbox result.",
       );
     }
 
@@ -116,17 +97,9 @@ export class OrderLifecycleOrchestrationService {
       evidence,
     );
 
-    const historyRecorded = await this.history.record(
-      tx,
-      transition,
-    );
+    const historyRecorded = await this.history.record(tx, transition);
 
-    return this.complete(
-      tx,
-      transition,
-      historyRecorded,
-      disposition,
-    );
+    return this.complete(tx, transition, historyRecorded, disposition);
   }
 
   async recordDeliveryFailure(
@@ -135,47 +108,35 @@ export class OrderLifecycleOrchestrationService {
     expectedVersion: number,
     evidence: DeliveryFailureEvidence,
   ): Promise<LifecycleOrchestrationResult> {
-    if (evidence.kind === 'RETURN_RECEIVED') {
+    if (evidence.kind === "RETURN_RECEIVED") {
       throw new BadRequestException(
-        'Return receipt finalization requires the receipt workflow.',
+        "Return receipt finalization requires the receipt workflow.",
       );
     }
 
-    const transition =
-      await this.persistence.recordDeliveryFailure(
-        tx,
-        orderId,
-        expectedVersion,
-        evidence,
-      );
-
-    const historyRecorded = await this.history.record(
+    const transition = await this.persistence.recordDeliveryFailure(
       tx,
-      transition,
+      orderId,
+      expectedVersion,
+      evidence,
     );
 
-    return this.complete(
-      tx,
-      transition,
-      historyRecorded,
-      'VERIFIED_KIOTVIET',
-    );
+    const historyRecorded = await this.history.record(tx, transition);
+
+    return this.complete(tx, transition, historyRecorded, "VERIFIED_KIOTVIET");
   }
 
   async finalizeDeliveryReturn(
     tx: Prisma.TransactionClient,
     command: Readonly<FinalizeDeliveryReturnCommand>,
   ): Promise<LifecycleOrchestrationResult> {
-    const result = await this.deliveryReturn.finalize(
-      tx,
-      command,
-    );
+    const result = await this.deliveryReturn.finalize(tx, command);
 
     return this.complete(
       tx,
       result.transition,
       result.historyRecorded,
-      'VERIFIED_KIOTVIET',
+      "VERIFIED_KIOTVIET",
     );
   }
 }

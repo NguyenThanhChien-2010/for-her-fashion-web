@@ -1,41 +1,31 @@
 import {
   ConflictException,
   InternalServerErrorException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
 import {
   PaymentMethod,
   Prisma,
   PromotionType,
   StatusSource,
-} from '@prisma/client';
+} from "@prisma/client";
 
-import {
-  buildOrderFinancials,
-} from '../financial/order-discount-allocation.rules';
+import { buildOrderFinancials } from "../financial/order-discount-allocation.rules";
 
-import {
-  buildOrderIdempotencyIdentity,
-} from '../placement/idempotency/order-idempotency.identity';
+import { buildOrderIdempotencyIdentity } from "../placement/idempotency/order-idempotency.identity";
 
-import type {
-  OrderPlacementTransactionContext,
-} from '../placement/order-placement-application.service';
+import type { OrderPlacementTransactionContext } from "../placement/order-placement-application.service";
 
-import type {
-  ValidatedOrderPlacement,
-} from '../placement/order-placement-validation.service';
+import type { ValidatedOrderPlacement } from "../placement/order-placement-validation.service";
 
-import type {
-  ValidatedOrderSnapshot,
-} from '../placement/snapshot/order-snapshot.types';
+import type { ValidatedOrderSnapshot } from "../placement/snapshot/order-snapshot.types";
 
 import {
   OrderPersistenceService,
   orderPersistenceInclude,
-} from './order-persistence.service';
+} from "./order-persistence.service";
 
-describe('M06 Order Persistence Service', () => {
+describe("M06 Order Persistence Service", () => {
   const create = jest.fn();
 
   const tx = {
@@ -69,17 +59,15 @@ describe('M06 Order Persistence Service', () => {
 
   const service = new OrderPersistenceService();
 
-  const now = new Date(
-    '2026-12-05T09:00:00.000Z',
-  );
+  const now = new Date("2026-12-05T09:00:00.000Z");
 
   const userId = 1;
   const quoteId = 123;
-  const key = 'persist-service-0001';
+  const key = "persist-service-0001";
 
   const savedOrder = {
     id: 999,
-    code: 'FH20261205EXAMPLE',
+    code: "FH20261205EXAMPLE",
     items: [
       {
         id: 1001,
@@ -90,7 +78,7 @@ describe('M06 Order Persistence Service', () => {
     statusHistory: [
       {
         id: 2001,
-        toStatus: 'AWAITING_CONFIRMATION',
+        toStatus: "AWAITING_CONFIRMATION",
       },
     ],
   };
@@ -101,13 +89,13 @@ describe('M06 Order Persistence Service', () => {
     const snapshot: ValidatedOrderSnapshot = {
       items: [
         {
-          id: '10',
-          variantId: '101',
-          productId: '1',
-          productName: 'Product A',
-          sku: 'SKU-101',
-          colorName: 'Red',
-          sizeCode: 'M',
+          id: "10",
+          variantId: "101",
+          productId: "1",
+          productName: "Product A",
+          sku: "SKU-101",
+          colorName: "Red",
+          sizeCode: "M",
           quantity: 2,
           originalUnitPrice: 350000,
           discountPercent: 0,
@@ -117,7 +105,7 @@ describe('M06 Order Persistence Service', () => {
       ],
       promotion: {
         snapshotVersion: 1,
-        source: 'CART',
+        source: "CART",
         promotionType: PromotionType.NONE,
         promotionPercent: 0,
         promotionDiscount: 0,
@@ -127,11 +115,11 @@ describe('M06 Order Persistence Service', () => {
         voucherCode: null,
         paymentMethod,
         address: {
-          recipientName: 'Local Customer',
-          phone: '0901234567',
-          email: 'customer@example.test',
-          addressLine: '12 Test Street',
-          province: 'TP.HCM',
+          recipientName: "Local Customer",
+          phone: "0901234567",
+          email: "customer@example.test",
+          addressLine: "12 Test Street",
+          province: "TP.HCM",
           ward: null,
           district: null,
           postalCode: null,
@@ -148,7 +136,7 @@ describe('M06 Order Persistence Service', () => {
       quoteId: String(quoteId),
       confirmed: true,
       confirmedTotalAmount: 730000,
-      note: 'Local persistence test',
+      note: "Local persistence test",
     };
 
     // Only fields used by the real persistence mapper
@@ -165,11 +153,7 @@ describe('M06 Order Persistence Service', () => {
       tx: tx as unknown as Prisma.TransactionClient,
       placement,
       input,
-      identity: buildOrderIdempotencyIdentity(
-        userId,
-        key,
-        input,
-      ),
+      identity: buildOrderIdempotencyIdentity(userId, key, input),
     };
   }
 
@@ -178,10 +162,10 @@ describe('M06 Order Persistence Service', () => {
     target?: unknown,
   ): Prisma.PrismaClientKnownRequestError {
     return new Prisma.PrismaClientKnownRequestError(
-      'Persistence test database error',
+      "Persistence test database error",
       {
         code,
-        clientVersion: 'test',
+        clientVersion: "test",
         ...(target === undefined
           ? {}
           : {
@@ -217,9 +201,7 @@ describe('M06 Order Persistence Service', () => {
 
     expect(tx.orderItem.createMany).not.toHaveBeenCalled();
 
-    expect(
-      tx.orderStatusHistory.create,
-    ).not.toHaveBeenCalled();
+    expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
 
     expect(tx.inventory.update).not.toHaveBeenCalled();
 
@@ -232,58 +214,52 @@ describe('M06 Order Persistence Service', () => {
     expect(tx.paymentSummary.create).not.toHaveBeenCalled();
   });
 
-  it('PS-01 returns the persisted order', async () => {
-    const result = await service.create(
-      makeContext(),
-    );
+  it("PS-01 returns the persisted order", async () => {
+    const result = await service.create(makeContext());
 
     expect(result).toBe(savedOrder);
 
     expect(create).toHaveBeenCalledTimes(1);
   });
 
-  it('PS-02 creates the order for the authenticated customer', async () => {
+  it("PS-02 creates the order for the authenticated customer", async () => {
     await service.create(makeContext());
 
     expect(readCreateArgs().data).toMatchObject({
       userId,
       checkoutQuoteId: quoteId,
       idempotencyKey: key,
-      status: 'AWAITING_CONFIRMATION',
-      paymentMethod: 'COD',
-      paymentStatus: 'UNPAID',
-      deliveryStatus: 'NOT_SHIPPED',
+      status: "AWAITING_CONFIRMATION",
+      paymentMethod: "COD",
+      paymentStatus: "UNPAID",
+      deliveryStatus: "NOT_SHIPPED",
       paymentExpiresAt: null,
       version: 1,
     });
   });
 
-  it('PS-03 persists the MOMO payment deadline', async () => {
-    await service.create(
-      makeContext(PaymentMethod.MOMO),
-    );
+  it("PS-03 persists the MOMO payment deadline", async () => {
+    await service.create(makeContext(PaymentMethod.MOMO));
 
     expect(readCreateArgs().data).toMatchObject({
-      status: 'AWAITING_PAYMENT',
-      paymentMethod: 'MOMO',
-      paymentStatus: 'UNPAID',
-      paymentExpiresAt: new Date(
-        '2026-12-05T09:15:00.000Z',
-      ),
+      status: "AWAITING_PAYMENT",
+      paymentMethod: "MOMO",
+      paymentStatus: "UNPAID",
+      paymentExpiresAt: new Date("2026-12-05T09:15:00.000Z"),
     });
   });
 
-  it('PS-04 creates nested order items', async () => {
+  it("PS-04 creates nested order items", async () => {
     await service.create(makeContext());
 
     expect(readCreateArgs().data.items).toEqual({
       create: [
         {
           variantId: 101,
-          productName: 'Product A',
-          sku: 'SKU-101',
-          colorName: 'Red',
-          sizeCode: 'M',
+          productName: "Product A",
+          sku: "SKU-101",
+          colorName: "Red",
+          sizeCode: "M",
           quantity: 2,
           unitPrice: new Prisma.Decimal(350000),
           lineTotal: new Prisma.Decimal(700000),
@@ -294,50 +270,42 @@ describe('M06 Order Persistence Service', () => {
     });
   });
 
-  it('PS-05 creates the initial COD status history', async () => {
+  it("PS-05 creates the initial COD status history", async () => {
     await service.create(makeContext());
 
-    expect(
-      readCreateArgs().data.statusHistory,
-    ).toEqual({
+    expect(readCreateArgs().data.statusHistory).toEqual({
       create: {
         fromStatus: null,
-        toStatus: 'AWAITING_CONFIRMATION',
+        toStatus: "AWAITING_CONFIRMATION",
         source: StatusSource.CUSTOMER,
         actorId: userId,
-        note: 'Khách hàng tạo đơn hàng.',
+        note: "Khách hàng tạo đơn hàng.",
         createdAt: now,
       },
     });
   });
 
-  it('PS-06 creates the initial MOMO status history', async () => {
-    await service.create(
-      makeContext(PaymentMethod.MOMO),
-    );
+  it("PS-06 creates the initial MOMO status history", async () => {
+    await service.create(makeContext(PaymentMethod.MOMO));
 
-    expect(
-      readCreateArgs().data.statusHistory,
-    ).toMatchObject({
+    expect(readCreateArgs().data.statusHistory).toMatchObject({
       create: {
         fromStatus: null,
-        toStatus: 'AWAITING_PAYMENT',
+        toStatus: "AWAITING_PAYMENT",
         source: StatusSource.CUSTOMER,
         actorId: userId,
       },
     });
   });
 
-  it('PS-07 uses one creation timestamp', async () => {
+  it("PS-07 uses one creation timestamp", async () => {
     await service.create(makeContext());
 
     const { data } = readCreateArgs();
 
     expect(data.createdAt).toEqual(now);
 
-    expect(data.code).toMatch(
-      /^FH20261205[0-9A-F]{16}$/,
-    );
+    expect(data.code).toMatch(/^FH20261205[0-9A-F]{16}$/);
 
     expect(data.statusHistory).toMatchObject({
       create: {
@@ -346,7 +314,7 @@ describe('M06 Order Persistence Service', () => {
     });
   });
 
-  it('PS-08 persists the validated financial amounts', async () => {
+  it("PS-08 persists the validated financial amounts", async () => {
     await service.create(makeContext());
 
     expect(readCreateArgs().data).toMatchObject({
@@ -357,153 +325,118 @@ describe('M06 Order Persistence Service', () => {
     });
   });
 
-  it('PS-09 persists shipping snapshot and hashed note', async () => {
+  it("PS-09 persists shipping snapshot and hashed note", async () => {
     await service.create(makeContext());
 
     expect(readCreateArgs().data).toMatchObject({
-      shipName: 'Local Customer',
-      shipPhone: '0901234567',
-      shipEmail: 'customer@example.test',
-      shipAddress: '12 Test Street',
-      shipProvince: 'TP.HCM',
+      shipName: "Local Customer",
+      shipPhone: "0901234567",
+      shipEmail: "customer@example.test",
+      shipAddress: "12 Test Street",
+      shipProvince: "TP.HCM",
       shipWard: null,
       shipDistrict: null,
       shipPostalCode: null,
-      note: 'Local persistence test',
+      note: "Local persistence test",
     });
   });
 
-  it('PS-10 returns items and initial history in stable order', async () => {
+  it("PS-10 returns items and initial history in stable order", async () => {
     await service.create(makeContext());
 
-    expect(readCreateArgs().include).toEqual(
-      orderPersistenceInclude,
-    );
+    expect(readCreateArgs().include).toEqual(orderPersistenceInclude);
 
     expect(readCreateArgs().include).toEqual({
       items: {
         orderBy: {
-          id: 'asc',
+          id: "asc",
         },
       },
       statusHistory: {
         orderBy: {
-          id: 'asc',
+          id: "asc",
         },
       },
     });
   });
 
   it.each([
-    [['checkoutQuoteId'], 'quote.order'],
-    ['orders_checkoutQuoteId_key', 'quote.order'],
-    [
-      ['userId', 'idempotencyKey'],
-      'idempotencyKey',
-    ],
-    [
-      ['idempotencyKey', 'userId'],
-      'idempotencyKey',
-    ],
-    [
-      'orders_userId_idempotencyKey_key',
-      'idempotencyKey',
-    ],
-    [['code'], 'code'],
-    ['orders_code_key', 'code'],
-  ])(
-    'PS-11 maps known unique target %p to %s',
-    async (target, field) => {
-      create.mockRejectedValueOnce(
-        knownError('P2002', target),
-      );
+    [["checkoutQuoteId"], "quote.order"],
+    ["orders_checkoutQuoteId_key", "quote.order"],
+    [["userId", "idempotencyKey"], "idempotencyKey"],
+    [["idempotencyKey", "userId"], "idempotencyKey"],
+    ["orders_userId_idempotencyKey_key", "idempotencyKey"],
+    [["code"], "code"],
+    ["orders_code_key", "code"],
+  ])("PS-11 maps known unique target %p to %s", async (target, field) => {
+    create.mockRejectedValueOnce(knownError("P2002", target));
 
-      await expect(
-        service.create(makeContext()),
-      ).rejects.toMatchObject({
-        status: 409,
-        response: {
-          code: 'CONFLICT',
-          details: [
-            {
-              field,
-              message: expect.any(String) as string,
-            },
-          ],
-        },
-      });
+    await expect(service.create(makeContext())).rejects.toMatchObject({
+      status: 409,
+      response: {
+        code: "CONFLICT",
+        details: [
+          {
+            field,
+            message: expect.any(String) as string,
+          },
+        ],
+      },
+    });
 
-      expect(create).toHaveBeenCalledTimes(1);
-    },
-  );
+    expect(create).toHaveBeenCalledTimes(1);
+  });
 
-  it('PS-12 preserves an unknown unique violation', async () => {
-    const error = knownError(
-      'P2002',
-      ['unknownField'],
-    );
+  it("PS-12 preserves an unknown unique violation", async () => {
+    const error = knownError("P2002", ["unknownField"]);
 
     create.mockRejectedValueOnce(error);
 
-    await expect(
-      service.create(makeContext()),
-    ).rejects.toBe(error);
+    await expect(service.create(makeContext())).rejects.toBe(error);
   });
 
   it.each([
-    ['PS-13 preserves a unique violation without metadata', 'P2002'],
-    ['PS-14 delegates transaction conflicts to the caller', 'P2034'],
-    ['PS-15 preserves foreign key violations', 'P2003'],
-  ])('%s', async (_description, code) => {
+    ["PS-13 preserves a unique violation without metadata", "P2002"],
+    ["PS-14 delegates transaction conflicts to the caller", "P2034"],
+    ["PS-15 preserves foreign key violations", "P2003"],
+  ])("%s", async (_description, code) => {
     const error = knownError(code);
     create.mockRejectedValueOnce(error);
 
-    await expect(
-      service.create(makeContext()),
-    ).rejects.toBe(error);
+    await expect(service.create(makeContext())).rejects.toBe(error);
   });
 
-  it('PS-16 preserves unexpected database errors', async () => {
-    const error = new Error(
-      'Database unavailable',
-    );
+  it("PS-16 preserves unexpected database errors", async () => {
+    const error = new Error("Database unavailable");
 
     create.mockRejectedValueOnce(error);
 
-    await expect(
-      service.create(makeContext()),
-    ).rejects.toBe(error);
+    await expect(service.create(makeContext())).rejects.toBe(error);
   });
 
-  it('PS-17 rejects inconsistent data before writing', async () => {
+  it("PS-17 rejects inconsistent data before writing", async () => {
     const context = makeContext();
 
     context.placement.financial.totalAmount++;
 
-    await expect(
-      service.create(context),
-    ).rejects.toBeInstanceOf(
+    await expect(service.create(context)).rejects.toBeInstanceOf(
       InternalServerErrorException,
     );
 
     expect(create).not.toHaveBeenCalled();
   });
 
-  it('PS-18 does not retry a code collision inside the transaction', async () => {
-    create.mockRejectedValueOnce(
-      knownError('P2002', ['code']),
-    );
+  it("PS-18 does not retry a code collision inside the transaction", async () => {
+    create.mockRejectedValueOnce(knownError("P2002", ["code"]));
 
-    await expect(
-      service.create(makeContext()),
-    ).rejects.toBeInstanceOf(
+    await expect(service.create(makeContext())).rejects.toBeInstanceOf(
       ConflictException,
     );
 
     expect(create).toHaveBeenCalledTimes(1);
   });
 
-  it('PS-19 does not modify the validated placement', async () => {
+  it("PS-19 does not modify the validated placement", async () => {
     const context = makeContext();
 
     const before = JSON.stringify({
@@ -523,16 +456,11 @@ describe('M06 Order Persistence Service', () => {
     ).toBe(before);
   });
 
-  it('PS-20 preserves a malformed unique target', async () => {
-    const error = knownError(
-      'P2002',
-      ['code', 123],
-    );
+  it("PS-20 preserves a malformed unique target", async () => {
+    const error = knownError("P2002", ["code", 123]);
 
     create.mockRejectedValueOnce(error);
 
-    await expect(
-      service.create(makeContext()),
-    ).rejects.toBe(error);
+    await expect(service.create(makeContext())).rejects.toBe(error);
   });
 });

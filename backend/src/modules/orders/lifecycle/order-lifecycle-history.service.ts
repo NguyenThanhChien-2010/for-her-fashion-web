@@ -1,33 +1,22 @@
-import {
-  Injectable,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from "@nestjs/common";
 
-import {
-  DeliveryStatus,
-  StatusSource,
-  type Prisma,
-} from '@prisma/client';
+import { DeliveryStatus, StatusSource, type Prisma } from "@prisma/client";
 
-import type {
-  LifecyclePersistenceResult,
-} from './order-lifecycle-persistence.service';
+import type { LifecyclePersistenceResult } from "./order-lifecycle-persistence.service";
 
-import { isKiotVietProgress } from './order-kiotviet-progress.rules';
+import { isKiotVietProgress } from "./order-kiotviet-progress.rules";
 
 function isPositiveInt32(value: number): boolean {
-  return (
-    Number.isInteger(value) &&
-    value >= 1 &&
-    value <= 2_147_483_647
-  );
+  return Number.isInteger(value) && value >= 1 && value <= 2_147_483_647;
 }
 
-function isDeliveryOnlyTransition(result: Readonly<LifecyclePersistenceResult>): boolean {
+function isDeliveryOnlyTransition(
+  result: Readonly<LifecyclePersistenceResult>,
+): boolean {
   return (
-    result.fromStatus === 'SHIPPING' &&
-    result.toStatus === 'SHIPPING' &&
-    result.historySource === 'KIOTVIET' &&
+    result.fromStatus === "SHIPPING" &&
+    result.toStatus === "SHIPPING" &&
+    result.historySource === "KIOTVIET" &&
     result.reason === null &&
     result.requiresReturnReconciliation === false &&
     (result.deliveryStatus === DeliveryStatus.FAILED ||
@@ -35,31 +24,27 @@ function isDeliveryOnlyTransition(result: Readonly<LifecyclePersistenceResult>):
   );
 }
 
-function assertCancellationHistory(result: Readonly<LifecyclePersistenceResult>): void {
+function assertCancellationHistory(
+  result: Readonly<LifecyclePersistenceResult>,
+): void {
   const validSource =
-    (
-      result.historySource === 'KIOTVIET' &&
-      (
-        result.fromStatus === 'AWAITING_CONFIRMATION' ||
-        result.fromStatus === 'CONFIRMED'
-      )
-    ) ||
-    (
-      result.historySource === 'SYSTEM' &&
-      result.fromStatus === 'AWAITING_PAYMENT' &&
-      result.reason === 'Payment expired'
-    );
+    (result.historySource === "KIOTVIET" &&
+      (result.fromStatus === "AWAITING_CONFIRMATION" ||
+        result.fromStatus === "CONFIRMED")) ||
+    (result.historySource === "SYSTEM" &&
+      result.fromStatus === "AWAITING_PAYMENT" &&
+      result.reason === "Payment expired");
 
   if (
     !validSource ||
     result.deliveryStatus !== DeliveryStatus.NOT_SHIPPED ||
     result.requiresReturnReconciliation !== false ||
-    typeof result.reason !== 'string' ||
+    typeof result.reason !== "string" ||
     result.reason.trim().length === 0 ||
     Array.from(result.reason).length > 255
   ) {
     throw new InternalServerErrorException(
-      'Invalid cancellation history transition.',
+      "Invalid cancellation history transition.",
     );
   }
 }
@@ -74,46 +59,41 @@ export class OrderLifecycleHistoryService {
       !isPositiveInt32(result.orderId) ||
       !isPositiveInt32(result.previousVersion) ||
       !isPositiveInt32(result.version) ||
-      typeof result.changed !== 'boolean' ||
-      result.version !==
-        result.previousVersion + (result.changed ? 1 : 0)
+      typeof result.changed !== "boolean" ||
+      result.version !== result.previousVersion + (result.changed ? 1 : 0)
     ) {
-      throw new InternalServerErrorException(
-        'Invalid lifecycle result.',
-      );
+      throw new InternalServerErrorException("Invalid lifecycle result.");
     }
 
     if (!result.changed || result.fromStatus === result.toStatus) {
       if (!isDeliveryOnlyTransition(result)) {
         throw new InternalServerErrorException(
           result.changed
-            ? 'Invalid delivery-only transition.'
-            : 'Inconsistent unchanged lifecycle result.',
+            ? "Invalid delivery-only transition."
+            : "Inconsistent unchanged lifecycle result.",
         );
       }
 
       return false;
     }
 
-    if (result.toStatus === 'CANCELLED') {
+    if (result.toStatus === "CANCELLED") {
       assertCancellationHistory(result);
-    } else if (
-      result.toStatus === 'DELIVERY_UNSUCCESSFUL'
-    ) {
+    } else if (result.toStatus === "DELIVERY_UNSUCCESSFUL") {
       if (
-        result.fromStatus !== 'SHIPPING' ||
-        result.historySource !== 'KIOTVIET' ||
+        result.fromStatus !== "SHIPPING" ||
+        result.historySource !== "KIOTVIET" ||
         result.deliveryStatus !== DeliveryStatus.RETURNED ||
         result.requiresReturnReconciliation !== true ||
         result.reason !== null
       ) {
         throw new InternalServerErrorException(
-          'Invalid unsuccessful delivery transition.',
+          "Invalid unsuccessful delivery transition.",
         );
       }
     } else if (!isKiotVietProgress(result)) {
       throw new InternalServerErrorException(
-        'Unsupported lifecycle history transition.',
+        "Unsupported lifecycle history transition.",
       );
     }
 

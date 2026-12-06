@@ -2,24 +2,24 @@ import {
   ConflictException,
   Injectable,
   ServiceUnavailableException,
-} from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+} from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from "../../prisma/prisma.service";
 
 import {
   OrderLifecycleVerificationService,
   type LifecycleVerificationQuery,
-} from './order-lifecycle-verification.service';
+} from "./order-lifecycle-verification.service";
 
-import { OrderLifecyclePaymentService } from './order-lifecycle-payment.service';
-import { OrderLifecycleInventoryService } from './order-lifecycle-inventory.service';
-import { OrderLifecyclePromotionService } from './order-lifecycle-promotion.service';
-import { OrderLifecycleOrchestrationService } from './order-lifecycle-orchestration.service';
-import { OrderLifecycleReplayService } from './order-lifecycle-replay.service';
+import { OrderLifecyclePaymentService } from "./order-lifecycle-payment.service";
+import { OrderLifecycleInventoryService } from "./order-lifecycle-inventory.service";
+import { OrderLifecyclePromotionService } from "./order-lifecycle-promotion.service";
+import { OrderLifecycleOrchestrationService } from "./order-lifecycle-orchestration.service";
+import { OrderLifecycleReplayService } from "./order-lifecycle-replay.service";
 
-import { buildLifecycleEventIdentity } from './order-lifecycle-event.identity';
-import { buildLifecycleRequestHash } from './order-lifecycle-request-hash';
+import { buildLifecycleEventIdentity } from "./order-lifecycle-event.identity";
+import { buildLifecycleRequestHash } from "./order-lifecycle-request-hash";
 
 export interface PaymentExpiryTransactionResult {
   readonly replayed: boolean;
@@ -53,7 +53,7 @@ export class OrderLifecyclePaymentTransactionService {
     const evaluatedAt = command.evaluatedAt;
 
     if (
-      request.operation !== 'PAYMENT_EXPIRED' ||
+      request.operation !== "PAYMENT_EXPIRED" ||
       command.sourceVerified !== true ||
       command.paymentVerified !== true ||
       !(evaluatedAt instanceof Date) ||
@@ -61,13 +61,13 @@ export class OrderLifecyclePaymentTransactionService {
       evaluatedAt.getTime() > Date.now()
     ) {
       throw new ConflictException(
-        'Verified payment expiry evidence is required.',
+        "Verified payment expiry evidence is required.",
       );
     }
 
-    if (request.disposition !== 'VERIFIED_LOCAL_ONLY') {
+    if (request.disposition !== "VERIFIED_LOCAL_ONLY") {
       throw new ServiceUnavailableException(
-        'External payment expiry reconciliation is not enabled.',
+        "External payment expiry reconciliation is not enabled.",
       );
     }
 
@@ -80,46 +80,40 @@ export class OrderLifecyclePaymentTransactionService {
     const identity = {
       ...buildLifecycleEventIdentity({
         orderId,
-        source: 'PAYMENT',
+        source: "PAYMENT",
         sourceEventId,
-        operation: 'PAYMENT_EXPIRED',
+        operation: "PAYMENT_EXPIRED",
       }),
-      scope: 'orders.lifecycle',
+      scope: "orders.lifecycle",
     };
 
     const requestHash = buildLifecycleRequestHash(request);
 
     return this.prisma.$transaction(
-      async tx => {
-        const claim = await this.replay.claim(
-          tx,
-          identity,
-          requestHash,
-        );
+      async (tx) => {
+        const claim = await this.replay.claim(tx, identity, requestHash);
 
-        if (claim.kind === 'REPLAY') {
+        if (claim.kind === "REPLAY") {
           const response = claim.response;
 
           if (
             !response ||
-            typeof response !== 'object' ||
+            typeof response !== "object" ||
             Array.isArray(response) ||
             response.schemaVersion !== 2 ||
-            response.operation !== 'PAYMENT_EXPIRED' ||
+            response.operation !== "PAYMENT_EXPIRED" ||
             response.orderId !== orderId ||
-            response.toStatus !== 'CANCELLED' ||
-            typeof response.version !== 'number' ||
+            response.toStatus !== "CANCELLED" ||
+            typeof response.version !== "number" ||
             !Number.isInteger(response.version) ||
             response.version < 2 ||
             response.inventoryApplied !== true ||
-            (
-              response.promotionOutcome !== 'NONE' &&
-              response.promotionOutcome !== 'REVIEW_REQUIRED' &&
-              response.promotionOutcome !== 'BIRTHDAY_RELEASED'
-            )
+            (response.promotionOutcome !== "NONE" &&
+              response.promotionOutcome !== "REVIEW_REQUIRED" &&
+              response.promotionOutcome !== "BIRTHDAY_RELEASED")
           ) {
             throw new ConflictException(
-              'Stored payment expiry result requires reconciliation.',
+              "Stored payment expiry result requires reconciliation.",
             );
           }
 
@@ -138,12 +132,12 @@ export class OrderLifecyclePaymentTransactionService {
           orderId,
           expectedVersion,
           {
-            source: 'PAYMENT_EXPIRED',
+            source: "PAYMENT_EXPIRED",
             verified: true,
-            paymentOutcome: 'NOT_COLLECTED',
+            paymentOutcome: "NOT_COLLECTED",
             now: evaluationTime,
           },
-          'VERIFIED_LOCAL_ONLY',
+          "VERIFIED_LOCAL_ONLY",
         );
 
         const transition = result.transition;
@@ -153,43 +147,43 @@ export class OrderLifecyclePaymentTransactionService {
           transition.previousVersion !== expectedVersion ||
           transition.version !== expectedVersion + 1 ||
           transition.changed !== true ||
-          transition.fromStatus !== 'AWAITING_PAYMENT' ||
-          transition.toStatus !== 'CANCELLED' ||
-          transition.deliveryStatus !== 'NOT_SHIPPED' ||
-          transition.reason !== 'Payment expired' ||
-          transition.historySource !== 'SYSTEM' ||
+          transition.fromStatus !== "AWAITING_PAYMENT" ||
+          transition.toStatus !== "CANCELLED" ||
+          transition.deliveryStatus !== "NOT_SHIPPED" ||
+          transition.reason !== "Payment expired" ||
+          transition.historySource !== "SYSTEM" ||
           transition.requiresReturnReconciliation !== false ||
           result.historyRecorded !== true ||
           result.eventsRecorded !== 1 ||
-          result.effects.inventory !== 'LOCAL_RELEASE_ELIGIBLE'
+          result.effects.inventory !== "LOCAL_RELEASE_ELIGIBLE"
         ) {
-          throw new ConflictException(
-            'Invalid payment expiry transition.',
-          );
+          throw new ConflictException("Invalid payment expiry transition.");
         }
 
         const inventory = await this.inventory.apply(
           tx,
           transition,
-          'VERIFIED_LOCAL_ONLY',
+          "VERIFIED_LOCAL_ONLY",
         );
 
-        if (inventory.decision !== 'LOCAL_RELEASE_ELIGIBLE' ||
-            inventory.movements.length === 0) {
+        if (
+          inventory.decision !== "LOCAL_RELEASE_ELIGIBLE" ||
+          inventory.movements.length === 0
+        ) {
           throw new ConflictException(
-            'Inventory release did not produce a valid result.',
+            "Inventory release did not produce a valid result.",
           );
         }
 
         const promotionOutcome = await this.promotion.apply(
           tx,
           transition,
-          'VERIFIED_LOCAL_ONLY',
+          "VERIFIED_LOCAL_ONLY",
         );
 
         const response = {
           schemaVersion: 2,
-          operation: 'PAYMENT_EXPIRED',
+          operation: "PAYMENT_EXPIRED",
           orderId,
           previousVersion: transition.previousVersion,
           version: transition.version,

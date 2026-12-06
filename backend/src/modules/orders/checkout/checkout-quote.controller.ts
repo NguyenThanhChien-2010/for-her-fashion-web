@@ -1,27 +1,19 @@
-import {
-  Body,
-  Controller,
-  HttpCode,
-  HttpStatus,
-  Post,
-} from '@nestjs/common';
-import { UserRole } from '@prisma/client';
+import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common";
+import { UserRole } from "@prisma/client";
 
-import { CurrentUser } from '../../../common/decorators/current-user.decorator';
-import type { AuthenticatedUser } from '../../../common/decorators/current-user.decorator';
-import { Roles } from '../../../common/decorators/roles.decorator';
+import { CurrentUser } from "../../../common/decorators/current-user.decorator";
+import type { AuthenticatedUser } from "../../../common/decorators/current-user.decorator";
+import { Roles } from "../../../common/decorators/roles.decorator";
 
-import { CheckoutQuoteDto } from './checkout-quote.dto';
-import { CheckoutQuoteApplicationService } from './checkout-quote-application.service';
+import { CheckoutQuoteDto } from "./checkout-quote.dto";
+import { CheckoutQuoteApplicationService } from "./checkout-quote-application.service";
 
-@Controller('checkout')
+@Controller("checkout")
 @Roles(UserRole.CUSTOMER)
 export class CheckoutQuoteController {
-  constructor(
-    private readonly checkout: CheckoutQuoteApplicationService,
-  ) {}
+  constructor(private readonly checkout: CheckoutQuoteApplicationService) {}
 
-  @Post('quotes')
+  @Post("quotes")
   @HttpCode(HttpStatus.OK)
   create(
     @CurrentUser() user: AuthenticatedUser,

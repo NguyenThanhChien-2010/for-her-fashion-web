@@ -1,14 +1,11 @@
-import {
-  ConflictException,
-  Injectable,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from "@nestjs/common";
 
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from "@prisma/client";
 
 import {
   apiErrorPayload,
   ErrorCode,
-} from '../../../../common/errors/api-error';
+} from "../../../../common/errors/api-error";
 
 @Injectable()
 export class OrderDuplicateGuard {
@@ -42,7 +39,7 @@ export class OrderDuplicateGuard {
       throw new ConflictException(
         apiErrorPayload(
           ErrorCode.CONFLICT,
-          'Yêu cầu đặt hàng này đã được sử dụng để tạo đơn hàng.',
+          "Yêu cầu đặt hàng này đã được sử dụng để tạo đơn hàng.",
         ),
       );
     }

@@ -3,9 +3,9 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
-} from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
-import type { KiotVietOrderSnapshot } from '../../kiotviet/kiotviet.types';
+} from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
+import type { KiotVietOrderSnapshot } from "../../kiotviet/kiotviet.types";
 
 export interface KiotVietSourceInspection {
   readonly orderId: number;
@@ -13,33 +13,31 @@ export interface KiotVietSourceInspection {
   readonly sourceModifiedAt: Date;
   readonly sourceStatus: string;
   readonly mappedOrderStatus: string;
-  readonly outcome: 'STALE' | 'DUPLICATE' | 'CANDIDATE';
+  readonly outcome: "STALE" | "DUPLICATE" | "CANDIDATE";
   readonly requiresTrustedVerification: true;
 }
 
 const supportedStatuses = new Set<string>([
-  'AWAITING_PAYMENT',
-  'AWAITING_CONFIRMATION',
-  'CONFIRMED',
-  'PREPARING',
-  'SHIPPING',
-  'DELIVERED',
-  'CANCELLED',
-  'DELIVERY_UNSUCCESSFUL',
+  "AWAITING_PAYMENT",
+  "AWAITING_CONFIRMATION",
+  "CONFIRMED",
+  "PREPARING",
+  "SHIPPING",
+  "DELIVERED",
+  "CANCELLED",
+  "DELIVERY_UNSUCCESSFUL",
 ]);
 
 function readSourceModifiedAt(rawTimestamp: unknown): Date {
   // Require an explicit timezone and a modification timestamp.
   // Never substitute local time or the creation timestamp.
   if (
-    typeof rawTimestamp !== 'string' ||
+    typeof rawTimestamp !== "string" ||
     !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(
       rawTimestamp,
     )
   ) {
-    throw new BadRequestException(
-      'Invalid source modification timestamp.',
-    );
+    throw new BadRequestException("Invalid source modification timestamp.");
   }
 
   const year = Number(rawTimestamp.slice(0, 4));
@@ -49,13 +47,21 @@ function readSourceModifiedAt(rawTimestamp: unknown): Date {
   const minute = Number(rawTimestamp.slice(14, 16));
   const second = Number(rawTimestamp.slice(17, 19));
 
-  const leapYear =
-    year % 4 === 0 &&
-    (year % 100 !== 0 || year % 400 === 0);
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
 
   const monthDays = [
-    31, leapYear ? 29 : 28, 31, 30, 31, 30,
-    31, 31, 30, 31, 30, 31,
+    31,
+    leapYear ? 29 : 28,
+    31,
+    30,
+    31,
+    30,
+    31,
+    31,
+    30,
+    31,
+    30,
+    31,
   ];
 
   const sourceModifiedAt = new Date(rawTimestamp);
@@ -72,9 +78,7 @@ function readSourceModifiedAt(rawTimestamp: unknown): Date {
     !Number.isFinite(sourceModifiedAt.getTime()) ||
     sourceModifiedAt.getTime() > Date.now()
   ) {
-    throw new BadRequestException(
-      'Invalid source modification timestamp.',
-    );
+    throw new BadRequestException("Invalid source modification timestamp.");
   }
 
   return sourceModifiedAt;
@@ -107,18 +111,16 @@ export class OrderLifecycleKiotVietSourceService {
       snapshot.branchId !== expectedBranchId ||
       !Number.isSafeInteger(snapshot.status) ||
       snapshot.status < 0 ||
-      typeof snapshot.code !== 'string' ||
+      typeof snapshot.code !== "string" ||
       snapshot.code.length < 1 ||
       snapshot.code.length > 64 ||
       snapshot.code.trim() !== snapshot.code ||
-      typeof snapshot.statusValue !== 'string' ||
+      typeof snapshot.statusValue !== "string" ||
       snapshot.statusValue.length < 1 ||
       snapshot.statusValue.length > 40 ||
       snapshot.statusValue.trim() !== snapshot.statusValue
     ) {
-      throw new BadRequestException(
-        'Invalid KiotViet source identity.',
-      );
+      throw new BadRequestException("Invalid KiotViet source identity.");
     }
 
     const sourceModifiedAt = readSourceModifiedAt(snapshot.modifiedDate);
@@ -134,7 +136,7 @@ export class OrderLifecycleKiotVietSourceService {
     `;
 
     if (locked.length !== 1 || locked[0].id !== orderId) {
-      throw new NotFoundException('Order not found.');
+      throw new NotFoundException("Order not found.");
     }
 
     const link = await tx.kiotvietOrderLink.findUnique({
@@ -147,7 +149,7 @@ export class OrderLifecycleKiotVietSourceService {
       link.kiotvietCode !== sourceCode
     ) {
       throw new ConflictException(
-        'KiotViet source does not match the order link.',
+        "KiotViet source does not match the order link.",
       );
     }
 
@@ -164,38 +166,29 @@ export class OrderLifecycleKiotVietSourceService {
       !supportedStatuses.has(mapping.orderStatus)
     ) {
       throw new ConflictException(
-        'KiotViet status mapping requires reconciliation.',
+        "KiotViet status mapping requires reconciliation.",
       );
     }
 
-    let outcome: KiotVietSourceInspection['outcome'] =
-      'CANDIDATE';
+    let outcome: KiotVietSourceInspection["outcome"] = "CANDIDATE";
 
     const watermark = link.lastSourceModifiedAt;
 
     if (watermark !== null) {
       if (!Number.isFinite(watermark.getTime())) {
-        throw new ConflictException(
-          'Stored source watermark is invalid.',
-        );
+        throw new ConflictException("Stored source watermark is invalid.");
       }
 
-      if (
-        sourceModifiedAt.getTime() <
-        watermark.getTime()
-      ) {
-        outcome = 'STALE';
-      } else if (
-        sourceModifiedAt.getTime() ===
-        watermark.getTime()
-      ) {
+      if (sourceModifiedAt.getTime() < watermark.getTime()) {
+        outcome = "STALE";
+      } else if (sourceModifiedAt.getTime() === watermark.getTime()) {
         if (link.lastKvStatus !== sourceStatus) {
           throw new ConflictException(
-            'Conflicting source statuses at the same timestamp.',
+            "Conflicting source statuses at the same timestamp.",
           );
         }
 
-        outcome = 'DUPLICATE';
+        outcome = "DUPLICATE";
       }
     }
 

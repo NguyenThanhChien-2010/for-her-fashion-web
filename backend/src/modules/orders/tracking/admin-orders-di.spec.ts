@@ -1,19 +1,19 @@
-import { ConfigModule } from '@nestjs/config';
-import { Test } from '@nestjs/testing';
+import { ConfigModule } from "@nestjs/config";
+import { Test } from "@nestjs/testing";
 
-import { CommonModule } from '../../../common/common.module';
-import { PrismaService } from '../../prisma/prisma.service';
-import { OrdersModule } from '../orders.module';
+import { CommonModule } from "../../../common/common.module";
+import { PrismaService } from "../../prisma/prisma.service";
+import { OrdersModule } from "../orders.module";
 
-import { AdminOrdersController } from './admin-orders.controller';
-import { AdminAccountOrdersController } from './admin-account-orders.controller';
-import { AdminOrderListService } from './admin-order-list.service';
-import { AdminOrderDetailService } from './admin-order-detail.service';
-import { AdminOrderHistoryService } from './admin-order-history.service';
-import { AdminAccountOrderListService } from './admin-account-order-list.service';
+import { AdminOrdersController } from "./admin-orders.controller";
+import { AdminAccountOrdersController } from "./admin-account-orders.controller";
+import { AdminOrderListService } from "./admin-order-list.service";
+import { AdminOrderDetailService } from "./admin-order-detail.service";
+import { AdminOrderHistoryService } from "./admin-order-history.service";
+import { AdminAccountOrderListService } from "./admin-account-order-list.service";
 
-describe('M06 admin order tracking DI', () => {
-  it('resolves both controllers and all four real services', async () => {
+describe("M06 admin order tracking DI", () => {
+  it("resolves both controllers and all four real services", async () => {
     const prisma = {
       $connect: jest.fn(),
       $disconnect: jest.fn(),
@@ -63,7 +63,6 @@ describe('M06 admin order tracking DI', () => {
 
       expect(prisma.$connect).not.toHaveBeenCalled();
       expect(prisma.$transaction).not.toHaveBeenCalled();
-
     } finally {
       await moduleRef.close();
     }

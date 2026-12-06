@@ -1,15 +1,12 @@
-
-import { BadRequestException } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { BadRequestException } from "@nestjs/common";
+import { createHash } from "node:crypto";
 
 import {
   buildLifecycleEventIdentity,
   type LifecycleEventIdentityInput,
-} from './order-lifecycle-event.identity';
+} from "./order-lifecycle-event.identity";
 
-import type {
-  InventorySourceDisposition,
-} from './order-lifecycle-effects.policy';
+import type { InventorySourceDisposition } from "./order-lifecycle-effects.policy";
 
 interface RequestBase {
   readonly orderId: number;
@@ -17,49 +14,35 @@ interface RequestBase {
 }
 
 export type LifecycleHashRequest =
-  | (
-      RequestBase & {
-        readonly operation: 'CANCEL';
-        readonly reason: string;
-        readonly disposition: InventorySourceDisposition;
-      }
-    )
-  | (
-      RequestBase & {
-        readonly operation: 'PAYMENT_EXPIRED';
-        readonly paymentOutcome: 'NOT_COLLECTED';
-        readonly disposition: InventorySourceDisposition;
-      }
-    )
-  | (
-      RequestBase & {
-        readonly operation:
-          | 'DELIVERY_FAILED'
-          | 'DELIVERY_RETURNING';
-        readonly occurredAt: Date;
-      }
-    )
-  | (
-      RequestBase & {
-        readonly operation: 'DELIVERY_RETURN_RECEIVED';
-        readonly receiptId: number;
-        readonly sourceDocumentId: string;
-      }
-    );
+  | (RequestBase & {
+      readonly operation: "CANCEL";
+      readonly reason: string;
+      readonly disposition: InventorySourceDisposition;
+    })
+  | (RequestBase & {
+      readonly operation: "PAYMENT_EXPIRED";
+      readonly paymentOutcome: "NOT_COLLECTED";
+      readonly disposition: InventorySourceDisposition;
+    })
+  | (RequestBase & {
+      readonly operation: "DELIVERY_FAILED" | "DELIVERY_RETURNING";
+      readonly occurredAt: Date;
+    })
+  | (RequestBase & {
+      readonly operation: "DELIVERY_RETURN_RECEIVED";
+      readonly receiptId: number;
+      readonly sourceDocumentId: string;
+    });
 
 function invalid(): never {
-  throw new BadRequestException(
-    'Invalid lifecycle hash request.',
-  );
+  throw new BadRequestException("Invalid lifecycle hash request.");
 }
 
-function validDisposition(
-  disposition: InventorySourceDisposition,
-): boolean {
+function validDisposition(disposition: InventorySourceDisposition): boolean {
   return (
-    disposition === 'VERIFIED_LOCAL_ONLY' ||
-    disposition === 'VERIFIED_KIOTVIET' ||
-    disposition === 'UNKNOWN'
+    disposition === "VERIFIED_LOCAL_ONLY" ||
+    disposition === "VERIFIED_KIOTVIET" ||
+    disposition === "UNKNOWN"
   );
 }
 
@@ -69,24 +52,20 @@ export function buildLifecycleRequestHash(
   const identityInput: LifecycleEventIdentityInput = {
     orderId: request.orderId,
 
-    source:
-      request.operation === 'PAYMENT_EXPIRED'
-        ? 'PAYMENT'
-        : 'KIOTVIET',
+    source: request.operation === "PAYMENT_EXPIRED" ? "PAYMENT" : "KIOTVIET",
 
     sourceEventId: request.sourceEventId,
     operation: request.operation,
   };
 
-  const identity =
-    buildLifecycleEventIdentity(identityInput);
+  const identity = buildLifecycleEventIdentity(identityInput);
 
   let payload: Record<string, string | number>;
 
   switch (request.operation) {
-    case 'CANCEL': {
+    case "CANCEL": {
       if (
-        typeof request.reason !== 'string' ||
+        typeof request.reason !== "string" ||
         request.reason.trim().length === 0 ||
         Array.from(request.reason.trim()).length > 255 ||
         !validDisposition(request.disposition)
@@ -102,9 +81,9 @@ export function buildLifecycleRequestHash(
       break;
     }
 
-    case 'PAYMENT_EXPIRED': {
+    case "PAYMENT_EXPIRED": {
       if (
-        request.paymentOutcome !== 'NOT_COLLECTED' ||
+        request.paymentOutcome !== "NOT_COLLECTED" ||
         !validDisposition(request.disposition)
       ) {
         return invalid();
@@ -118,8 +97,8 @@ export function buildLifecycleRequestHash(
       break;
     }
 
-    case 'DELIVERY_FAILED':
-    case 'DELIVERY_RETURNING': {
+    case "DELIVERY_FAILED":
+    case "DELIVERY_RETURNING": {
       if (
         !(request.occurredAt instanceof Date) ||
         !Number.isFinite(request.occurredAt.getTime())
@@ -134,16 +113,15 @@ export function buildLifecycleRequestHash(
       break;
     }
 
-    case 'DELIVERY_RETURN_RECEIVED': {
+    case "DELIVERY_RETURN_RECEIVED": {
       if (
         !Number.isInteger(request.receiptId) ||
         request.receiptId < 1 ||
         request.receiptId > 2_147_483_647 ||
-        typeof request.sourceDocumentId !== 'string' ||
+        typeof request.sourceDocumentId !== "string" ||
         request.sourceDocumentId.length === 0 ||
         request.sourceDocumentId.length > 100 ||
-        request.sourceDocumentId.trim() !==
-          request.sourceDocumentId
+        request.sourceDocumentId.trim() !== request.sourceDocumentId
       ) {
         return invalid();
       }
@@ -160,7 +138,7 @@ export function buildLifecycleRequestHash(
       return invalid();
   }
 
-  return createHash('sha256')
+  return createHash("sha256")
     .update(
       JSON.stringify({
         schemaVersion: 1,
@@ -171,5 +149,5 @@ export function buildLifecycleRequestHash(
         payload,
       }),
     )
-    .digest('hex');
+    .digest("hex");
 }

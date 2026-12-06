@@ -8,19 +8,13 @@ import {
   MaxLength,
   Min,
   ValidateIf,
-} from 'class-validator';
+} from "class-validator";
 
-import {
-  POSITIVE_INT32_ID_PATTERN,
-} from '../../../../common/validators/positive-int32-id';
+import { POSITIVE_INT32_ID_PATTERN } from "../../../../common/validators/positive-int32-id";
 
-import {
-  MAX_VND_AMOUNT,
-} from '../../../vouchers/voucher.rules';
+import { MAX_VND_AMOUNT } from "../../../vouchers/voucher.rules";
 
-import {
-  ORDER_NOTE_MAX_LENGTH,
-} from '../order-placement.constants';
+import { ORDER_NOTE_MAX_LENGTH } from "../order-placement.constants";
 
 export class OrderCreateDto {
   @IsDefined()
