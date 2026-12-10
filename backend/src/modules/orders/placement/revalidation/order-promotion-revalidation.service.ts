@@ -98,6 +98,7 @@ export class OrderPromotionRevalidationService {
     const totals = this.recalculateTotals(
       prepared.items,
       current.discountAmount,
+      expected.address,
     );
 
     const fields = [
@@ -164,9 +165,10 @@ export class OrderPromotionRevalidationService {
   private recalculateTotals(
     items: PreparedOrderCheckout["items"],
     discountAmount: number,
+    destination: ValidatedOrderSnapshot["promotion"]["address"],
   ): ReturnType<typeof calculateQuoteTotals> {
     try {
-      return calculateQuoteTotals(items, discountAmount);
+      return calculateQuoteTotals(items, discountAmount, destination);
     } catch (error) {
       if (error instanceof UnprocessableEntityException) {
         return this.conflict("totals");

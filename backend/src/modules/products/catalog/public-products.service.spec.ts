@@ -327,6 +327,46 @@ describe('BE-02 PublicProductsService', () => {
     });
   });
 
+  it('LIST: lọc đồng thời sản phẩm mới và bán chạy', async () => {
+    await service.findAll({
+      isNew: 'true',
+      isBestSeller: 'true',
+      sort: 'NEWEST',
+    });
+
+    expect(prisma.product.count).toHaveBeenCalledWith({
+      where: {
+        status: ProductStatus.ACTIVE,
+        isNew: true,
+        isBestSeller: true,
+      },
+    });
+  });
+
+  it('LIST: cho phép lọc chính xác sản phẩm không có nhãn', async () => {
+    await service.findAll({
+      isNew: 'false',
+      isBestSeller: 'false',
+      sort: 'NEWEST',
+    });
+
+    expect(prisma.product.count).toHaveBeenCalledWith({
+      where: {
+        status: ProductStatus.ACTIVE,
+        isNew: false,
+        isBestSeller: false,
+      },
+    });
+  });
+
+  it('LIST: nhãn nâng cao không hợp lệ trả 400', async () => {
+    await expect(
+      service.findAll({ isBestSeller: 'yes' }),
+    ).rejects.toMatchObject({ status: 400 });
+
+    expect(prisma.product.count).not.toHaveBeenCalled();
+  });
+
   it('LIST: có từ khóa mặc định sắp xếp theo RELEVANCE', async () => {
     await service.findAll({ q: 'áo dài' });
 

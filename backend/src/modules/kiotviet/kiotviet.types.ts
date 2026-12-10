@@ -16,6 +16,15 @@ export interface KiotVietPage<T> {
   data: T[];
 }
 
+export interface KiotVietBranch {
+  id: number;
+  branchName: string;
+  address?: string;
+  locationName?: string;
+  retailerId?: number;
+  isActive?: boolean;
+}
+
 export interface KiotVietOrderDetail {
   productId: number;
   productCode: string;
@@ -24,6 +33,9 @@ export interface KiotVietOrderDetail {
   price: number;
   discount?: number;
   note?: string;
+  OrderDetailTaxs?: Array<{
+    TaxId: number;
+  }>;
 }
 
 export interface KiotVietOrderRequest {
@@ -32,7 +44,7 @@ export interface KiotVietOrderRequest {
   branchId: number;
   discount: number;
   description: string;
-  method: 'Cash' | 'Transfer';
+  method: "Cash" | "Transfer";
   totalPayment: number;
   makeInvoice: false;
   orderDetails: KiotVietOrderDetail[];
@@ -41,7 +53,7 @@ export interface KiotVietOrderRequest {
     receiver: string;
     contactNumber: string;
     address: string;
-    locationName: string;
+    locationName?: string;
   };
   customer: {
     code: string;
@@ -73,6 +85,33 @@ export interface KiotVietProduct {
   code: string;
   name: string;
   inventories?: Array<{ branchId: number; onHand: number }>;
+  saleTax?: {
+    taxId: number;
+    value?: number;
+    name?: string;
+  };
+}
+
+export interface KiotVietCategory {
+  categoryId: number;
+  categoryName: string;
+  parentId?: number;
+}
+
+export interface KiotVietProductUpsertRequest {
+  name: string;
+  code: string;
+  fullName: string;
+  categoryId: number;
+  allowsSale: boolean;
+  description?: string;
+  hasVariants: false;
+  unit: string;
+  basePrice: number;
+  attributes: Array<{
+    attributeName: string;
+    attributeValue: string;
+  }>;
 }
 
 export interface KiotVietCustomer {

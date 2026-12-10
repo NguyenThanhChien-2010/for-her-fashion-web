@@ -34,7 +34,10 @@ export class OrderOutboxIntegrationService {
     ) {
       return this.invalid();
     }
-    if (order.paymentMethod === PaymentMethod.MOMO) {
+    if (
+      order.paymentMethod === PaymentMethod.MOMO ||
+      order.paymentMethod === PaymentMethod.VNPAY
+    ) {
       if (
         order.status !== "AWAITING_PAYMENT" ||
         !(order.paymentExpiresAt instanceof Date) ||

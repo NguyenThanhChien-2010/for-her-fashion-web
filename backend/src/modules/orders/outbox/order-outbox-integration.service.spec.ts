@@ -40,6 +40,10 @@ describe("M06 KiotViet outbox integration", () => {
     status: "AWAITING_PAYMENT",
     paymentExpiresAt: new Date("2026-12-05T09:15:00Z"),
   });
+  const vnpay = (): PersistedOrder => ({
+    ...momo(),
+    paymentMethod: PaymentMethod.VNPAY,
+  });
   beforeEach(() => {
     jest.resetAllMocks();
     enqueue.mockResolvedValue(row);
@@ -63,6 +67,12 @@ describe("M06 KiotViet outbox integration", () => {
   });
   it("OB-02 defers unpaid MOMO", async () => {
     await expect(service.enqueueForNewOrder(tx, momo())).resolves.toEqual({
+      kind: "AWAITING_PAYMENT",
+    });
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+  it("defers unpaid VNPAY until the signed callback confirms payment", async () => {
+    await expect(service.enqueueForNewOrder(tx, vnpay())).resolves.toEqual({
       kind: "AWAITING_PAYMENT",
     });
     expect(enqueue).not.toHaveBeenCalled();

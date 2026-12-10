@@ -21,12 +21,74 @@ import { cartVariantSelect, toCartItem } from "../../cart/cart-item.mapper";
 
 import { MAX_VND_AMOUNT } from "../../vouchers/voucher.rules";
 
-export const CHECKOUT_SHIPPING_FEE = 30_000;
+export const CHECKOUT_INNER_CITY_SHIPPING_FEE = 25_000;
+export const CHECKOUT_OUTER_CITY_SHIPPING_FEE = 30_000;
+export const CHECKOUT_FREE_SHIPPING_THRESHOLD = 1_000_000;
+
+const INNER_CITY_DISTRICTS = new Set([
+  "quan 1",
+  "quan 3",
+  "quan 4",
+  "quan 5",
+  "quan 6",
+  "quan 8",
+  "quan 10",
+  "quan 11",
+  "binh tan",
+  "phu nhuan",
+  "tan binh",
+  "tan phu",
+]);
 
 export interface QuotePriceItem {
   originalUnitPrice: number;
   unitPrice: number;
   quantity: number;
+}
+
+interface ShippingDestination {
+  province: string;
+  district: string | null;
+}
+
+function normalizeLocation(value: string): string {
+  return value
+    .normalize("NFD")
+    .replaceAll(/[\u0300-\u036f]/g, "")
+    .replaceAll("đ", "d")
+    .replaceAll("Đ", "D")
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function isHoChiMinhCity(province: string): boolean {
+  const normalized = normalizeLocation(province);
+  return (
+    normalized === "tp hcm" ||
+    normalized === "tphcm" ||
+    normalized === "ho chi minh" ||
+    normalized === "thanh pho ho chi minh"
+  );
+}
+
+export function calculateShippingFee(
+  destination: ShippingDestination | undefined,
+  merchandisePayable: number,
+): number {
+  if (merchandisePayable > CHECKOUT_FREE_SHIPPING_THRESHOLD) {
+    return 0;
+  }
+
+  if (
+    destination?.district &&
+    isHoChiMinhCity(destination.province) &&
+    INNER_CITY_DISTRICTS.has(normalizeLocation(destination.district))
+  ) {
+    return CHECKOUT_INNER_CITY_SHIPPING_FEE;
+  }
+
+  return CHECKOUT_OUTER_CITY_SHIPPING_FEE;
 }
 
 function invalid(message: string): never {
@@ -42,6 +104,7 @@ function conflict(message: string): never {
 export function calculateQuoteTotals(
   items: ReadonlyArray<QuotePriceItem>,
   promotionDiscount = 0,
+  destination?: ShippingDestination,
 ) {
   if (items.length === 0) {
     return invalid("Cần ít nhất một sản phẩm.");
@@ -84,8 +147,9 @@ export function calculateQuoteTotals(
 
   const discountAmount = subtotal - merchandiseSubtotal + promotionDiscount;
 
-  const totalAmount =
-    merchandiseSubtotal - promotionDiscount + CHECKOUT_SHIPPING_FEE;
+  const merchandisePayable = merchandiseSubtotal - promotionDiscount;
+  const shippingFee = calculateShippingFee(destination, merchandisePayable);
+  const totalAmount = merchandisePayable + shippingFee;
 
   if (totalAmount > MAX_VND_AMOUNT) {
     return invalid("Tổng tiền vượt giới hạn hỗ trợ.");
@@ -95,7 +159,7 @@ export function calculateQuoteTotals(
     subtotal,
     merchandiseSubtotal,
     discountAmount,
-    shippingFee: CHECKOUT_SHIPPING_FEE,
+    shippingFee,
     totalAmount,
   };
 }
@@ -184,7 +248,11 @@ export class CheckoutQuoteService {
       discountAmount,
       shippingFee,
       totalAmount,
-    } = calculateQuoteTotals(items, promotion.discountAmount);
+    } = calculateQuoteTotals(
+      items,
+      promotion.discountAmount,
+      shippingAddress,
+    );
 
     // Preserve promotion information at quote time.
     const promotionSnapshot = {

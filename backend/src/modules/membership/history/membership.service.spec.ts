@@ -10,7 +10,8 @@ const policy = {
   birthdayWindowDaysAfter: 15,
   unrankedBirthdayThreshold: 3_000_000,
   unrankedBirthdayDiscountPercent: 10,
-  inactivityDowngradeEnabled: false as const,
+  inactivityDowngradeEnabled: true,
+  inactivityDowngradeMonths: 6,
   tiers: [
     {
       tier: "LOYAL" as const,

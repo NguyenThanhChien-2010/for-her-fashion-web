@@ -86,7 +86,7 @@ export class OrderLifecyclePaymentService {
 
     if (
       order.status !== "AWAITING_PAYMENT" ||
-      order.paymentMethod !== "MOMO" ||
+      (order.paymentMethod !== "MOMO" && order.paymentMethod !== "VNPAY") ||
       order.paymentStatus !== "UNPAID" ||
       order.deliveryStatus !== "NOT_SHIPPED" ||
       order.deliveredAt !== null ||
@@ -120,7 +120,7 @@ export class OrderLifecyclePaymentService {
           { verifiedAt: null },
           { refundedAmount: { not: 0 } },
           { reservedRefundAmount: { not: 0 } },
-          { method: { not: "MOMO" } },
+          { method: { not: order.paymentMethod } },
         ],
       },
     });

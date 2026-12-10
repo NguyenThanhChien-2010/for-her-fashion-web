@@ -83,7 +83,6 @@ export function mapOrderToKiotViet(
       receiver: order.shipName,
       contactNumber: order.shipPhone,
       address,
-      locationName: order.shipProvince,
     },
     customer: {
       code: `WEB-${order.userId}`,

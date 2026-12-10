@@ -114,6 +114,20 @@ export class PublicProductsController {
     example: true,
   })
   @ApiQuery({
+    name: 'isBestSeller',
+    required: false,
+    type: Boolean,
+    example: true,
+    description: 'Chỉ lấy sản phẩm được gắn nhãn Best Seller.',
+  })
+  @ApiQuery({
+    name: 'isNew',
+    required: false,
+    type: Boolean,
+    example: true,
+    description: 'Chỉ lấy sản phẩm được gắn nhãn New.',
+  })
+  @ApiQuery({
     name: 'minPrice',
     required: false,
     type: Number,

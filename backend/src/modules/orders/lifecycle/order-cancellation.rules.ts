@@ -70,7 +70,7 @@ export function evaluateOrderCancellation(
 
   if (
     order.status !== "AWAITING_PAYMENT" ||
-    order.paymentMethod !== "MOMO" ||
+    (order.paymentMethod !== "MOMO" && order.paymentMethod !== "VNPAY") ||
     order.paymentStatus !== "UNPAID"
   ) {
     throw new ConflictException(

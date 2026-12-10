@@ -10,6 +10,7 @@ import type {
   KiotVietOrderRequest,
   KiotVietOrderSnapshot,
   KiotVietPage,
+  KiotVietProduct,
 } from '../kiotviet.types';
 import {
   mapOrderToKiotViet,
@@ -37,16 +38,36 @@ export class KiotVietOrderService {
     });
   }
 
-  buildCreateRequest(order: OrderForKiotViet): KiotVietOrderRequest {
+  async buildCreateRequest(
+    order: OrderForKiotViet,
+  ): Promise<KiotVietOrderRequest> {
     const branchId = this.config.get<number>('KIOT_BRANCH_ID');
     if (!branchId || !Number.isInteger(branchId) || branchId <= 0) {
       throw new KiotVietApiError('Thiếu hoặc sai cấu hình KIOT_BRANCH_ID.');
     }
-    return mapOrderToKiotViet(
+    const request = mapOrderToKiotViet(
       order,
       branchId,
       this.config.get<boolean>('KIOT_TEST_MODE', false),
     );
+    const orderDetails = await Promise.all(
+      request.orderDetails.map(async (detail) => {
+        const product = await this.client.get<KiotVietProduct>(
+          `${KIOT_ENDPOINTS.products}/code/${encodeURIComponent(detail.productCode)}`,
+        );
+        const taxId = product.saleTax?.taxId;
+        if (!Number.isSafeInteger(taxId) || Number(taxId) <= 0) {
+          throw new KiotVietApiError(
+            `SKU ${detail.productCode} chưa có mức thuế bán hàng hợp lệ trên KiotViet.`,
+          );
+        }
+        return {
+          ...detail,
+          OrderDetailTaxs: [{ TaxId: Number(taxId) }],
+        };
+      }),
+    );
+    return { ...request, orderDetails };
   }
 
   create(request: KiotVietOrderRequest): Promise<KiotVietOrderSnapshot> {

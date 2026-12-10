@@ -46,7 +46,7 @@ export class OrderLifecyclePromotionService {
       order?.status !== "CANCELLED" ||
       order.version !== transition.version ||
       order.paymentStatus !== "UNPAID" ||
-      order.paymentMethod !== "MOMO" ||
+      (order.paymentMethod !== "MOMO" && order.paymentMethod !== "VNPAY") ||
       order.deliveryStatus !== "NOT_SHIPPED" ||
       order.deliveredAt !== null
     ) {
