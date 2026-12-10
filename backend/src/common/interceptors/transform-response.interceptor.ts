@@ -53,8 +53,9 @@ export class TransformResponseInterceptor<T>
     response.setHeader('X-Request-ID', traceId);
     request.traceId = traceId;
 
+    const handler = context.getHandler?.();
     if (
-      Reflect.getMetadata(RAW_RESPONSE_METADATA, context.getHandler()) === true
+      handler && Reflect.getMetadata(RAW_RESPONSE_METADATA, handler) === true
     ) {
       return next.handle() as unknown as Observable<
         ApiSuccessResponse<T> | undefined
