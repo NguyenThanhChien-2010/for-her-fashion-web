@@ -31,17 +31,18 @@ export class VnpaySignatureService {
           key !== "vnp_SecureHashType" &&
           params[key] !== "",
       )
-      .sort()
+      .sort((left, right) => left.localeCompare(right, "en"))
       .map((key) => `${this.encode(key)}=${this.encode(params[key])}`)
       .join("&");
   }
 
   private encode(value: string): string {
     return encodeURIComponent(value)
-      .replace(/%20/g, "+")
+      .replaceAll("%20", "+")
       .replace(
         /[!'()*]/g,
-        (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+        (character) =>
+          `%${character.codePointAt(0)!.toString(16).toUpperCase()}`,
       );
   }
 }

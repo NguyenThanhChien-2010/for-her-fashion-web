@@ -5,24 +5,21 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import {
-  OutboxStatus,
   PaymentMethod,
   PaymentStatus,
   type Payment,
   Prisma,
-  StatusSource,
-  SyncType,
   TransactionStatus,
 } from "@prisma/client";
 import { createHash } from "node:crypto";
 
 import { POSITIVE_INT32_ID_PATTERN } from "../../../common/validators/positive-int32-id";
-import { orderPushKey } from "../../orders/outbox/order-outbox-integration.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import {
   VnpayAttemptRequestDto,
   VnpayMockConfirmRequestDto,
 } from "../dto/vnpay-payment.dto";
+import { markAwaitingPaymentOrderAsPaid } from "../payment-order-transition";
 import { VnpayGatewayClient } from "./vnpay-gateway.client";
 
 export interface VnpayCallbackResult {
@@ -125,7 +122,7 @@ export class VnpayPaymentService {
     return this.processVerifiedCallback(query, payment.vnpTxnRef, amount);
   }
 
-  private async processVerifiedCallback(
+  private processVerifiedCallback(
     query: Readonly<Record<string, string>>,
     txnRef: string,
     amount: number,
@@ -197,42 +194,16 @@ export class VnpayPaymentService {
           },
         });
         const order = payment.order;
+        const transitioned = await markAwaitingPaymentOrderAsPaid(
+          tx,
+          order,
+          PaymentMethod.VNPAY,
+          "VNPay đã xác nhận thanh toán.",
+        );
         if (
-          order.paymentMethod === PaymentMethod.VNPAY &&
-          order.paymentStatus === PaymentStatus.UNPAID &&
-          order.status === "AWAITING_PAYMENT"
-        ) {
-          const changed = await tx.order.updateMany({
-            where: {
-              id: order.id,
-              version: order.version,
-              paymentMethod: PaymentMethod.VNPAY,
-              paymentStatus: PaymentStatus.UNPAID,
-              status: "AWAITING_PAYMENT",
-            },
-            data: {
-              status: "AWAITING_CONFIRMATION",
-              paymentStatus: PaymentStatus.PAID,
-              paymentExpiresAt: null,
-              version: { increment: 1 },
-            },
-          });
-          if (changed.count !== 1) {
-            throw new ConflictException("Đơn hàng đã được cập nhật.");
-          }
-          await tx.orderStatusHistory.create({
-            data: {
-              orderId: order.id,
-              fromStatus: "AWAITING_PAYMENT",
-              toStatus: "AWAITING_CONFIRMATION",
-              source: StatusSource.SYSTEM,
-              note: "VNPay đã xác nhận thanh toán.",
-            },
-          });
-          await this.queueOrder(tx, order.id);
-        } else if (
-          order.paymentMethod !== PaymentMethod.VNPAY ||
-          order.paymentStatus !== PaymentStatus.PAID
+          !transitioned &&
+          (order.paymentMethod !== PaymentMethod.VNPAY ||
+            order.paymentStatus !== PaymentStatus.PAID)
         ) {
           await tx.order.update({
             where: { id: order.id },
@@ -257,7 +228,7 @@ export class VnpayPaymentService {
     );
   }
 
-  private async claimAttempt(
+  private claimAttempt(
     userId: number,
     orderId: number,
     txnRef: string,
@@ -352,7 +323,7 @@ export class VnpayPaymentService {
   }
 
   private callbackAmount(value: string | undefined): number | null {
-    if (!value || !/^[0-9]+$/.test(value)) return null;
+    if (!value || !/^\d+$/.test(value)) return null;
     const amount = Number(value);
     if (!Number.isSafeInteger(amount) || amount < 0 || amount % 100 !== 0) {
       return null;
@@ -377,20 +348,6 @@ export class VnpayPaymentService {
       success: true,
       transactionNo,
     };
-  }
-
-  private async queueOrder(tx: Prisma.TransactionClient, orderId: number) {
-    await tx.syncOutbox.upsert({
-      where: { idempotencyKey: orderPushKey(orderId) },
-      create: {
-        orderId,
-        type: SyncType.PUSH_ORDER,
-        payload: { orderId: String(orderId) },
-        idempotencyKey: orderPushKey(orderId),
-        status: OutboxStatus.PENDING,
-      },
-      update: {},
-    });
   }
 
   private orderId(value: string): number {

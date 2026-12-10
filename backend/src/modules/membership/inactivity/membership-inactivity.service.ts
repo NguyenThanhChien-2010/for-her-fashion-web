@@ -91,9 +91,12 @@ export class MembershipInactivityService
         take: batchSize,
       });
       if (profiles.length === 0) break;
-      for (const profile of profiles) {
-        if (await this.downgradeProfile(profile.id, cutoff, now)) changed += 1;
-      }
+      const results = await Promise.all(
+        profiles.map((profile) =>
+          this.downgradeProfile(profile.id, cutoff, now),
+        ),
+      );
+      changed += results.filter(Boolean).length;
       afterId = profiles[profiles.length - 1].id;
       hasMore = profiles.length === batchSize;
     }

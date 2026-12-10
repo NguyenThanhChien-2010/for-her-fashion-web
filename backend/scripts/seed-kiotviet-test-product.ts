@@ -21,7 +21,10 @@ async function seed(): Promise<void> {
   const source = TEST_SOURCE_PRODUCT;
   const quantity = source.quantity;
   const baseCode = `KVT-${source.code}`;
-  const name = source.fullName.replace(/\s+-\s+M$/, '');
+  const sizeSuffix = ' - M';
+  const name = source.fullName.endsWith(sizeSuffix)
+    ? source.fullName.slice(0, -sizeSuffix.length)
+    : source.fullName;
 
   const result = await prisma.$transaction(async (tx) => {
     const category = await tx.category.upsert({

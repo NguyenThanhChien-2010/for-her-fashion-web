@@ -1,24 +1,26 @@
 import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
 
 import { OrderKiotVietStatusModule } from "../orders/lifecycle/order-kiotviet-status.module";
 
 import { AdminSyncJobsController } from "./admin/admin-sync-jobs.controller";
 import { KiotVietSyncJobsService } from "./admin/kiotviet-sync-jobs.service";
-import { KiotVietCatalogService } from "./catalog/kiotviet-catalog.service";
-import { KiotVietClient } from "./client/kiotviet-client.service";
-import { KiotVietTokenService } from "./client/kiotviet-token.service";
+import { KiotVietCatalogModule } from "./catalog/kiotviet-catalog.module";
+import { KiotVietClientModule } from "./client/kiotviet-client.module";
 import { KiotVietOrderService } from "./orders/kiotviet-order.service";
 import { KiotVietOutboxService } from "./sync/kiotviet-outbox.service";
 import { KiotVietSyncLogService } from "./sync/kiotviet-sync-log.service";
 import { KiotVietWorkerService } from "./sync/kiotviet-worker.service";
 
 @Module({
-  imports: [OrderKiotVietStatusModule],
+  imports: [
+    ConfigModule,
+    KiotVietClientModule,
+    KiotVietCatalogModule,
+    OrderKiotVietStatusModule,
+  ],
   controllers: [AdminSyncJobsController],
   providers: [
-    KiotVietTokenService,
-    KiotVietClient,
-    KiotVietCatalogService,
     KiotVietOrderService,
     KiotVietSyncLogService,
     KiotVietOutboxService,
@@ -26,7 +28,7 @@ import { KiotVietWorkerService } from "./sync/kiotviet-worker.service";
     KiotVietSyncJobsService,
   ],
   exports: [
-    KiotVietCatalogService,
+    KiotVietCatalogModule,
     KiotVietOrderService,
     KiotVietOutboxService,
   ],

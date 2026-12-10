@@ -22,10 +22,10 @@ import { SizeChartsService } from "./size-charts/size-charts.service";
 import { AdminSizeChartsController } from "./admin/admin-size-charts.controller";
 import { PublicSizeChartService } from "./size-charts/public-size-chart.service";
 import { PublicSizeChartController } from "./size-charts/public-size-chart.controller";
-import { KiotVietModule } from "../kiotviet/kiotviet.module";
+import { KiotVietCatalogModule } from "../kiotviet/catalog/kiotviet-catalog.module";
 import { ProductKiotVietSyncService } from "./integrations/product-kiotviet-sync.service";
 @Module({
-  imports: [KiotVietModule],
+  imports: [KiotVietCatalogModule],
   controllers: [
     // Admin Products
     AdminProductsController,

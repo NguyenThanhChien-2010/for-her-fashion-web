@@ -40,9 +40,8 @@ export class KiotVietClient {
     const baseUrl = this.config
       .get<string>("KIOT_BASE_URL", "https://public.kiotapi.com")
       .replace(/\/$/, "");
-    const url = new URL(
-      `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`,
-    );
+    const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+    const url = new URL(`${baseUrl}${normalizedPath}`);
     this.appendQuery(url, options.query);
     const timeout = this.config.get<number>("KIOT_REQUEST_TIMEOUT_MS", 30_000);
 

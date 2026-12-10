@@ -7,26 +7,27 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import {
-  OutboxStatus,
   PaymentMethod,
   PaymentStatus,
   type Payment,
   Prisma,
   StatusSource,
-  SyncType,
   TransactionStatus,
 } from "@prisma/client";
 import { createHash } from "node:crypto";
 
 import { POSITIVE_INT32_ID_PATTERN } from "../../../common/validators/positive-int32-id";
 import { PrismaService } from "../../prisma/prisma.service";
-import { orderPushKey } from "../../orders/outbox/order-outbox-integration.service";
 import { CustomerOrderDetailService } from "../../orders/tracking/customer-order-detail.service";
 import {
   MomoAttemptRequestDto,
   MomoIpnDto,
   SwitchToCodDto,
 } from "../dto/momo-payment.dto";
+import {
+  enqueueOrderPush,
+  markAwaitingPaymentOrderAsPaid,
+} from "../payment-order-transition";
 import {
   CreateMomoPaymentResult,
   MomoGatewayClient,
@@ -189,7 +190,7 @@ export class MomoPaymentService {
             note: `Chuyển sang COD: ${input.reason}`.slice(0, 255),
           },
         });
-        await this.queueOrder(tx, orderId);
+        await enqueueOrderPush(tx, orderId);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
@@ -257,38 +258,13 @@ export class MomoPaymentService {
         });
         const order = payment.order;
         if (
-          order.paymentMethod === PaymentMethod.MOMO &&
-          order.paymentStatus === PaymentStatus.UNPAID &&
-          order.status === "AWAITING_PAYMENT"
+          await markAwaitingPaymentOrderAsPaid(
+            tx,
+            order,
+            PaymentMethod.MOMO,
+            "MoMo đã xác nhận thanh toán.",
+          )
         ) {
-          const changed = await tx.order.updateMany({
-            where: {
-              id: order.id,
-              version: order.version,
-              paymentMethod: PaymentMethod.MOMO,
-              paymentStatus: PaymentStatus.UNPAID,
-              status: "AWAITING_PAYMENT",
-            },
-            data: {
-              status: "AWAITING_CONFIRMATION",
-              paymentStatus: PaymentStatus.PAID,
-              paymentExpiresAt: null,
-              version: { increment: 1 },
-            },
-          });
-          if (changed.count !== 1) {
-            throw new ConflictException("Đơn hàng đã được cập nhật.");
-          }
-          await tx.orderStatusHistory.create({
-            data: {
-              orderId: order.id,
-              fromStatus: "AWAITING_PAYMENT",
-              toStatus: "AWAITING_CONFIRMATION",
-              source: StatusSource.SYSTEM,
-              note: "MoMo đã xác nhận thanh toán.",
-            },
-          });
-          await this.queueOrder(tx, order.id);
           return;
         }
         if (
@@ -318,7 +294,7 @@ export class MomoPaymentService {
     );
   }
 
-  private async claimAttempt(
+  private claimAttempt(
     userId: number,
     orderId: number,
     identity: Readonly<{ momoOrderId: string; requestId: string }>,
@@ -382,20 +358,6 @@ export class MomoPaymentService {
     await tx.$queryRaw(
       Prisma.sql`SELECT id FROM payments WHERE momoOrderId = ${momoOrderId} FOR UPDATE`,
     );
-  }
-
-  private async queueOrder(tx: Prisma.TransactionClient, orderId: number) {
-    await tx.syncOutbox.upsert({
-      where: { idempotencyKey: orderPushKey(orderId) },
-      create: {
-        orderId,
-        type: SyncType.PUSH_ORDER,
-        payload: { orderId: String(orderId) },
-        idempotencyKey: orderPushKey(orderId),
-        status: OutboxStatus.PENDING,
-      },
-      update: {},
-    });
   }
 
   private orderId(value: string): number {
