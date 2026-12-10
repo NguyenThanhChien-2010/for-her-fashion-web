@@ -40,13 +40,24 @@ describe("M06 Order Initial State Rules", () => {
     );
   });
 
+  it("initializes VNPAY with the same 15-minute online payment window", () => {
+    expect(buildOrderInitialState(PaymentMethod.VNPAY, createdAt)).toEqual({
+      status: "AWAITING_PAYMENT",
+      paymentMethod: PaymentMethod.VNPAY,
+      paymentStatus: PaymentStatus.UNPAID,
+      deliveryStatus: DeliveryStatus.NOT_SHIPPED,
+      paymentExpiresAt: new Date("2026-12-05T09:15:00.000Z"),
+      version: 1,
+    });
+  });
+
   it("OS-04 never assigns a COD payment deadline", () => {
     const result = buildOrderInitialState(PaymentMethod.COD, createdAt);
 
     expect(result.paymentExpiresAt).toBeNull();
   });
 
-  it.each([PaymentMethod.COD, PaymentMethod.MOMO])(
+  it.each([PaymentMethod.COD, PaymentMethod.MOMO, PaymentMethod.VNPAY])(
     "OS-05 creates an unpaid order for %s",
     (method) => {
       expect(buildOrderInitialState(method, createdAt).paymentStatus).toBe(
@@ -55,7 +66,7 @@ describe("M06 Order Initial State Rules", () => {
     },
   );
 
-  it.each([PaymentMethod.COD, PaymentMethod.MOMO])(
+  it.each([PaymentMethod.COD, PaymentMethod.MOMO, PaymentMethod.VNPAY])(
     "OS-06 creates an unshipped order for %s",
     (method) => {
       expect(buildOrderInitialState(method, createdAt).deliveryStatus).toBe(
@@ -64,7 +75,7 @@ describe("M06 Order Initial State Rules", () => {
     },
   );
 
-  it.each([PaymentMethod.COD, PaymentMethod.MOMO])(
+  it.each([PaymentMethod.COD, PaymentMethod.MOMO, PaymentMethod.VNPAY])(
     "OS-07 starts order version at one for %s",
     (method) => {
       expect(buildOrderInitialState(method, createdAt).version).toBe(1);
@@ -93,7 +104,7 @@ describe("M06 Order Initial State Rules", () => {
     );
   });
 
-  it.each([PaymentMethod.COD, PaymentMethod.MOMO])(
+  it.each([PaymentMethod.COD, PaymentMethod.MOMO, PaymentMethod.VNPAY])(
     "OS-10 rejects invalid creation time for %s",
     (method) => {
       expect(() => buildOrderInitialState(method, new Date(NaN))).toThrow(

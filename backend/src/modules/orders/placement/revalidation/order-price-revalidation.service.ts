@@ -91,24 +91,15 @@ export class OrderPriceRevalidationService {
       return this.conflict("merchandiseSubtotal");
     }
 
-    if (prepared.shippingFee !== snapshot.shippingFee) {
-      return this.conflict("shippingFee");
-    }
-
     // The current preparation has no checkout
-    // promotion applied yet.
+    // promotion or destination-based shipping applied yet.
+    // Shipping and the final payable amount are revalidated in step C.3,
+    // where both the persisted address and the current promotion are known.
     const expectedProductDiscount =
       snapshot.subtotal - snapshot.merchandiseSubtotal;
 
     if (prepared.discountAmount !== expectedProductDiscount) {
       return this.conflict("productDiscountAmount");
-    }
-
-    if (
-      prepared.totalAmount !==
-      snapshot.merchandiseSubtotal + snapshot.shippingFee
-    ) {
-      return this.conflict("currentTotalAmount");
     }
 
     // Promotion evaluation and final payable

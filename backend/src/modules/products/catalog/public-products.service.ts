@@ -33,6 +33,8 @@ export interface PublicProductsQuery {
   minPrice?: string;
   maxPrice?: string;
   minDiscountPercent?: string;
+  isNew?: string;
+  isBestSeller?: string;
   sort?: string;
 
   colorIds?: string | string[];
@@ -273,6 +275,27 @@ export class PublicProductsService {
     );
   }
 
+  private parseProductFlag(
+    value: unknown,
+    field: 'isNew' | 'isBestSeller',
+  ): boolean | undefined {
+    if (value === undefined) {
+      return undefined;
+    }
+
+    if (value === 'true') {
+      return true;
+    }
+
+    if (value === 'false') {
+      return false;
+    }
+
+    throw this.badRequest(
+      `${field} phải là true hoặc false.`,
+    );
+  }
+
   private parseDiscountPercent(value: unknown): number | undefined {
     if (value === undefined) {
       return undefined;
@@ -308,6 +331,8 @@ export class PublicProductsService {
     minPrice?: number;
     maxPrice?: number;
     minDiscountPercent?: number;
+    isNew?: boolean;
+    isBestSeller?: boolean;
     colorIds?: number[];
     sizeCodes?: string[];
     inStock?: boolean;
@@ -321,6 +346,8 @@ export class PublicProductsService {
       minPrice,
       maxPrice,
       minDiscountPercent,
+      isNew,
+      isBestSeller,
       colorIds,
       sizeCodes,
       inStock,
@@ -379,6 +406,18 @@ export class PublicProductsService {
     if (minDiscountPercent !== undefined) {
       conditions.push(
         Prisma.sql`p.discountPercent >= ${minDiscountPercent}`,
+      );
+    }
+
+    if (isNew !== undefined) {
+      conditions.push(
+        Prisma.sql`p.isNew = ${isNew ? 1 : 0}`,
+      );
+    }
+
+    if (isBestSeller !== undefined) {
+      conditions.push(
+        Prisma.sql`p.isBestSeller = ${isBestSeller ? 1 : 0}`,
       );
     }
 
@@ -539,6 +578,8 @@ export class PublicProductsService {
       'minPrice',
       'maxPrice',
       'minDiscountPercent',
+      'isNew',
+      'isBestSeller',
       'sort',
       'colorIds',
       'sizeCodes',
@@ -600,6 +641,16 @@ export class PublicProductsService {
 
     const minDiscountPercent = this.parseDiscountPercent(
       query.minDiscountPercent,
+    );
+
+    const isNew = this.parseProductFlag(
+      query.isNew,
+      'isNew',
+    );
+
+    const isBestSeller = this.parseProductFlag(
+      query.isBestSeller,
+      'isBestSeller',
     );
 
     if (
@@ -703,6 +754,14 @@ export class PublicProductsService {
       where.discountPercent = { gte: minDiscountPercent };
     }
 
+    if (isNew !== undefined) {
+      where.isNew = isNew;
+    }
+
+    if (isBestSeller !== undefined) {
+      where.isBestSeller = isBestSeller;
+    }
+
     // ========================================
     // SKU FILTERS
     // TẤT CẢ điều kiện trên cùng một variant.
@@ -760,6 +819,8 @@ export class PublicProductsService {
         minPrice,
         maxPrice,
         minDiscountPercent,
+        isNew,
+        isBestSeller,
         colorIds,
         sizeCodes,
         inStock,

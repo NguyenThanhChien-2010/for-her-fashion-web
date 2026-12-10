@@ -61,12 +61,47 @@ export const initialPolicy = {
   birthdayWindowDaysAfter: 15,
   unrankedBirthdayThreshold: 3_000_000,
   unrankedBirthdayDiscountPercent: 10,
-  inactivityDowngradeEnabled: false as const,
+  inactivityDowngradeEnabled: true,
+  inactivityDowngradeMonths: 6,
 };
 
 export type MembershipPolicyView = typeof initialPolicy & {
   tiers: MembershipTierRule[];
 };
+
+export function lowerMembershipTier(
+  tier: MembershipTierCode,
+): MembershipTierCode | undefined {
+  const index = membershipTiers.indexOf(tier);
+  return index > 0 ? membershipTiers[index - 1] : undefined;
+}
+
+export function membershipInactivityCutoff(now: Date, months = 6): Date {
+  const source = new Date(now);
+  if (
+    !Number.isFinite(source.getTime()) ||
+    !Number.isInteger(months) ||
+    months < 1
+  ) {
+    throw new RangeError('Invalid membership inactivity window.');
+  }
+  const year = source.getUTCFullYear();
+  const month = source.getUTCMonth() - months;
+  const targetYear = year + Math.floor(month / 12);
+  const targetMonth = ((month % 12) + 12) % 12;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  return new Date(
+    Date.UTC(
+      targetYear,
+      targetMonth,
+      Math.min(source.getUTCDate(), lastDay),
+      source.getUTCHours(),
+      source.getUTCMinutes(),
+      source.getUTCSeconds(),
+      source.getUTCMilliseconds(),
+    ),
+  );
+}
 
 type SourceIdentity = {
   verifiedPhone: string | null;

@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { OutboxStatus, SyncType } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';
@@ -55,8 +56,11 @@ describe('KiotVietOutboxService', () => {
     const config = {
       get: jest.fn((_key: string, fallback: unknown) => fallback),
     } as unknown as ConfigService;
+    const events = {
+      emit: jest.fn(),
+    } as unknown as EventEmitter2;
     return {
-      service: new KiotVietOutboxService(prisma, orders, logs, config),
+      service: new KiotVietOutboxService(prisma, orders, logs, config, events),
       prisma: prisma as unknown as {
         syncOutbox: { update: jest.Mock };
       },
@@ -65,6 +69,7 @@ describe('KiotVietOutboxService', () => {
         reconcileUnknownCreation: jest.Mock;
         persistLink: jest.Mock;
       },
+      events: events as unknown as { emit: jest.Mock },
     };
   }
 
@@ -111,6 +116,27 @@ describe('KiotVietOutboxService', () => {
           attempts: 1,
           nextRetryAt: expect.any(Date),
         }),
+      }),
+    );
+    expect(f.events.emit).not.toHaveBeenCalled();
+  });
+
+  it('notifies M13 when a sync job cannot be retried', async () => {
+    const f = fixture();
+    f.orders.create.mockRejectedValue(
+      new KiotVietApiError('invalid order', 400, false, false),
+    );
+
+    await f.service.processDue();
+
+    expect(f.events.emit).toHaveBeenCalledWith(
+      'admin.notification',
+      expect.objectContaining({
+        type: 'KIOTVIET_SYNC_FAILED',
+        refType: 'SYNC_JOB',
+        refId: '1',
+        actionUrl: '/admin/sync-jobs',
+        dedupeKey: 'KIOT_SYNC_FAILED:1:1',
       }),
     );
   });

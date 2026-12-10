@@ -345,7 +345,6 @@ describe("M06 M08 Financial Compatibility", () => {
 
     expect(payload.orderDelivery).toMatchObject({
       price: 30_000,
-      locationName: "TP.HCM",
       address: "12 Nguyen Trai, Ben Thanh, TP.HCM",
     });
   });

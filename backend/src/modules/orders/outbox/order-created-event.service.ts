@@ -21,7 +21,8 @@ export class OrderCreatedEventService {
         (order.paymentMethod === PaymentMethod.COD &&
           order.status === "AWAITING_CONFIRMATION" &&
           order.paymentExpiresAt === null) ||
-        (order.paymentMethod === PaymentMethod.MOMO &&
+        ((order.paymentMethod === PaymentMethod.MOMO ||
+          order.paymentMethod === PaymentMethod.VNPAY) &&
           order.status === "AWAITING_PAYMENT" &&
           order.paymentExpiresAt instanceof Date &&
           Number.isFinite(order.paymentExpiresAt.getTime()))

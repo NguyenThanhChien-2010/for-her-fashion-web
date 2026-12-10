@@ -74,6 +74,7 @@ describe('mapOrderToKiotViet', () => {
 
     expect(result.method).toBe('Cash');
     expect(result.totalPayment).toBe(0);
+    expect(result.orderDelivery).not.toHaveProperty('locationName');
   });
 
   it('rejects a missing KiotViet SKU mapping before sending', () => {

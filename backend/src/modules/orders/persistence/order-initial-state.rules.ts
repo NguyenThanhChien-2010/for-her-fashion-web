@@ -1,12 +1,14 @@
 import { DeliveryStatus, PaymentMethod, PaymentStatus } from "@prisma/client";
 
 export const ORDER_MOMO_PAYMENT_TTL_MS = 15 * 60 * 1000;
+export const ORDER_ONLINE_PAYMENT_TTL_MS = ORDER_MOMO_PAYMENT_TTL_MS;
 
 export const ORDER_INITIAL_VERSION = 1;
 
 export const ORDER_INITIAL_STATUS = {
   COD: "AWAITING_CONFIRMATION",
   MOMO: "AWAITING_PAYMENT",
+  VNPAY: "AWAITING_PAYMENT",
 } as const;
 
 export type OrderInitialStatus =
@@ -44,9 +46,10 @@ export function buildOrderInitialState(
         paymentExpiresAt: null,
       };
 
-    case PaymentMethod.MOMO: {
+    case PaymentMethod.MOMO:
+    case PaymentMethod.VNPAY: {
       const paymentExpiresAt = new Date(
-        createdAt.getTime() + ORDER_MOMO_PAYMENT_TTL_MS,
+        createdAt.getTime() + ORDER_ONLINE_PAYMENT_TTL_MS,
       );
 
       if (!Number.isFinite(paymentExpiresAt.getTime())) {
@@ -55,7 +58,7 @@ export function buildOrderInitialState(
 
       return {
         ...base,
-        status: ORDER_INITIAL_STATUS.MOMO,
+        status: ORDER_INITIAL_STATUS[paymentMethod],
         paymentMethod,
         paymentExpiresAt,
       };

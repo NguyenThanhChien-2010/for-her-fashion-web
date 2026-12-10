@@ -1,11 +1,20 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { OutboxStatus, Prisma, SyncDirection, SyncType } from '@prisma/client';
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { EventEmitter2 } from "@nestjs/event-emitter";
+import {
+  AdminNotificationSeverity,
+  AdminNotificationType,
+  OutboxStatus,
+  Prisma,
+  SyncDirection,
+  SyncType,
+} from "@prisma/client";
 
-import { PrismaService } from '../../prisma/prisma.service';
-import { KiotVietApiError } from '../client/kiotviet-api.error';
-import { KiotVietOrderService } from '../orders/kiotviet-order.service';
-import { KiotVietSyncLogService } from './kiotviet-sync-log.service';
+import { ADMIN_NOTIFICATION_EVENT } from "../../notifications/in-app/admin-notification.event";
+import { PrismaService } from "../../prisma/prisma.service";
+import { KiotVietApiError } from "../client/kiotviet-api.error";
+import { KiotVietOrderService } from "../orders/kiotviet-order.service";
+import { KiotVietSyncLogService } from "./kiotviet-sync-log.service";
 
 @Injectable()
 export class KiotVietOutboxService {
@@ -14,6 +23,7 @@ export class KiotVietOutboxService {
     private readonly orders: KiotVietOrderService,
     private readonly logs: KiotVietSyncLogService,
     private readonly config: ConfigService,
+    private readonly events: EventEmitter2,
   ) {}
 
   enqueue(
@@ -40,7 +50,7 @@ export class KiotVietOutboxService {
   async processDue(limit?: number): Promise<{ processed: number }> {
     const now = new Date();
     const batchSize =
-      limit ?? this.config.get<number>('KIOT_SYNC_BATCH_SIZE', 20);
+      limit ?? this.config.get<number>("KIOT_SYNC_BATCH_SIZE", 20);
     const rows = await this.prisma.syncOutbox.findMany({
       where: {
         OR: [
@@ -51,7 +61,7 @@ export class KiotVietOutboxService {
           },
         ],
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: "asc" },
       take: batchSize,
     });
     for (const row of rows) {
@@ -98,14 +108,14 @@ export class KiotVietOutboxService {
   private async pushOrder(orderId: number, attempts: number): Promise<void> {
     const order = await this.orders.getLocalOrder(orderId);
     if (order.kiotvietLink?.kiotvietOrderId) return;
-    if (order.paymentMethod === 'MOMO' && order.paymentStatus !== 'PAID') {
+    if (order.paymentMethod !== "COD" && order.paymentStatus !== "PAID") {
       throw new KiotVietApiError(
-        'Đơn MoMo chưa được xác minh thanh toán.',
+        "Đơn thanh toán trực tuyến chưa được xác minh thanh toán.",
         undefined,
         true,
       );
     }
-    const request = this.orders.buildCreateRequest(order);
+    const request = await this.orders.buildCreateRequest(order);
     let snapshot =
       attempts > 0 ? await this.orders.reconcileUnknownCreation(request) : null;
     if (!snapshot) {
@@ -115,7 +125,7 @@ export class KiotVietOutboxService {
         await this.logs.record({
           orderId,
           direction: SyncDirection.OUTBOUND,
-          endpoint: '/orders',
+          endpoint: "/orders",
           request,
           response: this.errorForLog(error),
           success: false,
@@ -129,7 +139,7 @@ export class KiotVietOutboxService {
     await this.logs.record({
       orderId,
       direction: SyncDirection.OUTBOUND,
-      endpoint: '/orders',
+      endpoint: "/orders",
       request,
       response: snapshot,
       success: true,
@@ -138,11 +148,16 @@ export class KiotVietOutboxService {
   }
 
   private async fail(
-    row: { id: number; attempts: number },
+    row: {
+      id: number;
+      orderId: number;
+      type: SyncType;
+      attempts: number;
+    },
     error: unknown,
   ): Promise<void> {
     const attempts = row.attempts + 1;
-    const maxRetries = this.config.get<number>('KIOT_MAX_RETRIES', 8);
+    const maxRetries = this.config.get<number>("KIOT_MAX_RETRIES", 8);
     const retryable =
       error instanceof KiotVietApiError ? error.retryable : false;
     const shouldRetry = retryable && attempts < maxRetries;
@@ -156,17 +171,36 @@ export class KiotVietOutboxService {
         lastError: this.errorMessage(error).slice(0, 500),
       },
     });
+
+    if (!shouldRetry) {
+      this.events.emit(ADMIN_NOTIFICATION_EVENT, {
+        type: AdminNotificationType.KIOTVIET_SYNC_FAILED,
+        severity: AdminNotificationSeverity.ERROR,
+        title: "Đồng bộ KiotViet cần xử lý",
+        message: `Tác vụ ${row.type} của đơn hàng ${row.orderId} đã dừng sau ${attempts} lần xử lý.`,
+        refType: "SYNC_JOB",
+        refId: String(row.id),
+        actionUrl: "/admin/sync-jobs",
+        metadata: {
+          orderId: String(row.orderId),
+          syncType: row.type,
+          attempts,
+          error: this.errorMessage(error).slice(0, 300),
+        },
+        dedupeKey: `KIOT_SYNC_FAILED:${row.id}:${attempts}`,
+      });
+    }
   }
 
   private errorMessage(error: unknown): string {
     return error instanceof Error
       ? error.message
-      : 'Lỗi đồng bộ không xác định.';
+      : "Lỗi đồng bộ không xác định.";
   }
 
   private errorForLog(error: unknown): Record<string, unknown> {
     return {
-      name: error instanceof Error ? error.name : 'UnknownError',
+      name: error instanceof Error ? error.name : "UnknownError",
       message: this.errorMessage(error),
       outcomeUnknown:
         error instanceof KiotVietApiError ? error.outcomeUnknown : false,

@@ -296,7 +296,8 @@ export function readOrderPromotionSnapshot(
 
   if (
     paymentMethod !== PaymentMethod.COD &&
-    paymentMethod !== PaymentMethod.MOMO
+    paymentMethod !== PaymentMethod.MOMO &&
+    paymentMethod !== PaymentMethod.VNPAY
   ) {
     return conflict("promotionSnapshot.paymentMethod");
   }
@@ -469,7 +470,11 @@ export function validateOrderSnapshot(
   let totals: ReturnType<typeof calculateQuoteTotals>;
 
   try {
-    totals = calculateQuoteTotals(items, promotion.promotionDiscount);
+    totals = calculateQuoteTotals(
+      items,
+      promotion.promotionDiscount,
+      promotion.address,
+    );
   } catch (error) {
     if (error instanceof UnprocessableEntityException) {
       return conflict("totals");

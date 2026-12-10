@@ -137,9 +137,9 @@ export class OrderLifecyclePersistenceService {
       );
     }
 
-    if (order.paymentMethod === "MOMO" && order.paymentStatus !== "PAID") {
+    if (order.paymentMethod !== "COD" && order.paymentStatus !== "PAID") {
       throw new ConflictException(
-        "MoMo payment must be confirmed before order progression.",
+        "Online payment must be confirmed before order progression.",
       );
     }
 

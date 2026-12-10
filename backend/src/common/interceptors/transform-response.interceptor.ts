@@ -7,6 +7,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { Observable, map } from 'rxjs';
 import type { Request, Response } from 'express';
+import { RAW_RESPONSE_METADATA } from '../decorators/raw-response.decorator';
 
 export interface ApiSuccessResponse<T> {
   data: T;
@@ -51,6 +52,14 @@ export class TransformResponseInterceptor<T>
 
     response.setHeader('X-Request-ID', traceId);
     request.traceId = traceId;
+
+    if (
+      Reflect.getMetadata(RAW_RESPONSE_METADATA, context.getHandler()) === true
+    ) {
+      return next.handle() as unknown as Observable<
+        ApiSuccessResponse<T> | undefined
+      >;
+    }
 
     return next.handle().pipe(
       map((data: T) => {

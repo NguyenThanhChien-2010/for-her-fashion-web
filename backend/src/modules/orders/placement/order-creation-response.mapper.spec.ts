@@ -193,6 +193,17 @@ describe("OrderCreationResponseMapper", () => {
     expect(result.paymentExpiresAt).toBe(expiresAt.toISOString());
   });
 
+  it("maps a VNPay order awaiting payment", () => {
+    const { order, metadata } = fixture(PaymentMethod.VNPAY);
+
+    const result = mapOrderCreationResponse(order, metadata);
+
+    expect(result.status).toBe("AWAITING_PAYMENT");
+    expect(result.paymentMethod).toBe("VNPAY");
+    expect(result.paymentStatus).toBe("UNPAID");
+    expect(result.paymentExpiresAt).toBe(expiresAt.toISOString());
+  });
+
   it("MAP-03 converts internal IDs to strings", () => {
     const { order, metadata } = fixture();
 

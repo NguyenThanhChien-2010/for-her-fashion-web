@@ -48,6 +48,7 @@ enum DiscountType {
 enum PaymentMethod {
   COD
   MOMO
+  VNPAY
 }
 
 enum PaymentStatus {
@@ -132,8 +133,6 @@ enum AdminNotificationType {
   ORDER_CREATED
   ORDER_CANCELLED
   PAYMENT_FAILED
-  REFUND_FAILED
-  RETURN_REQUESTED
   TAILORING_REQUESTED
   LOW_STOCK
   OUT_OF_STOCK
@@ -160,10 +159,10 @@ enum ReconciliationStatus {
 
 // M01: Tài khoản, phiên đăng nhập và phân quyền.
 model User {
-  version          Int               @default(1)
-  sessions         AuthSession[]
-  checkoutContexts CheckoutContext[]
-  addresses        UserAddress[]
+  version                Int                     @default(1)
+  sessions               AuthSession[]
+  checkoutContexts       CheckoutContext[]
+  addresses              UserAddress[]
   recentlyViewedProducts RecentlyViewedProduct[]
 
   id              Int        @id @default(autoincrement())
@@ -180,17 +179,17 @@ model User {
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
-  authTokens        AuthToken[]
-  cart              Cart?
-  buyNowSessions    BuyNowSession[]
-  wishlistItems     WishlistItem[]
-  orders            Order[]
-  memberProfile     MemberProfile?
-  loyaltyEntries    LoyaltyEntry[]
-  reviews           Review[]
-  returnRequests    ReturnRequest[]
-  tailoringRequests TailoringRequest[]
-  adminNotificationReads AdminNotificationRead[]
+  authTokens                          AuthToken[]
+  cart                                Cart?
+  buyNowSessions                      BuyNowSession[]
+  wishlistItems                       WishlistItem[]
+  orders                              Order[]
+  memberProfile                       MemberProfile?
+  loyaltyEntries                      LoyaltyEntry[]
+  reviews                             Review[]
+  returnRequests                      ReturnRequest[]
+  tailoringRequests                   TailoringRequest[]
+  adminNotificationReads              AdminNotificationRead[]
   notificationTemplateVersionsCreated NotificationTemplateVersion[] @relation("NotificationTemplateVersionCreator")
 
   @@index([role, status])
@@ -297,28 +296,28 @@ model Product {
 
   version Int @default(1)
 
-  id          Int           @id @default(autoincrement())
-  categoryId  Int
-  name        String        @db.VarChar(255)
-  slug        String        @unique @db.VarChar(255)
-  baseCode    String        @unique @db.VarChar(40)
-  description String?       @db.Text
-  productDetails String?    @db.Text
-  price       Decimal       @db.Decimal(12, 0)
+  id              Int           @id @default(autoincrement())
+  categoryId      Int
+  name            String        @db.VarChar(255)
+  slug            String        @unique @db.VarChar(255)
+  baseCode        String        @unique @db.VarChar(40)
+  description     String?       @db.Text
+  productDetails  String?       @db.Text
+  price           Decimal       @db.Decimal(12, 0)
   discountPercent Int           @default(0)
   isNew           Boolean       @default(false)
   isBestSeller    Boolean       @default(false)
-  status      ProductStatus @default(DRAFT)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  status          ProductStatus @default(DRAFT)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
-  category    Category            @relation(fields: [categoryId], references: [id])
-  variants    ProductVariant[]
-  images      ProductImage[]
+  category               Category                @relation(fields: [categoryId], references: [id])
+  variants               ProductVariant[]
+  images                 ProductImage[]
   recentlyViewedProducts RecentlyViewedProduct[]
-  wishlist    WishlistItem[]
-  reviews     Review[]
-  ratingStats ProductRatingStats?
+  wishlist               WishlistItem[]
+  reviews                Review[]
+  ratingStats            ProductRatingStats?
 
   @@index([categoryId, status])
   @@map("products")
@@ -332,15 +331,15 @@ model ProductVariant {
 
   version Int @default(1)
 
-  id        Int      @id @default(autoincrement())
-  productId Int
-  colorId   Int
-  sizeCode  String   @db.VarChar(10)
-  sku       String   @unique @db.VarChar(80)
-  price     Decimal? @db.Decimal(12, 0)
-  isActive  Boolean  @default(true)
-  colorDisplayLabel String? @db.VarChar(100)
-  sizeDisplayLabel  String? @db.VarChar(100)
+  id                Int      @id @default(autoincrement())
+  productId         Int
+  colorId           Int
+  sizeCode          String   @db.VarChar(10)
+  sku               String   @unique @db.VarChar(80)
+  price             Decimal? @db.Decimal(12, 0)
+  isActive          Boolean  @default(true)
+  colorDisplayLabel String?  @db.VarChar(100)
+  sizeDisplayLabel  String?  @db.VarChar(100)
 
   product    Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
   color      Color               @relation(fields: [colorId], references: [id])
@@ -629,6 +628,8 @@ model Payment {
   momoOrderId   String?           @unique @db.VarChar(64)
   momoRequestId String?           @db.VarChar(64)
   momoTransId   String?           @db.VarChar(64)
+  vnpTxnRef     String?           @unique @db.VarChar(100)
+  vnpTransactionNo String?        @db.VarChar(64)
   payUrl        String?           @db.VarChar(500)
   expiresAt     DateTime?
   paidAt        DateTime?
@@ -659,11 +660,11 @@ model PaymentReconciliation {
 
 // M08: Liên kết đơn hàng với KiotViet và đồng bộ trạng thái.
 model KiotvietOrderLink {
-  orderId         Int       @id
-  kiotvietOrderId String?   @unique @db.VarChar(64)
-  kiotvietCode    String?   @db.VarChar(64)
-  lastKvStatus    String?   @db.VarChar(40)
-  lastSyncedAt    DateTime?
+  orderId              Int       @id
+  kiotvietOrderId      String?   @unique @db.VarChar(64)
+  kiotvietCode         String?   @db.VarChar(64)
+  lastKvStatus         String?   @db.VarChar(40)
+  lastSyncedAt         DateTime?
   // Mốc thời gian do KiotViet phát hành, dùng để bỏ qua webhook/poll cũ hoặc sai thứ tự.
   lastSourceModifiedAt DateTime?
 
@@ -1021,17 +1022,17 @@ model NotificationLog {
 
 // M13: Thông báo trong ứng dụng dành cho ADMIN/STAFF.
 model AdminNotification {
-  id         Int                       @id @default(autoincrement())
-  type       AdminNotificationType
-  severity   AdminNotificationSeverity @default(INFO)
-  title      String                    @db.VarChar(150)
-  message    String                    @db.VarChar(500)
-  refType    String?                   @db.VarChar(40)
-  refId      String?                   @db.VarChar(100)
-  actionUrl  String?                   @db.VarChar(255)
-  metadata   Json?
-  dedupeKey  String?                   @unique @db.VarChar(191)
-  createdAt  DateTime                  @default(now())
+  id        Int                       @id @default(autoincrement())
+  type      AdminNotificationType
+  severity  AdminNotificationSeverity @default(INFO)
+  title     String                    @db.VarChar(150)
+  message   String                    @db.VarChar(500)
+  refType   String?                   @db.VarChar(40)
+  refId     String?                   @db.VarChar(100)
+  actionUrl String?                   @db.VarChar(255)
+  metadata  Json?
+  dedupeKey String?                   @unique @db.VarChar(191)
+  createdAt DateTime                  @default(now())
 
   reads AdminNotificationRead[]
 
@@ -1044,7 +1045,7 @@ model AdminNotification {
 model AdminNotificationRead {
   notificationId Int
   userId         Int
-  readAt         DateTime          @default(now())
+  readAt         DateTime @default(now())
 
   notification AdminNotification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
   user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1076,15 +1077,15 @@ model File {
 
 // M15: Quản lý banner trang chủ.
 model Banner {
-  id          Int            @id @default(autoincrement())
-  fileId      Int
-  buttonText  String?        @db.VarChar(100)
-  linkUrl     String?        @db.VarChar(2048)
-  position    BannerPosition
-  sortOrder   Int            @default(0)
-  isActive    Boolean        @default(true)
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  id         Int            @id @default(autoincrement())
+  fileId     Int
+  buttonText String?        @db.VarChar(100)
+  linkUrl    String?        @db.VarChar(2048)
+  position   BannerPosition
+  sortOrder  Int            @default(0)
+  isActive   Boolean        @default(true)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
 
   file File @relation(fields: [fileId], references: [id], onDelete: Restrict)
 

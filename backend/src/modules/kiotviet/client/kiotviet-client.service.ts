@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 
-import type { KiotVietQuery } from '../kiotviet.types';
-import { KiotVietApiError } from './kiotviet-api.error';
-import { KiotVietTokenService } from './kiotviet-token.service';
+import type { KiotVietQuery } from "../kiotviet.types";
+import { KiotVietApiError } from "./kiotviet-api.error";
+import { KiotVietTokenService } from "./kiotviet-token.service";
 
 interface RequestOptions {
   query?: KiotVietQuery;
@@ -18,29 +18,33 @@ export class KiotVietClient {
   ) {}
 
   get<T>(path: string, query?: KiotVietQuery): Promise<T> {
-    return this.request<T>('GET', path, { query });
+    return this.request<T>("GET", path, { query });
   }
 
   post<T>(path: string, body: unknown): Promise<T> {
-    return this.request<T>('POST', path, { body });
+    return this.request<T>("POST", path, { body });
+  }
+
+  put<T>(path: string, body: unknown): Promise<T> {
+    return this.request<T>("PUT", path, { body });
   }
 
   private async request<T>(
-    method: 'GET' | 'POST',
+    method: "GET" | "POST" | "PUT",
     path: string,
     options: RequestOptions,
     authenticationRetry = true,
   ): Promise<T> {
     const token = await this.tokens.getAccessToken();
-    const retailer = this.requireConfig('KIOT_RETAILER');
+    const retailer = this.requireConfig("KIOT_RETAILER");
     const baseUrl = this.config
-      .get<string>('KIOT_BASE_URL', 'https://public.kiotapi.com')
-      .replace(/\/$/, '');
+      .get<string>("KIOT_BASE_URL", "https://public.kiotapi.com")
+      .replace(/\/$/, "");
     const url = new URL(
-      `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`,
+      `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`,
     );
     this.appendQuery(url, options.query);
-    const timeout = this.config.get<number>('KIOT_REQUEST_TIMEOUT_MS', 30_000);
+    const timeout = this.config.get<number>("KIOT_REQUEST_TIMEOUT_MS", 30_000);
 
     let response: Response;
     try {
@@ -49,10 +53,10 @@ export class KiotVietClient {
         headers: {
           Authorization: `Bearer ${token}`,
           Retailer: retailer,
-          Accept: 'application/json',
+          Accept: "application/json",
           ...(options.body === undefined
             ? {}
-            : { 'Content-Type': 'application/json' }),
+            : { "Content-Type": "application/json" }),
         },
         body:
           options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -60,10 +64,10 @@ export class KiotVietClient {
       });
     } catch {
       throw new KiotVietApiError(
-        'Kết nối KiotViet bị gián đoạn hoặc hết thời gian chờ.',
+        "Kết nối KiotViet bị gián đoạn hoặc hết thời gian chờ.",
         undefined,
         true,
-        method === 'POST',
+        method !== "GET",
       );
     }
 
