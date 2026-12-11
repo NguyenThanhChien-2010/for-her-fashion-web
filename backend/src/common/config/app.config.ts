@@ -32,6 +32,7 @@ export const appConfigValidationSchema = Joi.object({
 
   MAX_FILE_SIZE_MB: Joi.number().positive().default(5),
   UPLOAD_DEST: Joi.string().default("./uploads"),
+  REVIEW_MEDIA_ORIGIN: Joi.string().uri({ scheme: ["http", "https"] }).optional(),
   THROTTLE_TTL_SECONDS: Joi.number().positive().default(60),
   THROTTLE_LIMIT: Joi.number().positive().default(100),
   ALLOWED_ORIGINS: Joi.string().allow("").default(""),

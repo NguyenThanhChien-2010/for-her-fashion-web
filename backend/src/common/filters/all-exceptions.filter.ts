@@ -41,7 +41,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         statusCode: mapped.statusCode,
         errorCode: mapped.code,
         method: request.method,
-        url: request.url,
+        url: request.url?.split('?', 1)[0],
       },
       mapped.internalDetail,
     );
