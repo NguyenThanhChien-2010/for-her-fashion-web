@@ -1,6 +1,7 @@
 import {
   CaseStatus,
   OutboxStatus,
+  PaymentMethod,
   PaymentStatus,
   Prisma,
   RefundStatus,
@@ -9,7 +10,7 @@ import {
   REPORT_TOP_PRODUCTS_LIMIT,
   ReportDataStatus,
   ReportGroupBy,
-} from './report.constants';
+} from '../constants/report.constants';
 import {
   buildPeriodBuckets,
   formatVietnamPeriod,
@@ -17,9 +18,10 @@ import {
 import type {
   RevenueBreakdownItemDto,
   TopProductItemDto,
-} from './dto/report-query.dto';
+} from '../dto/report-query.dto';
 
 export interface ReportOrderReconciliationSlice {
+  readonly paymentMethod: PaymentMethod;
   readonly paymentStatus: PaymentStatus;
   readonly paymentSummary: { readonly status: PaymentStatus } | null;
   readonly syncOutbox: readonly { readonly status: OutboxStatus }[];
@@ -126,7 +128,11 @@ function hasOrderPendingReconciliation(
     return true;
   }
 
-  if (requireConfirmedPayment && effectivePaymentStatus !== PaymentStatus.PAID) {
+  if (
+    requireConfirmedPayment &&
+    order.paymentMethod !== PaymentMethod.COD &&
+    effectivePaymentStatus !== PaymentStatus.PAID
+  ) {
     return true;
   }
 

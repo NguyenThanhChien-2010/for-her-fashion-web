@@ -32,6 +32,8 @@ import { KiotVietModule } from "./modules/kiotviet/kiotviet.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { PaymentsModule } from "./modules/payments/payments.module";
 import { ReportsModule } from "./modules/reports/reports.module";
+import { ReturnsModule } from "./modules/returns/returns.module";
+import { TailoringModule } from "./modules/tailoring/tailoring.module";
 
 @Module({
   imports: [
@@ -113,6 +115,12 @@ import { ReportsModule } from "./modules/reports/reports.module";
 
     // M07: MoMo payment attempts, IPN and COD fallback
     PaymentsModule,
+
+    // M11: Returns and exchanges
+    ReturnsModule,
+
+    // M12: Tailoring consultation requests
+    TailoringModule,
 
     // M13: email operations and in-app notifications
     NotificationsModule,

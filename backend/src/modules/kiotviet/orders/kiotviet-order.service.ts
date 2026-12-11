@@ -1,21 +1,21 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { OrderKiotVietStatusService } from '../../orders/lifecycle/order-kiotviet-status.service';
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { OrderKiotVietStatusService } from "../../orders/lifecycle/order-kiotviet-status.service";
 
-import { PrismaService } from '../../prisma/prisma.service';
-import { KiotVietClient } from '../client/kiotviet-client.service';
-import { KiotVietApiError } from '../client/kiotviet-api.error';
-import { KIOT_ENDPOINTS } from '../kiotviet.constants';
+import { PrismaService } from "../../prisma/prisma.service";
+import { KiotVietClient } from "../client/kiotviet-client.service";
+import { KiotVietApiError } from "../client/kiotviet-api.error";
+import { KIOT_ENDPOINTS } from "../kiotviet.constants";
 import type {
   KiotVietOrderRequest,
   KiotVietOrderSnapshot,
   KiotVietPage,
   KiotVietProduct,
-} from '../kiotviet.types';
+} from "../kiotviet.types";
 import {
   mapOrderToKiotViet,
   type OrderForKiotViet,
-} from './kiotviet-order.mapper';
+} from "./kiotviet-order.mapper";
 
 const orderInclude = {
   items: { include: { variant: true } },
@@ -41,14 +41,14 @@ export class KiotVietOrderService {
   async buildCreateRequest(
     order: OrderForKiotViet,
   ): Promise<KiotVietOrderRequest> {
-    const branchId = this.config.get<number>('KIOT_BRANCH_ID');
+    const branchId = this.config.get<number>("KIOT_BRANCH_ID");
     if (!branchId || !Number.isInteger(branchId) || branchId <= 0) {
-      throw new KiotVietApiError('Thiếu hoặc sai cấu hình KIOT_BRANCH_ID.');
+      throw new KiotVietApiError("Thiếu hoặc sai cấu hình KIOT_BRANCH_ID.");
     }
     const request = mapOrderToKiotViet(
       order,
       branchId,
-      this.config.get<boolean>('KIOT_TEST_MODE', false),
+      this.config.get<boolean>("KIOT_TEST_MODE", false),
     );
     const orderDetails = await Promise.all(
       request.orderDetails.map(async (detail) => {
@@ -119,22 +119,24 @@ export class KiotVietOrderService {
     });
   }
 
-  async syncStatus(orderId: number): Promise<'UPDATED' | 'STALE'> {
-    const link = await this.prisma.kiotvietOrderLink.findUnique({ where: { orderId } });
+  async syncStatus(orderId: number): Promise<"UPDATED" | "STALE"> {
+    const link = await this.prisma.kiotvietOrderLink.findUnique({
+      where: { orderId },
+    });
     if (!link?.kiotvietOrderId && !link?.kiotvietCode) {
-      throw new KiotVietApiError('Đơn chưa có liên kết KiotViet.');
+      throw new KiotVietApiError("Đơn chưa có liên kết KiotViet.");
     }
 
-    const branchId = this.config.get<number>('KIOT_BRANCH_ID');
+    const branchId = this.config.get<number>("KIOT_BRANCH_ID");
     if (!branchId || !Number.isSafeInteger(branchId) || branchId < 1) {
-      throw new KiotVietApiError('Thiếu hoặc sai cấu hình KIOT_BRANCH_ID.');
+      throw new KiotVietApiError("Thiếu hoặc sai cấu hình KIOT_BRANCH_ID.");
     }
 
     // The current status is fetched directly from the configured source.
     const snapshot = link.kiotvietOrderId
       ? await this.getById(link.kiotvietOrderId)
       : await this.getByCode(link.kiotvietCode!);
-    return this.prisma.$transaction(tx =>
+    return this.prisma.$transaction((tx) =>
       this.orderStatus.apply(tx, orderId, branchId, snapshot),
     );
   }
@@ -197,7 +199,6 @@ export class KiotVietOrderService {
       (sum, line) => sum + line.price * line.quantity - (line.discount ?? 0),
       0,
     );
-    return goods + request.orderDelivery.price - request.discount;
+    return goods - request.discount;
   }
-
 }

@@ -1,7 +1,7 @@
-import type { PaymentMethod, PaymentStatus } from '@prisma/client';
+import type { PaymentMethod, PaymentStatus } from "@prisma/client";
 
-import { KIOT_TEST_ORDER_NOTE } from '../kiotviet.constants';
-import type { KiotVietOrderRequest } from '../kiotviet.types';
+import { KIOT_TEST_ORDER_NOTE } from "../kiotviet.constants";
+import type { KiotVietOrderRequest } from "../kiotviet.types";
 
 export interface OrderForKiotViet {
   id: number;
@@ -43,7 +43,7 @@ export function mapOrderToKiotViet(
     throw new Error(`SKU ${missingSku.sku} chưa được ánh xạ với KiotViet.`);
   }
   if (order.items.length === 0) {
-    throw new Error('Đơn hàng không có dòng sản phẩm để đồng bộ.');
+    throw new Error("Đơn hàng không có dòng sản phẩm để đồng bộ.");
   }
 
   const address = [
@@ -53,8 +53,10 @@ export function mapOrderToKiotViet(
     order.shipProvince,
   ]
     .filter((part): part is string => Boolean(part?.trim()))
-    .join(', ');
-  const isPaid = order.paymentStatus === 'PAID';
+    .join(", ");
+  const isPaid = order.paymentStatus === "PAID";
+  const shippingFee = Number(order.shippingFee);
+  validateShippingFee(shippingFee);
 
   return {
     isApplyVoucher: false,
@@ -64,7 +66,8 @@ export function mapOrderToKiotViet(
     description: testMode
       ? KIOT_TEST_ORDER_NOTE
       : order.note?.trim() || `Đơn website ${order.code}`,
-    method: order.paymentMethod === 'COD' ? 'Cash' : 'Transfer',
+    method: order.paymentMethod === "COD" ? "Cash" : "Transfer",
+    // KiotViet receives merchandise payment only; shipping stays in orderDelivery.
     totalPayment: isPaid ? calculatePaidTotal(order) : 0,
     // M08 only creates an order. Invoicing remains an explicit operation in KiotViet.
     makeInvoice: false,
@@ -79,7 +82,8 @@ export function mapOrderToKiotViet(
       note: order.code,
     })),
     orderDelivery: {
-      price: Number(order.shippingFee),
+      // Delivery metadata alone does not increase the KiotViet order total.
+      price: shippingFee,
       receiver: order.shipName,
       contactNumber: order.shipPhone,
       address,
@@ -95,6 +99,12 @@ export function mapOrderToKiotViet(
   };
 }
 
+function validateShippingFee(shippingFee: number): void {
+  if (!Number.isSafeInteger(shippingFee) || shippingFee < 0) {
+    throw new Error("Phí giao hàng đồng bộ KiotViet không hợp lệ.");
+  }
+}
+
 function parseKiotVietId(value: string, sku: string): number {
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed) || parsed <= 0) {
@@ -104,5 +114,5 @@ function parseKiotVietId(value: string, sku: string): number {
 }
 
 function calculatePaidTotal(order: OrderForKiotViet): number {
-  return Number(order.total);
+  return Number(order.total) - Number(order.shippingFee);
 }

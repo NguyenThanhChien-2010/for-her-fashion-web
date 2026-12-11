@@ -1,7 +1,13 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
-import { PaymentStatus, Prisma, UserRole, UserStatus } from '@prisma/client';
+import {
+  PaymentMethod,
+  PaymentStatus,
+  Prisma,
+  UserRole,
+  UserStatus,
+} from '@prisma/client';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { validationExceptionFactory } from '../src/common/errors/api-error';
@@ -227,6 +233,7 @@ describe('M14 Admin Reports HTTP contract (E2E)', () => {
           subtotal: new Prisma.Decimal(1_200_000),
           discountAmount: new Prisma.Decimal(200_000),
           items: [{ quantity: 2 }],
+          paymentMethod: PaymentMethod.VNPAY,
           paymentStatus: PaymentStatus.PAID,
           paymentSummary: null,
           syncOutbox: [],
@@ -240,6 +247,7 @@ describe('M14 Admin Reports HTTP contract (E2E)', () => {
           receivedAt: new Date('2026-11-18T05:00:00.000Z'),
           request: {
             order: {
+              paymentMethod: PaymentMethod.VNPAY,
               paymentStatus: PaymentStatus.PAID,
               paymentSummary: null,
               syncOutbox: [],
@@ -279,6 +287,36 @@ describe('M14 Admin Reports HTTP contract (E2E)', () => {
       });
     });
 
+    it('keeps a delivered COD order confirmed when paymentStatus is still UNPAID', async () => {
+      prismaStub.order.findMany.mockResolvedValue([
+        {
+          id: 2,
+          deliveredAt: new Date('2026-11-17T05:00:00.000Z'),
+          subtotal: new Prisma.Decimal(420_000),
+          discountAmount: new Prisma.Decimal(0),
+          items: [{ quantity: 1 }],
+          paymentMethod: PaymentMethod.COD,
+          paymentStatus: PaymentStatus.UNPAID,
+          paymentSummary: null,
+          syncOutbox: [],
+          refundObligations: [],
+          payments: [],
+        },
+      ]);
+
+      const adminToken = signAccessToken(1, UserRole.ADMIN);
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/admin/reports/summary?from=2026-11-17&to=2026-11-17')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(response.body.data).toMatchObject({
+        deliveredRevenue: 420_000,
+        deliveredOrderCount: 1,
+        dataStatus: 'CONFIRMED',
+      });
+    });
+
     it('returns RevenueBreakdown with zero-filled days', async () => {
       prismaStub.order.findMany.mockResolvedValue([
         {
@@ -287,6 +325,7 @@ describe('M14 Admin Reports HTTP contract (E2E)', () => {
           subtotal: new Prisma.Decimal(800_000),
           discountAmount: new Prisma.Decimal(0),
           items: [{ quantity: 1 }],
+          paymentMethod: PaymentMethod.VNPAY,
           paymentStatus: PaymentStatus.PAID,
           paymentSummary: null,
           syncOutbox: [],

@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { ReportGroupBy } from './report.constants';
+import { ReportGroupBy } from '../constants/report.constants';
 import {
   buildPeriodBuckets,
   formatVietnamDate,
