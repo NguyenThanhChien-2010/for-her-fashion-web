@@ -329,8 +329,10 @@ describe('M10 contract alignment (YAML vs Nest Swagger & HTTP envelopes)', () =>
       expect(nestOp).toBeDefined();
       expect(yamlOp?.operationId).toBe(operationId);
       expect(nestOp?.operationId).toBe(operationId);
-      expect([...(yamlOp?.['x-roles'] ?? [])].sort()).toEqual(
-        [...roles].sort(),
+      const compareStrings = (left: string, right: string) =>
+        left.localeCompare(right, 'en');
+      expect([...(yamlOp?.['x-roles'] ?? [])].sort(compareStrings)).toEqual(
+        [...roles].sort(compareStrings),
       );
 
       if (roles[0] === 'PUBLIC') {
