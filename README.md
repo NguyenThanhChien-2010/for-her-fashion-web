@@ -35,6 +35,16 @@ Swagger UI: `http://localhost:3000/docs`.
 
 Xem hướng dẫn chi tiết tại [backend/README.md](backend/README.md).
 
+## Chạy frontend local
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend chạy tại `http://localhost:5173`. Xem thêm tại [frontend/README.md](frontend/README.md).
+
 ## Chạy toàn bộ bằng Docker Compose
 
 Tạo `backend/.env` từ `backend/.env.example`, sau đó chạy tại repository root:
@@ -42,5 +52,7 @@ Tạo `backend/.env` từ `backend/.env.example`, sau đó chạy tại reposito
 ```bash
 docker compose up --build
 ```
+
+Frontend production chạy tại `http://localhost:8080` và backend tại `http://localhost:3000`.
 
 Không commit `backend/.env` hoặc thông tin bí mật lên Git.
