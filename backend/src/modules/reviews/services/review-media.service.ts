@@ -10,6 +10,14 @@ import { PrismaService } from '../../prisma/prisma.service';
 const TOKEN_TTL_SECONDS = 600;
 const STORAGE_KEY = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(jpg|png)$/;
 
+function trimSlashes(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === '/') start++;
+  while (end > start && value[end - 1] === '/') end--;
+  return value.slice(start, end);
+}
+
 @Injectable()
 export class ReviewMediaService {
   constructor(
@@ -23,10 +31,7 @@ export class ReviewMediaService {
       'REVIEW_MEDIA_ORIGIN',
       `http://localhost:${port}`,
     );
-    const prefix = this.config
-      .get<string>('API_PREFIX', 'api/v1')
-      .replace(/^\/+/, '')
-      .replace(/\/+$/, '');
+    const prefix = trimSlashes(this.config.get<string>('API_PREFIX', 'api/v1'));
     const path = [prefix, 'review-media', reviewId, fileId]
       .filter(Boolean)
       .join('/');
