@@ -30,6 +30,7 @@ import { VouchersModule } from "./modules/vouchers/vouchers.module";
 import { OrdersModule } from "./modules/orders/orders.module";
 import { KiotVietModule } from "./modules/kiotviet/kiotviet.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
+import { ReportsModule } from "./modules/reports/reports.module";
 
 @Module({
   imports: [
@@ -111,6 +112,9 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
 
     // M13: email operations and in-app notifications
     NotificationsModule,
+
+    // M14: admin revenue, order summary and top products reports
+    ReportsModule,
 
     // Shared: Uploads
     UploadsModule,
