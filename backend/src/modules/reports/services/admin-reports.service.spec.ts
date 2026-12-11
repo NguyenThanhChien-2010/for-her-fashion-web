@@ -2,18 +2,19 @@ import {
   CaseStatus,
   DeliveryStatus,
   OutboxStatus,
+  PaymentMethod,
   PaymentStatus,
   Prisma,
   RefundStatus,
   ReturnStatus,
 } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import { AdminReportsService } from './admin-reports.service';
 import {
   REPORT_TIMEZONE,
   ReportDataStatus,
   ReportGroupBy,
-} from './report.constants';
+} from '../constants/report.constants';
 
 function makeOrder(
   overrides: Partial<{
@@ -22,6 +23,7 @@ function makeOrder(
     subtotal: number;
     discountAmount: number;
     items: Array<{ quantity: number }>;
+    paymentMethod: PaymentMethod;
     paymentStatus: PaymentStatus;
     paymentSummary: { status: PaymentStatus } | null;
     syncOutbox: Array<{ status: OutboxStatus }>;
@@ -35,6 +37,7 @@ function makeOrder(
     subtotal: new Prisma.Decimal(overrides.subtotal ?? 1_000_000),
     discountAmount: new Prisma.Decimal(overrides.discountAmount ?? 100_000),
     items: overrides.items ?? [{ quantity: 2 }],
+    paymentMethod: overrides.paymentMethod ?? PaymentMethod.VNPAY,
     paymentStatus: overrides.paymentStatus ?? PaymentStatus.PAID,
     paymentSummary: overrides.paymentSummary ?? null,
     syncOutbox: overrides.syncOutbox ?? [],
@@ -192,11 +195,46 @@ describe('AdminReportsService', () => {
       });
     });
 
-    it('flags dataStatus as PENDING_RECONCILIATION when a delivered order has UNPAID payment without PAID summary', async () => {
+    it('flags an UNPAID delivered online order as PENDING_RECONCILIATION', async () => {
       tx.order.findMany.mockResolvedValue([
         makeOrder({
           paymentStatus: PaymentStatus.UNPAID,
           paymentSummary: null,
+        }),
+      ]);
+
+      const result = await service.getSummary({
+        from: '2026-11-17',
+        to: '2026-11-17',
+        groupBy: ReportGroupBy.DAY,
+      });
+
+      expect(result.dataStatus).toBe(ReportDataStatus.PENDING_RECONCILIATION);
+    });
+
+    it('confirms a delivered COD order even when its payment status remains UNPAID', async () => {
+      tx.order.findMany.mockResolvedValue([
+        makeOrder({
+          paymentMethod: PaymentMethod.COD,
+          paymentStatus: PaymentStatus.UNPAID,
+          paymentSummary: null,
+        }),
+      ]);
+
+      const result = await service.getSummary({
+        from: '2026-11-17',
+        to: '2026-11-17',
+        groupBy: ReportGroupBy.DAY,
+      });
+
+      expect(result.dataStatus).toBe(ReportDataStatus.CONFIRMED);
+    });
+
+    it('still flags a delivered COD order with an explicit reconciliation state', async () => {
+      tx.order.findMany.mockResolvedValue([
+        makeOrder({
+          paymentMethod: PaymentMethod.COD,
+          paymentStatus: PaymentStatus.NEEDS_RECONCILIATION,
         }),
       ]);
 

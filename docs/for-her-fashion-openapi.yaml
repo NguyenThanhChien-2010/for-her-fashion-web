@@ -21,7 +21,7 @@ tags:
 - name: M06
   description: Đơn hàng và checkout
 - name: M07
-  description: Khoản thu, thanh toán và hoàn tiền
+  description: Thanh toán MoMo/VNPay sandbox và chuyển sang COD
 - name: M08
   description: Theo dõi tích hợp KiotViet
 - name: M09
@@ -1812,6 +1812,20 @@ paths:
         schema:
           type: boolean
           example: true
+      - name: isBestSeller
+        in: query
+        required: false
+        description: Chỉ lấy sản phẩm được gắn nhãn Best Seller.
+        schema:
+          type: boolean
+          example: true
+      - name: isNew
+        in: query
+        required: false
+        description: Chỉ lấy sản phẩm được gắn nhãn New.
+        schema:
+          type: boolean
+          example: true
       - name: sort
         in: query
         required: false
@@ -3213,6 +3227,124 @@ paths:
           description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
           example: '123'
       - $ref: '#/components/parameters/IfMatch'
+  /admin/products/{productId}/kiotviet-sync:
+    post:
+      tags:
+      - M02
+      summary: Đồng bộ các biến thể sản phẩm lên KiotViet
+      operationId: m02_post_admin_products_productId_kiotviet_sync
+      description: Tạo SKU chưa có và cập nhật SKU đã tồn tại trên KiotViet. API không đẩy tồn kho website lên KiotViet vì KiotViet là nguồn tồn kho chính.
+      x-module: M02
+      x-use-cases:
+      - UC-A09
+      x-roles:
+      - ADMIN
+      - STAFF
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+          description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+          example: '123'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                kiotCategoryId:
+                  type: string
+                  pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+                  description: ID nhóm hàng KiotViet. Bỏ trống để tự tìm theo tên danh mục website.
+                  example: '20'
+      responses:
+        '200':
+          description: Đồng bộ sản phẩm với KiotViet thành công.
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+              description: Mã truy vết.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - traceId
+                properties:
+                  data:
+                    type: object
+                    required:
+                    - productId
+                    - synced
+                    - created
+                    - updated
+                    - variants
+                    properties:
+                      productId:
+                        type: string
+                        example: '123'
+                      synced:
+                        type: integer
+                        minimum: 0
+                        example: 2
+                      created:
+                        type: integer
+                        minimum: 0
+                        example: 1
+                      updated:
+                        type: integer
+                        minimum: 0
+                        example: 1
+                      variants:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                          - variantId
+                          - sku
+                          - kiotvietVariantId
+                          - action
+                          properties:
+                            variantId:
+                              type: string
+                              example: '10'
+                            sku:
+                              type: string
+                              example: AD10005-DO-M
+                            kiotvietVariantId:
+                              type: string
+                              example: '123456'
+                            action:
+                              type: string
+                              enum:
+                              - CREATED
+                              - UPDATED
+                  traceId:
+                    type: string
+                    example: req-example-001
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
   /admin/products/{productId}/variants:
     post:
       tags:
@@ -4914,9 +5046,10 @@ paths:
               address:
                 recipientName: Local Customer
                 phone: '0901234567'
-                addressLine: 12 Nguyen Trai
+                addressLine: 152 Hậu Giang
                 province: TP.HCM
-                ward: Ben Thanh
+                district: Quận 6
+                ward: Phường 6
               paymentMethod: COD
               promotionType: MEMBER
   /orders:
@@ -5440,6 +5573,7 @@ paths:
           enum:
           - COD
           - MOMO
+          - VNPAY
           example: MOMO
       - name: syncStatus
         in: query
@@ -6211,13 +6345,21 @@ paths:
           description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
           example: '123'
       - $ref: '#/components/parameters/IdempotencyKey'
-  /orders/{orderId}/payment-checks:
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MomoAttemptRequest'
+            example:
+              channel: QR
+  /orders/{orderId}/vnpay-attempts:
     post:
       tags:
       - M07
-      summary: Yêu cầu xác minh thanh toán
-      operationId: m07_post_orders_orderId_payment_checks
-      description: Backend tra cứu cổng; UI không được tự gửi kết quả thành công.
+      summary: Khởi tạo hoặc lấy lại URL thanh toán VNPay
+      operationId: m07_post_orders_orderId_vnpay_attempts
+      description: Tạo URL redirect có chữ ký HMAC-SHA512 trên môi trường VNPay Sandbox. Hạn thanh toán 15 phút tính từ lúc tạo đơn và không được gia hạn khi thử lại.
       x-module: M07
       x-sequence-diagrams:
       - SD-10
@@ -6225,14 +6367,27 @@ paths:
       - UC-12
       x-roles:
       - CUSTOMER
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          example: '123'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VnpayAttemptRequest'
+            example:
+              locale: vn
+              bankCode: NCB
       responses:
         '202':
-          description: Kết quả hợp lệ. 202 chỉ xác nhận đã tiếp nhận, không xác nhận nghiệp vụ ngoài thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
+          description: URL thanh toán VNPay Sandbox đã được tạo hoặc lấy lại theo Idempotency-Key.
           content:
             application/json:
               schema:
@@ -6242,7 +6397,6 @@ paths:
                     $ref: '#/components/schemas/PaymentAttempt'
                   traceId:
                     type: string
-                    example: req-example-001
                 required:
                 - data
                 - traceId
@@ -6250,17 +6404,16 @@ paths:
                 data:
                   id: '123'
                   orderId: '123'
-                  requestId: payment-request-example
-                  status: CREATED
+                  requestId: FH123-vnpay-request-example
+                  status: PROCESSING
                   amount: 345000
-                  expiresAt: '2026-11-17T07:00:00Z'
+                  paymentUrl: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_Amount=34500000
+                  expiresAt: '2026-12-10T08:00:00Z'
                 traceId: req-example-001
         '400':
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '409':
@@ -6273,6 +6426,17 @@ paths:
           $ref: '#/components/responses/Error500'
         '503':
           $ref: '#/components/responses/Error503'
+  /orders/{orderId}/vnpay-test-confirm:
+    post:
+      tags:
+      - M07
+      summary: Xác nhận giao dịch VNPay Demo trong môi trường development
+      operationId: m07_post_orders_orderId_vnpay_test_confirm
+      description: Chỉ hoạt động khi NODE_ENV khác production và VNPAY_MOCK_ENABLED=true. Customer nhập mã giao dịch từ trang VNPay Demo để giả lập callback thành công, cập nhật đơn PAID và tạo outbox KiotViet. Không dùng trong production.
+      x-module: M07
+      x-test-only: true
+      x-roles:
+      - CUSTOMER
       parameters:
       - name: orderId
         in: path
@@ -6280,9 +6444,41 @@ paths:
         schema:
           type: string
           pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
           example: '123'
       - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VnpayMockConfirmRequest'
+            example:
+              transactionNo: '15765668'
+      responses:
+        '201':
+          description: Giao dịch demo đã được xác nhận và đơn được cập nhật.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VnpayCallbackResponse'
+                  traceId:
+                    type: string
+                required:
+                - data
+                - traceId
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
   /orders/{orderId}/switch-to-cod:
     post:
       tags:
@@ -6429,1239 +6625,62 @@ paths:
       externalDocs:
         description: MoMo Payment Notification
         url: https://developers.momo.vn/v3/docs/payment/api/result-handling/notification/
-  /admin/payments:
+  /integrations/vnpay/ipn:
     get:
       tags:
       - M07
-      summary: Xem giao dịch và đối soát
-      operationId: m07_get_admin_payments
-      description: Xem giao dịch và đối soát
+      summary: Tiếp nhận IPN VNPay có chữ ký
+      operationId: m07_get_integrations_vnpay_ipn
+      description: Endpoint công khai để VNPay gọi. Backend xác minh HMAC-SHA512, TmnCode, mã lần thanh toán, số tiền và chống ghi nhận trùng giao dịch. Response giữ nguyên định dạng RspCode/Message của VNPay, không bọc data/traceId.
       x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
       x-roles:
-      - ADMIN
-      - STAFF
+      - VNPAY
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/VnpTmnCode'
+      - $ref: '#/components/parameters/VnpTxnRef'
+      - $ref: '#/components/parameters/VnpAmount'
+      - $ref: '#/components/parameters/VnpResponseCode'
+      - $ref: '#/components/parameters/VnpTransactionStatus'
+      - $ref: '#/components/parameters/VnpTransactionNo'
+      - $ref: '#/components/parameters/VnpSecureHash'
       responses:
         '200':
-          description: Xử lý thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
+          description: Kết quả tiếp nhận theo contract VNPay.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      items:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/Payment'
-                      pagination:
-                        $ref: '#/components/schemas/Pagination'
-                    required:
-                    - items
-                    - pagination
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
+                $ref: '#/components/schemas/VnpayCallbackResponse'
               example:
-                data:
-                  items: []
-                  pagination:
-                    page: 1
-                    limit: 20
-                    total: 0
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: q
-        in: query
-        required: false
-        description: Tìm kiếm chính xác hoặc một phần theo mã giao dịch hay mã đơn hàng.
-        schema:
-          type: string
-          maxLength: 100
-          example: PAY-001
-      - name: method
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - COD
-          - MOMO
-          example: COD
-      - name: status
-        in: query
-        required: false
-        description: Lọc theo trạng thái thu tiền.
-        schema:
-          type: string
-          enum:
-          - UNCONFIRMED
-          - CONFIRMED
-          - NEEDS_RECONCILIATION
-          example: CONFIRMED
-      - name: fromDate
-        in: query
-        required: false
-        description: Ngày bắt đầu theo múi giờ hệ thống, tính từ 00:00:00.
-        schema:
-          type: string
-          format: date
-          example: '2026-11-01'
-      - name: toDate
-        in: query
-        required: false
-        description: Ngày kết thúc theo múi giờ hệ thống, tính đến hết ngày.
-        schema:
-          type: string
-          format: date
-          example: '2026-11-30'
-      - name: sort
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - NEWEST
-          - OLDEST
-          default: NEWEST
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          default: 1
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 20
-  /admin/payments/{paymentId}:
+                RspCode: '00'
+                Message: Confirm success
+      x-provider-authentication: VNPay HMAC-SHA512 trong query vnp_SecureHash
+  /integrations/vnpay/return:
     get:
       tags:
       - M07
-      summary: Khoản thu và hạn mức hoàn
-      operationId: m07_get_admin_payments_paymentId
-      description: Khoản thu và hạn mức hoàn
+      summary: Xác minh kết quả quay lại từ VNPay
+      operationId: m07_get_integrations_vnpay_return
+      description: URL quay lại sau khi khách hoàn tất thao tác trên VNPay Sandbox. Backend vẫn xác minh đầy đủ chữ ký và dữ liệu giao dịch trước khi trả kết quả.
       x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
       x-roles:
-      - ADMIN
-      - STAFF
+      - PUBLIC
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/VnpTmnCode'
+      - $ref: '#/components/parameters/VnpTxnRef'
+      - $ref: '#/components/parameters/VnpAmount'
+      - $ref: '#/components/parameters/VnpResponseCode'
+      - $ref: '#/components/parameters/VnpTransactionStatus'
+      - $ref: '#/components/parameters/VnpTransactionNo'
+      - $ref: '#/components/parameters/VnpSecureHash'
       responses:
         '200':
-          description: Xử lý thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
+          description: Kết quả thanh toán đã được xác minh.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/PaymentDetail'
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  id: '123'
-                  paymentCode: PAY-001
-                  orderId: '456'
-                  orderCode: FH202611250001
-                  method: MOMO
-                  status: CONFIRMED
-                  amount: 850000
-                  confirmedAt: '2026-11-25T02:15:00Z'
-                  providerTransactionId: '3692581470'
-                  refundedAmount: 200000
-                  reservedRefundAmount: 0
-                  refundableAmount: 650000
-                  refundRequestCount: 2
-                  version: 3
-                  refundRequests:
-                  - id: '901'
-                    refundCode: HT-002
-                    amount: 100000
-                    status: PROCESSING
-                    createdAt: '2026-11-27T03:00:00Z'
-                  - id: '900'
-                    refundCode: HT-001
-                    amount: 200000
-                    status: SUCCEEDED
-                    createdAt: '2026-11-26T02:00:00Z'
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: paymentId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
-          example: '123'
-  /admin/refunds:
-    post:
-      tags:
-      - M07
-      summary: Tạo nghĩa vụ hoàn Chờ duyệt
-      operationId: m07_post_admin_refunds
-      description: M07 cũng có thể tạo nội bộ từ hủy/ReturnReceived/thu thừa. Căn cứ và khoản thu phải đúng, unique
-        theo nghĩa vụ; chưa gọi MoMo khi mới tạo.
-      x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
-      x-roles:
-      - ADMIN
-      responses:
-        '201':
-          description: Xử lý thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/Refund'
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  id: '123'
-                  paymentId: '123'
-                  basisType: CANCELLATION
-                  basisId: '123'
-                  amount: 315000
-                  status: PENDING_APPROVAL
-                  version: 3
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RefundRequest'
-            example:
-              paymentId: '123'
-              basisType: CANCELLATION
-              basisId: '123'
-              amount: 315000
-              reason: Lý do xử lý đã được xác minh
-    get:
-      tags:
-      - M07
-      summary: Xem yêu cầu hoàn
-      operationId: m07_get_admin_refunds
-      description: Xem yêu cầu hoàn
-      x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
-      x-roles:
-      - ADMIN
-      - STAFF
-      responses:
-        '200':
-          description: Xử lý thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      items:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/Refund'
-                      pagination:
-                        $ref: '#/components/schemas/Pagination'
-                    required:
-                    - items
-                    - pagination
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  items: []
-                  pagination:
-                    page: 1
-                    limit: 20
-                    total: 0
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          default: 1
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 20
-  /admin/refunds/{refundId}:
-    get:
-      tags:
-      - M07
-      summary: Chi tiết và kết quả hoàn
-      operationId: m07_get_admin_refunds_refundId
-      description: Chi tiết và kết quả hoàn
-      x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
-      x-roles:
-      - ADMIN
-      - STAFF
-      responses:
-        '200':
-          description: Xử lý thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/RefundDetail'
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  id: '123'
-                  refundCode: REF-001
-                  paymentId: '123'
-                  basisType: RETURN
-                  basisId: '456'
-                  amount: 820000
-                  status: PENDING_APPROVAL
-                  refundOrderId: null
-                  requestId: null
-                  approvedBy: null
-                  version: 3
-                  orderId: '789'
-                  orderCode: FH202611250001
-                  customer:
-                    id: '45'
-                    fullName: Nguyễn Thị Bích Ngọc
-                  requestedAt: '2026-11-27T03:00:00Z'
-                  payment:
-                    id: '123'
-                    paymentCode: PAY-001
-                    method: MOMO
-                    status: CONFIRMED
-                    providerTransactionId: '3692581470'
-                    amount: 850000
-                    refundedAmount: 0
-                    reservedRefundAmount: 0
-                    refundableAmount: 850000
-                  basis:
-                    type: RETURN
-                    id: '456'
-                    code: DT202611250001
-                    intakeResult: RECEIVED_ACCEPTED
-                    reason: Hoàn tiền cho phần hàng trả được chấp nhận.
-                    acceptedItems:
-                    - productId: '200'
-                      productName: Áo dài Mộc Tâm
-                      variantId: '201'
-                      sku: AD10005DOM
-                      colorName: Đỏ
-                      sizeCode: M
-                      quantity: 1
-                  providerResult:
-                    submissionStatus: NOT_SENT
-                    providerRefundId: null
-                    resultCode: null
-                    message: null
-                    lastCheckedAt: null
-                    completedAt: null
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: refundId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
-          example: '123'
-  /admin/refunds/{refundId}/history:
-    get:
-      tags:
-      - M07
-      summary: Lịch sử xử lý yêu cầu hoàn
-      operationId: m07_get_admin_refunds_refundId_history
-      description: Trả các lần tạo, duyệt, từ chối, gửi cổng thanh toán, tra cứu và hoàn tất theo thứ tự mới nhất trước.
-      x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
-      x-roles:
-      - ADMIN
-      - STAFF
-      responses:
-        '200':
-          description: Xử lý thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      items:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/RefundHistoryItem'
-                      pagination:
-                        $ref: '#/components/schemas/Pagination'
-                    required:
-                    - items
-                    - pagination
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  items:
-                  - id: '1001'
-                    action: APPROVED
-                    fromStatus: PENDING_APPROVAL
-                    toStatus: PROCESSING
-                    reason: Đã kiểm tra căn cứ và số tiền hoàn.
-                    providerResultCode: null
-                    createdAt: '2026-11-27T03:15:00Z'
-                    createdBy:
-                      id: '10'
-                      fullName: Nguyễn Văn Admin
-                  pagination:
-                    page: 1
-                    limit: 20
-                    total: 1
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: refundId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
-          example: '123'
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          default: 1
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 20
-  /admin/refunds/{refundId}/approve:
-    post:
-      tags:
-      - M07
-      summary: Duyệt và đưa yêu cầu hoàn đi xử lý
-      operationId: m07_post_admin_refunds_refundId_approve
-      description: Khóa khoản thu/nghĩa vụ, giữ hạn mức, lưu mã hoàn/requestId trước gọi cổng. 202 không phải đã
-        hoàn tiền.
-      x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
-      x-roles:
-      - ADMIN
-      responses:
-        '202':
-          description: Kết quả hợp lệ. 202 chỉ xác nhận đã tiếp nhận, không xác nhận nghiệp vụ ngoài thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/Refund'
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  id: '123'
-                  paymentId: '123'
-                  basisType: CANCELLATION
-                  basisId: '123'
-                  amount: 315000
-                  status: PROCESSING
-                  version: 3
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: refundId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
-          example: '123'
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionAction'
-            example:
-              version: 3
-              reason: Lý do xử lý đã được xác minh
-  /admin/refunds/{refundId}/reject:
-    post:
-      tags:
-      - M07
-      summary: Từ chối nghĩa vụ hoàn chưa gửi
-      operationId: m07_post_admin_refunds_refundId_reject
-      description: Từ chối nghĩa vụ hoàn chưa gửi
-      x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
-      x-roles:
-      - ADMIN
-      responses:
-        '200':
-          description: Xử lý thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/Refund'
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  id: '123'
-                  paymentId: '123'
-                  basisType: CANCELLATION
-                  basisId: '123'
-                  amount: 315000
-                  status: REJECTED
-                  version: 3
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: refundId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
-          example: '123'
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionAction'
-            example:
-              version: 3
-              reason: Lý do xử lý đã được xác minh
-  /admin/refunds/{refundId}/checks:
-    post:
-      tags:
-      - M07
-      summary: Tra cứu kết quả hoàn đã lưu
-      operationId: m07_post_admin_refunds_refundId_checks
-      description: Dùng mã hoàn cũ, không tạo nghĩa vụ/mã hoàn mới khi chưa rõ kết quả. Worker có thể tra cứu độc
-        lập.
-      x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
-      x-roles:
-      - ADMIN
-      responses:
-        '202':
-          description: Kết quả hợp lệ. 202 chỉ xác nhận đã tiếp nhận, không xác nhận nghiệp vụ ngoài thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/Refund'
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  id: '123'
-                  paymentId: '123'
-                  basisType: CANCELLATION
-                  basisId: '123'
-                  amount: 315000
-                  status: PENDING_APPROVAL
-                  version: 3
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: refundId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
-          example: '123'
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RefundCheckRequest'
-            example:
-              version: 3
-  /admin/refunds/{refundId}/retry:
-    post:
-      tags:
-      - M07
-      summary: Gửi lại sau thất bại cuối cùng
-      operationId: m07_post_admin_refunds_refundId_retry
-      description: Chỉ khi lần trước xác định FAILED; giữ liên kết nghĩa vụ, cấp lần gửi theo tích hợp. PROCESSING/UNKNOWN
-        không được retry bằng mã mới.
-      x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
-      x-roles:
-      - ADMIN
-      responses:
-        '202':
-          description: Kết quả hợp lệ. 202 chỉ xác nhận đã tiếp nhận, không xác nhận nghiệp vụ ngoài thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/Refund'
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  id: '123'
-                  paymentId: '123'
-                  basisType: CANCELLATION
-                  basisId: '123'
-                  amount: 315000
-                  status: PENDING_APPROVAL
-                  version: 3
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: refundId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
-          example: '123'
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionAction'
-            example:
-              version: 3
-              reason: Lý do xử lý đã được xác minh
-  /admin/refunds/{refundId}/manual-confirmations:
-    post:
-      tags:
-      - M07
-      summary: Xác nhận hoàn COD/ngoại lệ đã xác minh
-      operationId: m07_post_admin_refunds_refundId_manual_confirmations
-      description: Chỉ COD hoặc ngoại lệ MoMo đã đối soát, không dùng khi MoMo còn chưa rõ. Bằng chứng được kiểm
-        tra; không tự chuyển tiền qua endpoint này.
-      x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
-      x-roles:
-      - ADMIN
-      responses:
-        '200':
-          description: Xử lý thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/Refund'
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  id: '123'
-                  paymentId: '123'
-                  basisType: CANCELLATION
-                  basisId: '123'
-                  amount: 315000
-                  status: PENDING_APPROVAL
-                  version: 3
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: refundId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
-          example: '123'
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ManualRefundEvidence'
-            example:
-              version: 3
-              method: BANK_TRANSFER
-              reference: BANK-example
-              amount: 315000
-              evidenceFileIds:
-              - '123'
-              reason: Lý do xử lý đã được xác minh
-  /admin/payments/{paymentId}/reconciliations:
-    get:
-      tags:
-      - M07
-      summary: Lịch sử đối soát giao dịch
-      operationId: m07_get_admin_payments_paymentId_reconciliations
-      description: Trả lịch sử ghi nhận kết quả đối soát, mới nhất trước mặc định.
-      x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
-      x-roles:
-      - ADMIN
-      - STAFF
-      responses:
-        '200':
-          description: Xử lý thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      items:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/PaymentReconciliationRecord'
-                      pagination:
-                        $ref: '#/components/schemas/Pagination'
-                    required:
-                    - items
-                    - pagination
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  items:
-                  - id: '700'
-                    resolution: RESOLVED
-                    note: Đã kiểm tra và xác nhận giao dịch với MoMo.
-                    evidenceFiles:
-                    - fileId: '123'
-                      fileName: doi-soat-momo.png
-                      url: https://cdn.example.com/private/evidence/123
-                    createdAt: '2026-11-27T03:00:00Z'
-                    createdBy:
-                      id: '10'
-                      fullName: Nguyễn Văn Admin
-                  pagination:
-                    page: 1
-                    limit: 20
-                    total: 1
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: paymentId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
-          example: '123'
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          default: 1
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 20
-    post:
-      tags:
-      - M07
-      summary: Lưu kết quả đối soát
-      operationId: m07_post_admin_payments_paymentId_reconciliations
-      description: RESOLVED chỉ khi xác minh toàn bộ khoản thu/hoàn. Không cho Staff tự xác nhận thu hoặc đóng cảnh
-        báo.
-      x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-A13
-      x-roles:
-      - ADMIN
-      responses:
-        '200':
-          description: Xử lý thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/PaymentDetail'
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  id: '123'
-                  paymentCode: PAY-001
-                  orderId: '456'
-                  orderCode: FH202611250001
-                  method: MOMO
-                  status: CONFIRMED
-                  amount: 850000
-                  confirmedAt: '2026-11-25T02:15:00Z'
-                  providerTransactionId: '3692581470'
-                  refundedAmount: 0
-                  reservedRefundAmount: 0
-                  refundableAmount: 850000
-                  refundRequestCount: 0
-                  version: 4
-                  refundRequests: []
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: paymentId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
-          example: '123'
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Reconciliation'
-            example:
-              version: 3
-              resolution: RESOLVED
-              note: Lý do xử lý đã được xác minh
+                $ref: '#/components/schemas/VnpayCallbackResponse'
   /banners:
     get:
       tags:
@@ -8690,10 +7709,12 @@ paths:
                   email: khach@example.com
                   garmentType: Áo dài
                   quantity: 1
+                  fitType: STRAIGHT
+                  size: M
+                  fabricSource: SHOP
                   measurements:
                     bustCm: 84
                     waistCm: 66
-                    hipCm: 90
                     heightCm: 160
                     weightKg: 50
                   referenceImages:
@@ -8745,13 +7766,15 @@ paths:
               email: khach@example.com
               garmentType: Áo dài
               quantity: 1
+              fitType: STRAIGHT
+              size: M
+              fabricSource: SHOP
               referenceImageFileIds:
               - '101'
               - '102'
               measurements:
                 bustCm: 84
                 waistCm: 66
-                hipCm: 90
                 heightCm: 160
                 weightKg: 50
               note: Kiểu dáng thanh lịch, chất liệu lụa.
@@ -8886,10 +7909,12 @@ paths:
                   email: khach@example.com
                   garmentType: Áo dài
                   quantity: 1
+                  fitType: STRAIGHT
+                  size: M
+                  fabricSource: SHOP
                   measurements:
                     bustCm: 84
                     waistCm: 66
-                    hipCm: 90
                     heightCm: 160
                     weightKg: 50
                   referenceImages:
@@ -9067,10 +8092,12 @@ paths:
                   email: chientn2636@gmail.com
                   garmentType: Áo dài
                   quantity: 10
+                  fitType: STRAIGHT
+                  size: M
+                  fabricSource: CUSTOMER
                   measurements:
                     bustCm: 84
                     waistCm: 66
-                    hipCm: 90
                     heightCm: 160
                     weightKg: 50
                   referenceImages:
@@ -9643,102 +8670,6 @@ paths:
           pattern: ^[1-9][0-9]*$
           description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
           example: '123'
-  /me/orders/{orderId}/refunds:
-    get:
-      tags:
-      - M07
-      summary: Kết quả hoàn tiền khách được xem
-      operationId: m07_get_me_orders_orderId_refunds
-      description: Chỉ chủ đơn; không trả người duyệt, bí mật hoặc payload tích hợp.
-      x-module: M07
-      x-sequence-diagrams:
-      - SD-16
-      x-use-cases:
-      - UC-13
-      - UC-A13
-      x-roles:
-      - CUSTOMER
-      responses:
-        '200':
-          description: Xử lý thành công.
-          headers:
-            X-Request-ID:
-              schema:
-                type: string
-              description: Mã truy vết.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      items:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/CustomerRefund'
-                      pagination:
-                        $ref: '#/components/schemas/Pagination'
-                    required:
-                    - items
-                    - pagination
-                  traceId:
-                    type: string
-                    example: req-example-001
-                required:
-                - data
-                - traceId
-              example:
-                data:
-                  items: []
-                  pagination:
-                    page: 1
-                    limit: 20
-                    total: 0
-                traceId: req-example-001
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-      parameters:
-      - name: orderId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
-          example: '123'
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          default: 1
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 20
   /admin/returns:
     get:
       tags:
@@ -11028,7 +9959,8 @@ paths:
                     threshold: 30000000
                     regularDiscountPercent: 15
                     birthdayDiscountPercent: 20
-                  inactivityDowngradeEnabled: false
+                  inactivityDowngradeEnabled: true
+                  inactivityDowngradeMonths: 6
                 traceId: req-example-001
         '400':
           $ref: '#/components/responses/Error400'
@@ -11053,8 +9985,7 @@ paths:
       - M09
       summary: Lưu phiên bản chính sách được phép
       operationId: m09_put_admin_membership_policy
-      description: Giữ mốc 10/20/30 triệu, thường 5/10/15%, sinh nhật 10/15/20%. Không hạ hạng do không giao dịch;
-        không tính lại hóa đơn cũ.
+      description: Giữ mốc 10/20/30 triệu, thường 5/10/15%, sinh nhật 10/15/20%. Sau 6 tháng không phát sinh doanh số mới, hạ đúng một bậc so với hạng tích lũy; không tính lại hóa đơn cũ.
       x-module: M09
       x-sequence-diagrams:
       - SD-14
@@ -11099,7 +10030,8 @@ paths:
                     threshold: 30000000
                     regularDiscountPercent: 15
                     birthdayDiscountPercent: 20
-                  inactivityDowngradeEnabled: false
+                  inactivityDowngradeEnabled: true
+                  inactivityDowngradeMonths: 6
                 traceId: req-example-001
         '400':
           $ref: '#/components/responses/Error400'
@@ -12305,6 +11237,63 @@ components:
       bearerFormat: JWT
       description: Access token; backend kiểm tra phiên, khóa tài khoản và quyền hiện tại, không chỉ decode JWT.
   parameters:
+    VnpTmnCode:
+      name: vnp_TmnCode
+      in: query
+      required: true
+      schema:
+        type: string
+      description: Mã website/terminal do VNPay Sandbox cấp.
+    VnpTxnRef:
+      name: vnp_TxnRef
+      in: query
+      required: true
+      schema:
+        type: string
+        maxLength: 100
+      description: Mã tham chiếu giao dịch duy nhất do backend tạo.
+    VnpAmount:
+      name: vnp_Amount
+      in: query
+      required: true
+      schema:
+        type: string
+        pattern: ^[0-9]+$
+      description: Số tiền VNPay gửi về, đã nhân 100 theo contract VNPay.
+    VnpResponseCode:
+      name: vnp_ResponseCode
+      in: query
+      required: true
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 2
+      description: Mã phản hồi nghiệp vụ từ VNPay; 00 là thành công.
+    VnpTransactionStatus:
+      name: vnp_TransactionStatus
+      in: query
+      required: true
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 2
+      description: Trạng thái giao dịch VNPay; 00 là thành công.
+    VnpTransactionNo:
+      name: vnp_TransactionNo
+      in: query
+      required: true
+      schema:
+        type: string
+        maxLength: 64
+      description: Mã giao dịch do VNPay cấp.
+    VnpSecureHash:
+      name: vnp_SecureHash
+      in: query
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Fa-f0-9]{128}$
+      description: Chữ ký HMAC-SHA512 dùng để xác minh callback.
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -14179,6 +13168,7 @@ components:
           enum:
           - COD
           - MOMO
+          - VNPAY
           example: COD
         promotionType:
           type: string
@@ -14232,6 +13222,10 @@ components:
           format: int64
           minimum: 0
           example: 30000
+          description: >-
+            Phí giao hàng: 25.000đ cho các quận trung tâm TP.HCM gần cửa hàng
+            Quận 6; 30.000đ cho khu vực còn lại. Miễn phí khi tiền hàng sau
+            giảm giá lớn hơn 1.000.000đ.
         totalAmount:
           type: integer
           format: int64
@@ -14420,6 +13414,7 @@ components:
           enum:
           - COD
           - MOMO
+          - VNPAY
           example: MOMO
         paymentStatus:
           type: string
@@ -14570,6 +13565,7 @@ components:
           enum:
           - COD
           - MOMO
+          - VNPAY
           example: COD
         items:
           type: array
@@ -14596,6 +13592,10 @@ components:
           format: int64
           minimum: 0
           example: 30000
+          description: >-
+            Phí giao hàng được chốt tại thời điểm báo giá: 25.000đ cho các
+            quận trung tâm TP.HCM gần cửa hàng Quận 6; 30.000đ cho khu vực
+            còn lại; bằng 0 khi tiền hàng sau giảm giá lớn hơn 1.000.000đ.
         totalAmount:
           type: integer
           format: int64
@@ -14690,6 +13690,67 @@ components:
       - status
       - source
       - occurredAt
+    MomoAttemptRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        channel:
+          type: string
+          enum:
+          - QR
+          - ATM
+          default: QR
+          description: QR dùng captureWallet; ATM dùng payWithATM.
+    VnpayAttemptRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        locale:
+          type: string
+          enum:
+          - vn
+          - en
+          default: vn
+        bankCode:
+          type: string
+          pattern: ^[A-Za-z0-9]{2,20}$
+          description: Bỏ trống để khách chọn phương thức thanh toán trên cổng VNPay.
+    VnpayMockConfirmRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        transactionNo:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[A-Za-z0-9._-]+$
+          description: Mã giao dịch hiển thị trên trang kết quả VNPay Demo.
+          example: '15765668'
+      required:
+      - transactionNo
+    VnpayCallbackResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        RspCode:
+          type: string
+          example: '00'
+        Message:
+          type: string
+          example: Confirm Success
+        orderId:
+          type: string
+          nullable: true
+          example: '123'
+        success:
+          type: boolean
+          nullable: true
+        transactionNo:
+          type: string
+          nullable: true
+      required:
+      - RspCode
+      - Message
     PaymentAttempt:
       type: object
       properties:
@@ -14761,6 +13822,7 @@ components:
           enum:
           - COD
           - MOMO
+          - VNPAY
           example: COD
         status:
           type: string
@@ -15229,6 +14291,70 @@ components:
           minimum: 0
           nullable: true
           example: 90
+        underBustCm:
+          type: number
+          format: float
+          exclusiveMinimum: true
+          minimum: 0
+          nullable: true
+          description: Hạ ben/ngực, chỉ dùng cho form ôm.
+          example: 27
+        chestWidthCm:
+          type: number
+          format: float
+          exclusiveMinimum: true
+          minimum: 0
+          nullable: true
+          description: Ngang ngực, chỉ dùng cho form ôm.
+          example: 34
+        armholeCm:
+          type: number
+          format: float
+          exclusiveMinimum: true
+          minimum: 0
+          nullable: true
+          description: Vòng nách, chỉ dùng cho form ôm.
+          example: 38
+        bicepCm:
+          type: number
+          format: float
+          exclusiveMinimum: true
+          minimum: 0
+          nullable: true
+          description: Vòng bắp tay, chỉ dùng cho form ôm.
+          example: 26
+        sleeveLengthCm:
+          type: number
+          format: float
+          exclusiveMinimum: true
+          minimum: 0
+          nullable: true
+          description: Dài tay áo, chỉ dùng cho form ôm.
+          example: 55
+        waistLengthCm:
+          type: number
+          format: float
+          exclusiveMinimum: true
+          minimum: 0
+          nullable: true
+          description: Hạ eo, chỉ dùng cho form ôm.
+          example: 40
+        garmentLengthCm:
+          type: number
+          format: float
+          exclusiveMinimum: true
+          minimum: 0
+          nullable: true
+          description: Dài áo, chỉ dùng cho form ôm.
+          example: 130
+        pantsLengthCm:
+          type: number
+          format: float
+          exclusiveMinimum: true
+          minimum: 0
+          nullable: true
+          description: Dài quần, chỉ dùng cho form ôm.
+          example: 95
         heightCm:
           type: number
           format: float
@@ -15287,6 +14413,31 @@ components:
           format: int64
           minimum: 1
           example: 10
+        fitType:
+          type: string
+          enum:
+          - FITTED
+          - STRAIGHT
+          description: FITTED là form ôm; STRAIGHT là form suông.
+          example: STRAIGHT
+        size:
+          type: string
+          nullable: true
+          enum:
+          - S
+          - M
+          - L
+          - XL
+          - XXL
+          description: Bắt buộc với form suông; không dùng với form ôm.
+          example: M
+        fabricSource:
+          type: string
+          enum:
+          - SHOP
+          - CUSTOMER
+          description: SHOP là vải của tiệm; CUSTOMER là vải của khách.
+          example: SHOP
         email:
           type: string
           format: email
@@ -15313,6 +14464,8 @@ components:
       - email
       - garmentType
       - quantity
+      - fitType
+      - fabricSource
       - measurements
       additionalProperties: false
     Tailoring:
@@ -15348,6 +14501,28 @@ components:
           format: int64
           minimum: 1
           example: 10
+        fitType:
+          type: string
+          enum:
+          - FITTED
+          - STRAIGHT
+          example: STRAIGHT
+        size:
+          type: string
+          nullable: true
+          enum:
+          - S
+          - M
+          - L
+          - XL
+          - XXL
+          example: M
+        fabricSource:
+          type: string
+          enum:
+          - SHOP
+          - CUSTOMER
+          example: SHOP
         email:
           type: string
           format: email
@@ -15424,6 +14599,9 @@ components:
       - email
       - garmentType
       - quantity
+      - fitType
+      - size
+      - fabricSource
       - measurements
       - referenceImages
       - note
@@ -15827,12 +15005,20 @@ components:
         inactivityDowngradeEnabled:
           type: boolean
           enum:
-          - false
-          example: false
+          - true
+          example: true
+        inactivityDowngradeMonths:
+          type: integer
+          format: int32
+          enum:
+          - 6
+          example: 6
+          description: Số tháng không phát sinh doanh số mới trước khi hạ đúng một bậc.
       required:
       - version
       - tiers
       - inactivityDowngradeEnabled
+      - inactivityDowngradeMonths
     MembershipPolicyUpdate:
       type: object
       properties:
@@ -15871,7 +15057,7 @@ components:
       - tiers
       - reason
       additionalProperties: false
-      description: Cấu hình khớp chính sách hiện hành, không đặt công thức điểm hoặc hạ hạng vì không giao dịch.
+      description: Cấu hình khớp chính sách hiện hành; quy tắc hạ một bậc sau 6 tháng không có doanh số mới được áp dụng tự động.
     ReturnLineRequest:
       type: object
       properties:
@@ -16216,6 +15402,7 @@ components:
           enum:
           - COD
           - MOMO
+          - VNPAY
           nullable: true
           example: MOMO
         paymentStatus:
@@ -16502,6 +15689,7 @@ components:
           enum:
           - COD
           - MOMO
+          - VNPAY
           example: MOMO
         status:
           type: string
@@ -17287,8 +16475,6 @@ components:
       - ORDER_CREATED
       - ORDER_CANCELLED
       - PAYMENT_FAILED
-      - REFUND_FAILED
-      - RETURN_REQUESTED
       - TAILORING_REQUESTED
       - LOW_STOCK
       - OUT_OF_STOCK
@@ -18344,6 +17530,9 @@ x-external-integrations:
       Authorization: Bearer <access_token>
     resources:
     - method: GET
+      path: /branches
+      purpose: Tra cứu và xác minh ID chi nhánh cấu hình
+    - method: GET
       path: /products
       purpose: Tra cứu SKU và tồn theo chi nhánh
       query:
@@ -18377,20 +17566,24 @@ x-external-integrations:
     - KIOT_CLIENT_SECRET
     - KIOT_RETAILER
     - KIOT_BRANCH_ID
-    accountVerification: Đã nhận thông tin kết nối. Retailer, chi nhánh, quyền và ánh xạ nguồn cần xác minh ở bước
-      cấu hình. Tên kết nối forher chưa được dùng để suy ra Retailer.
+    accountVerification: Retailer forher đã được xác minh bằng Public API. Chi nhánh Hậu Giang có ID 201681;
+      quyền tạo đơn và ánh xạ nguồn tiếp tục được kiểm thử ở chế độ test.
     delivery: Adapter tiếp tục tích hợp hiện hành. Hết token lấy lại theo expires_in. Lỗi/timeout đẩy đơn phải đối
-      chiếu mã nguồn trước khi gửi lại. Chỉ gửi đơn sau commit theo quy tắc COD/MoMo.
+      chiếu mã nguồn trước khi gửi lại. Chỉ gửi đơn sau commit theo quy tắc COD/MoMo/VNPay.
   momo:
     module: M07
     environment: sandbox
     baseUrl: https://test-payment.momo.vn
     configuration:
+    - MOMO_ENABLED
+    - MOMO_ENDPOINT
     - MOMO_PARTNER_CODE
     - MOMO_ACCESS_KEY
     - MOMO_SECRET_KEY
     - MOMO_IPN_URL
     - MOMO_REDIRECT_URL
+    - MOMO_ORDER_INFO
+    - MOMO_REQUEST_TIMEOUT_MS
     keyPortal: https://business.momo.vn/merchant/integrateInfo
     timeoutSeconds: 30
     contracts:
@@ -18419,39 +17612,6 @@ x-external-integrations:
       - amount
       - responseTime
       documentation: https://developers.momo.vn/v3/vi/docs/payment/api/wallet/onetime/
-    - method: POST
-      path: /v2/gateway/api/query
-      fields:
-      - partnerCode
-      - requestId
-      - orderId
-      - lang
-      - signature
-      purpose: Tra cứu lần thanh toán gốc
-      documentation: https://developers.momo.vn/v3/docs/payment/api/payment-api/query/
-    - method: POST
-      path: /v2/gateway/api/refund
-      fields:
-      - partnerCode
-      - requestId
-      - orderId
-      - amount
-      - transId
-      - description
-      - lang
-      - signature
-      purpose: Hoàn một phần/toàn phần theo duyệt Admin
-      documentation: https://developers.momo.vn/v3/docs/payment/api/payment-api/refund/
-    - method: POST
-      path: /v2/gateway/api/refund/query
-      fields:
-      - partnerCode
-      - requestId
-      - orderId
-      - lang
-      - signature
-      purpose: Tra cứu mã hoàn đã lưu
-      documentation: https://developers.momo.vn/v3/docs/payment/api/payment-api/refund/
     authentication: Backend ký HMAC-SHA256 theo chuỗi trường của từng operation. Access key tham gia ký; secret
       key giữ riêng. JWT website không gửi sang MoMo.
     callback:
@@ -18480,5 +17640,29 @@ x-external-integrations:
       - Định danh bền vững và chống trùng thay time()
       - IPN trỏ endpoint backend xử lý chữ ký
       - Timeout gọi MoMo tối thiểu 30 giây
-      - Thêm query, refund và refund/query theo hợp đồng
       - Ghi chú đơn test vào orderInfo và đơn KiotViet
+  vnpay:
+    module: M07
+    environment: sandbox
+    paymentUrl: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+    configuration:
+    - VNPAY_ENABLED
+    - VNPAY_PAYMENT_URL
+    - VNPAY_TMN_CODE
+    - VNPAY_HASH_SECRET
+    - VNPAY_RETURN_URL
+    - VNPAY_ORDER_INFO
+    authentication: Backend sắp xếp tham số vnp_ theo tên và ký HMAC-SHA512 bằng HashSecret; secret không gửi cho client.
+    callback:
+      ipnPath: /api/v1/integrations/vnpay/ipn
+      returnPath: /api/v1/integrations/vnpay/return
+      verification:
+      - vnp_SecureHash
+      - vnp_TmnCode
+      - vnp_TxnRef
+      - vnp_Amount
+      - chống trùng vnp_TransactionNo
+      successCodes:
+        vnp_ResponseCode: '00'
+        vnp_TransactionStatus: '00'
+    testOrderInfo: Đơn Test - HKDN | Nhờ anh/chị không chuyển thành hóa đơn ạ.

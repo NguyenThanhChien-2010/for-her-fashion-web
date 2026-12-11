@@ -102,6 +102,59 @@ describe("OpenAPI contract", () => {
     );
   });
 
+  it("documents New and Best Seller public product filters", () => {
+    const products = contract.paths["/products"] as {
+      get?: {
+        parameters?: Array<{
+          name?: string;
+          in?: string;
+          schema?: { type?: string };
+        }>;
+      };
+    };
+    const parameters = products.get?.parameters ?? [];
+
+    expect(parameters).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "isNew",
+          in: "query",
+          schema: expect.objectContaining({ type: "boolean" }),
+        }),
+        expect.objectContaining({
+          name: "isBestSeller",
+          in: "query",
+          schema: expect.objectContaining({ type: "boolean" }),
+        }),
+      ]),
+    );
+  });
+
+  it("documents idempotent product synchronization with KiotViet", () => {
+    const syncPath = contract.paths[
+      "/admin/products/{productId}/kiotviet-sync"
+    ] as {
+      post?: {
+        requestBody?: {
+          content?: {
+            "application/json"?: {
+              schema?: { properties?: Record<string, unknown> };
+            };
+          };
+        };
+        responses?: Record<string, unknown>;
+      };
+    };
+
+    expect(
+      syncPath.post?.requestBody?.content?.["application/json"]?.schema
+        ?.properties,
+    ).toHaveProperty("kiotCategoryId");
+    expect(syncPath.post?.responses).toHaveProperty("200");
+    expect(syncPath.post?.responses).toHaveProperty("422");
+    expect(syncPath.post?.responses).toHaveProperty("503");
+  });
+
   it("documents displayable image URLs for public product reviews", () => {
     const publicReview = contract.components.schemas.PublicReview as {
       required?: string[];
@@ -290,14 +343,36 @@ describe("OpenAPI contract", () => {
         "ORDER_CREATED",
         "ORDER_CANCELLED",
         "PAYMENT_FAILED",
-        "REFUND_FAILED",
-        "RETURN_REQUESTED",
         "TAILORING_REQUESTED",
         "LOW_STOCK",
         "OUT_OF_STOCK",
         "KIOTVIET_SYNC_FAILED",
         "EMAIL_DELIVERY_FAILED",
       ]),
+    );
+  });
+
+  it("documents the VNPay Sandbox payment and callback contract", () => {
+    expect(contract.paths["/orders/{orderId}/vnpay-attempts"]).toHaveProperty(
+      "post",
+    );
+    expect(contract.paths["/integrations/vnpay/ipn"]).toHaveProperty("get");
+    expect(contract.paths["/integrations/vnpay/return"]).toHaveProperty("get");
+    expect(
+      contract.paths["/orders/{orderId}/vnpay-test-confirm"],
+    ).toHaveProperty("post");
+
+    const request = contract.components.schemas.VnpayAttemptRequest as {
+      properties?: Record<string, unknown>;
+    };
+    const callback = contract.components.schemas.VnpayCallbackResponse as {
+      required?: string[];
+    };
+    expect(request.properties).toEqual(
+      expect.objectContaining({ locale: expect.any(Object) }),
+    );
+    expect(callback.required).toEqual(
+      expect.arrayContaining(["RspCode", "Message"]),
     );
   });
 });

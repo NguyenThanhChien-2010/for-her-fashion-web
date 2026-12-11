@@ -1,19 +1,19 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
-import { Roles } from '../../common/decorators/roles.decorator';
+import { Roles } from '../../../common/decorators/roles.decorator';
 import {
   ApiErrorResponses,
   ApiSuccessResponse,
-} from '../../common/swagger/api-contract.docs';
-import { AdminReportsService } from './admin-reports.service';
+} from '../../../common/swagger/api-contract.docs';
+import { AdminReportsService } from '../services/admin-reports.service';
 import {
   ReportDateRangeQueryDto,
   ReportSummaryQueryDto,
   ReportSummaryResponseDto,
   RevenueBreakdownResponseDto,
   TopProductsResponseDto,
-} from './dto/report-query.dto';
+} from '../dto/report-query.dto';
 
 @ApiTags('M14')
 @ApiBearerAuth('BearerAuth')

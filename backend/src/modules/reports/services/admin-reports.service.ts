@@ -7,34 +7,35 @@ import {
   RefundStatus,
   ReturnStatus,
 } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import {
   REPORT_MAX_DAY_RANGE_DAYS,
   REPORT_MAX_MONTH_RANGE_DAYS,
   REPORT_TIMEZONE,
   REPORT_TOP_PRODUCTS_LIMIT,
   ReportGroupBy,
-} from './report.constants';
+} from '../constants/report.constants';
 import {
   ReportDateRangeQueryDto,
   ReportSummaryQueryDto,
   ReportSummaryResponseDto,
   RevenueBreakdownResponseDto,
   TopProductsResponseDto,
-} from './dto/report-query.dto';
+} from '../dto/report-query.dto';
 import {
   ResolvedReportDateRange,
   resolveReportDateRange,
-} from './report-date.rules';
+} from '../rules/report-date.rules';
 import {
   aggregateReportSummary,
   aggregateRevenueBreakdown,
   aggregateTopProducts,
   DeliveredOrderRecord,
   ReturnReceiptRecord,
-} from './report-aggregation.rules';
+} from '../rules/report-aggregation.rules';
 
 const orderReconciliationSelect = {
+  paymentMethod: true,
   paymentStatus: true,
   paymentSummary: { select: { status: true } },
   syncOutbox: {

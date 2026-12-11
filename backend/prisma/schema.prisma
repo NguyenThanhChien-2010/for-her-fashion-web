@@ -120,7 +120,7 @@ enum TailoringStatus {
   NEW
   CONTACTED
   QUOTED
-  DONE
+  COMPLETED
   CANCELLED
 }
 
@@ -805,6 +805,7 @@ model Review {
   orderItemId Int          @unique
   rating      Int          @db.TinyInt
   content     String?      @db.Text
+  moderationReason String? @db.Text
   status      ReviewStatus @default(PENDING)
   createdAt   DateTime     @default(now())
 
@@ -863,8 +864,8 @@ model ReturnRequest {
   orderId   Int
   userId    Int
   status    ReturnStatus @default(REQUESTED)
-  reason    String       @db.VarChar(500)
-  adminNote String?      @db.VarChar(500)
+  reason    String       @db.Text
+  adminNote String?      @db.Text
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
@@ -888,6 +889,7 @@ model ReturnRequestItem {
   resalableQuantity Int                 @default(0)
   reservedQuantity  Int                 @default(0)
   refundedNetAmount Decimal             @default(0) @db.Decimal(12, 0)
+  inspectionNote     String?             @db.Text
   receiptItems      ReturnReceiptItem[]
 
   id          Int @id @default(autoincrement())
@@ -921,7 +923,7 @@ model ReturnHistory {
   fromStatus ReturnStatus?
   toStatus   ReturnStatus
   actorId    Int?
-  note       String?       @db.VarChar(500)
+  note       String?       @db.Text
   createdAt  DateTime      @default(now())
 
   request ReturnRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
@@ -935,7 +937,7 @@ model TailoringRequest {
   garmentType        String    @db.VarChar(150)
   quantity           Int
   kiotOrderId        String?   @db.VarChar(100)
-  kiotOrderCode      String?   @db.VarChar(100)
+  kiotOrderCode      String?   @unique @db.VarChar(100)
   kiotLinkVerifiedAt DateTime?
   completedAt        DateTime?
 
@@ -966,7 +968,7 @@ model TailoringHistory {
   fromStatus TailoringStatus?
   toStatus   TailoringStatus
   actorId    Int?
-  note       String?          @db.VarChar(500)
+  note       String?          @db.Text
   createdAt  DateTime         @default(now())
 
   request TailoringRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
@@ -1432,7 +1434,7 @@ model ReturnReceipt {
   kiotDocumentId String?             @db.VarChar(100)
   receivedAt     DateTime
   actorId        Int
-  note           String?             @db.VarChar(500)
+  note           String?             @db.Text
   createdAt      DateTime            @default(now())
   request        ReturnRequest       @relation(fields: [requestId], references: [id])
   items          ReturnReceiptItem[]
