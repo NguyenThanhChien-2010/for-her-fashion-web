@@ -295,13 +295,13 @@ describe("M10 admin reviews (HTTP)", () => {
         ) ?? null,
     );
     tx.idempotencyKey.create.mockImplementation(
-      async ({ data }: { data: Record<string, unknown> }) => {
+      ({ data }: { data: Record<string, unknown> }) => {
         const row = { ...data, id: 1n };
         idempotencyRows.set(
           [data.subjectKey, data.scope, data.key].join(":"),
           row,
         );
-        return row;
+        return Promise.resolve(row);
       },
     );
     tx.idempotencyKey.update.mockImplementation(

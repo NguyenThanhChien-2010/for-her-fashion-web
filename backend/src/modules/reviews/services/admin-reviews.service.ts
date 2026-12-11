@@ -70,11 +70,7 @@ export class AdminReviewsService {
       where: { id: reviewId, deletedAt: null },
       select: reviewResponseSelect,
     });
-    if (!review) {
-      throw new NotFoundException(
-        apiErrorPayload(ErrorCode.NOT_FOUND, "Không tìm thấy đánh giá."),
-      );
-    }
+    if (!review) throw this.notFound();
     return toReviewResponse(toReviewSnapshot(review), this.media);
   }
 
@@ -95,12 +91,7 @@ export class AdminReviewsService {
       key,
       "admin.reviews.moderate",
       async (tx) => {
-        const current = await tx.review.findFirst({
-          where: { id: reviewId, deletedAt: null },
-          select: reviewResponseSelect,
-        });
-        if (!current) throw this.notFound();
-        if (current.version !== dto.version) throw this.versionConflict();
+        const current = await this.findActiveOrThrow(tx, reviewId, dto.version);
 
         const target =
           dto.action === ReviewModerationAction.APPROVE
@@ -133,12 +124,7 @@ export class AdminReviewsService {
           },
         });
         if (changed.count !== 1) {
-          const stillExists = await tx.review.findFirst({
-            where: { id: reviewId, deletedAt: null },
-            select: { id: true },
-          });
-          if (!stillExists) throw this.notFound();
-          throw this.versionConflict();
+          await this.throwConflictAfterNoMatch(tx, reviewId);
         }
 
         await tx.auditLog.create({
@@ -147,11 +133,7 @@ export class AdminReviewsService {
             action: "REVIEW_MODERATE",
             entityType: "Review",
             entityId: String(reviewId),
-            before: {
-              status: current.status,
-              moderationReason: current.moderationReason,
-              version: current.version,
-            },
+            before: this.auditBefore(current),
             after: {
               status: target,
               moderationReason: dto.reason,
@@ -185,12 +167,7 @@ export class AdminReviewsService {
     actorId: number,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      const current = await tx.review.findFirst({
-        where: { id: reviewId, deletedAt: null },
-        select: reviewResponseSelect,
-      });
-      if (!current) throw this.notFound();
-      if (current.version !== dto.version) throw this.versionConflict();
+      const current = await this.findActiveOrThrow(tx, reviewId, dto.version);
 
       const deletedAt = new Date();
       const changed = await tx.review.updateMany({
@@ -198,12 +175,7 @@ export class AdminReviewsService {
         data: { deletedAt, version: { increment: 1 } },
       });
       if (changed.count !== 1) {
-        const stillExists = await tx.review.findFirst({
-          where: { id: reviewId, deletedAt: null },
-          select: { id: true },
-        });
-        if (!stillExists) throw this.notFound();
-        throw this.versionConflict();
+        await this.throwConflictAfterNoMatch(tx, reviewId);
       }
 
       await tx.auditLog.create({
@@ -212,11 +184,7 @@ export class AdminReviewsService {
           action: "REVIEW_DELETE",
           entityType: "Review",
           entityId: String(reviewId),
-          before: {
-            status: current.status,
-            moderationReason: current.moderationReason,
-            version: current.version,
-          },
+          before: this.auditBefore(current),
           after: {
             deletedAt: deletedAt.toISOString(),
             version: current.version + 1,
@@ -225,6 +193,44 @@ export class AdminReviewsService {
         },
       });
     });
+  }
+
+  private async findActiveOrThrow(
+    tx: Prisma.TransactionClient,
+    reviewId: number,
+    version: number,
+  ) {
+    const current = await tx.review.findFirst({
+      where: { id: reviewId, deletedAt: null },
+      select: reviewResponseSelect,
+    });
+    if (!current) throw this.notFound();
+    if (current.version !== version) throw this.versionConflict();
+    return current;
+  }
+
+  private async throwConflictAfterNoMatch(
+    tx: Prisma.TransactionClient,
+    reviewId: number,
+  ): Promise<never> {
+    const stillExists = await tx.review.findFirst({
+      where: { id: reviewId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!stillExists) throw this.notFound();
+    throw this.versionConflict();
+  }
+
+  private auditBefore(current: {
+    status: ReviewStatus;
+    moderationReason: string | null;
+    version: number;
+  }) {
+    return {
+      status: current.status,
+      moderationReason: current.moderationReason,
+      version: current.version,
+    };
   }
 
   private notFound(): NotFoundException {

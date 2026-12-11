@@ -181,7 +181,7 @@ describe('M10 contract alignment (YAML vs Nest Swagger & HTTP envelopes)', () =>
         return found ? { ...found } : null;
       }),
       create: jest.fn(
-        async ({
+        ({
           data,
         }: {
           data: { orderItemId: number; rating: number; content: string };
@@ -191,7 +191,7 @@ describe('M10 contract alignment (YAML vs Nest Swagger & HTTP envelopes)', () =>
           created.rating = data.rating;
           created.content = data.content;
           reviews.push(created);
-          return created;
+          return Promise.resolve(created);
         },
       ),
       updateMany: jest.fn(

@@ -264,8 +264,8 @@ async function createAccounts(
   trackedUserIds: number[],
 ): Promise<Account[]> {
   const jwt = new JwtService();
-  const accounts: Account[] = [];
-  for (const role of [UserRole.STAFF, UserRole.ADMIN]) {
+  const roleAccounts = await Promise.all(
+    [UserRole.STAFF, UserRole.ADMIN].map(async (role) => {
     const email = `m10-${role.toLowerCase()}-${nonce}@example.test`;
     const user = await prisma.user.create({
       data: {
@@ -276,7 +276,6 @@ async function createAccounts(
       },
       select: { id: true },
     });
-    trackedUserIds.push(user.id);
     const session = await prisma.authSession.create({
       data: {
         userId: user.id,
@@ -285,7 +284,7 @@ async function createAccounts(
       },
       select: { id: true },
     });
-    accounts.push({
+    return {
       id: user.id,
       email,
       role,
@@ -299,8 +298,11 @@ async function createAccounts(
         },
         { secret, expiresIn: "15m" },
       ),
-    });
-  }
+    };
+    }),
+  );
+  trackedUserIds.push(...roleAccounts.map(({ id }) => id));
+  const accounts: Account[] = [...roleAccounts];
   const session = await prisma.authSession.create({
     data: {
       userId: customer.id,
