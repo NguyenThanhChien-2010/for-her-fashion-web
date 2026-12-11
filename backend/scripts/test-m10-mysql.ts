@@ -77,7 +77,7 @@ async function main(): Promise<void> {
 
   await assertConnectedDatabase(url);
 
-  const nonce = randomUUID().replace(/-/g, "").slice(0, 10);
+  const nonce = randomUUID().replaceAll("-", "").slice(0, 10);
   const uploadDir = await mkdtemp(join(tmpdir(), "m10-mysql-"));
   process.env.UPLOAD_DEST = uploadDir;
 

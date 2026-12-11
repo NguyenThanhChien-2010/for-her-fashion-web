@@ -32,7 +32,7 @@ export class PublicReviewsService {
     const limit = Number(query.limit);
     const skip = (page - 1) * limit;
 
-    return this.prisma.$transaction(async (tx) => {
+    return await this.prisma.$transaction(async (tx) => {
       await this.assertPublicProduct(tx, productId);
       const where = this.visibleReviews(
         productId,
@@ -57,7 +57,7 @@ export class PublicReviewsService {
   }
 
   async statistics(productId: number): Promise<ReviewStatisticsDto> {
-    return this.prisma.$transaction(async (tx) => {
+    return await this.prisma.$transaction(async (tx) => {
       await this.assertPublicProduct(tx, productId);
       const groups = await tx.review.groupBy({
         by: ['rating'],
