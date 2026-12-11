@@ -25,7 +25,8 @@ export class ReviewMediaService {
     );
     const prefix = this.config
       .get<string>('API_PREFIX', 'api/v1')
-      .replace(/^\/+|\/+$/g, '');
+      .replace(/^\/+/, '')
+      .replace(/\/+$/, '');
     const path = [prefix, 'review-media', reviewId, fileId]
       .filter(Boolean)
       .join('/');
@@ -45,8 +46,8 @@ export class ReviewMediaService {
       where: {
         reviewId,
         fileId,
-        file: { purpose: 'REVIEW' },
-        review: { deletedAt: null },
+        file: { is: { purpose: 'REVIEW' } },
+        review: { is: { deletedAt: null } },
       },
       select: {
         file: { select: { storageKey: true, mimeType: true } },

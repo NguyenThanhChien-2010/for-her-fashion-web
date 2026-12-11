@@ -124,8 +124,8 @@ describe('M10 review media (HTTP)', () => {
           where: {
             reviewId,
             fileId,
-            file: { purpose: 'REVIEW' },
-            review: { deletedAt: null },
+            file: { is: { purpose: 'REVIEW' } },
+            review: { is: { deletedAt: null } },
           },
         }),
       );
