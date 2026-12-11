@@ -53,6 +53,8 @@ jobs:
     env:
       NODE_ENV: test
       DATABASE_URL: mysql://ci:ci@localhost:3306/for_her_fashion_test
+      M10_MYSQL_TEST_DATABASE_URL: mysql://ci:ci@localhost:3306/for_her_fashion_test
+      M10_MYSQL_TEST_DATABASE_NAME: for_her_fashion_test
       JWT_SECRET: ci-only-secret-for-tests-not-for-production
     steps:
       - name: Check out repository
@@ -90,3 +92,6 @@ jobs:
       - name: End-to-end test
         working-directory: backend
         run: npm run test:e2e
+      - name: M10 MySQL integration test
+        working-directory: backend
+        run: npm run test:m10:mysql
