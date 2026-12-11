@@ -30,6 +30,7 @@ import { VouchersModule } from "./modules/vouchers/vouchers.module";
 import { OrdersModule } from "./modules/orders/orders.module";
 import { KiotVietModule } from "./modules/kiotviet/kiotviet.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
+import { PaymentsModule } from "./modules/payments/payments.module";
 import { ReportsModule } from "./modules/reports/reports.module";
 
 @Module({
@@ -109,6 +110,9 @@ import { ReportsModule } from "./modules/reports/reports.module";
 
     // M08: KiotViet adapter and reliable synchronization
     KiotVietModule,
+
+    // M07: MoMo payment attempts, IPN and COD fallback
+    PaymentsModule,
 
     // M13: email operations and in-app notifications
     NotificationsModule,

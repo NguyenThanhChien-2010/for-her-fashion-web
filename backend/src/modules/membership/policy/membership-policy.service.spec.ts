@@ -38,7 +38,8 @@ describe("MembershipPolicyService", () => {
     await expect(service.getCurrent()).resolves.toMatchObject({
       version: 1,
       tiers,
-      inactivityDowngradeEnabled: false,
+      inactivityDowngradeEnabled: true,
+      inactivityDowngradeMonths: 6,
     });
   });
 

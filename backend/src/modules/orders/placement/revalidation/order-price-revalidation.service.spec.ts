@@ -454,9 +454,7 @@ describe("M06 Order Price Revalidation", () => {
   it.each([
     "subtotal",
     "merchandiseSubtotal",
-    "shippingFee",
     "discountAmount",
-    "totalAmount",
   ] as const)("PR-19 rejects inconsistent prepared %s", async (field) => {
     const prepared = makePrepared();
 
@@ -468,6 +466,35 @@ describe("M06 Order Price Revalidation", () => {
     await expect(
       service.revalidate(tx, userId, contextId, makeSnapshot()),
     ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("PR-19B defers shipping and final totals to promotion revalidation", async () => {
+    const prepared = {
+      ...makePrepared(),
+      shippingFee: 30_000,
+      totalAmount: 730_000,
+    };
+    const snapshot = validateOrderSnapshot({
+      source: "BUY_NOW",
+      itemsSnapshot: [makeItem()],
+      promotionSnapshot: {
+        ...makePromotion(),
+        address: {
+          ...makePromotion().address,
+          district: "Quận 6",
+        },
+      },
+      subtotal: 700_000,
+      discountAmount: 0,
+      shippingFee: 25_000,
+      totalAmount: 725_000,
+    });
+
+    prepare.mockResolvedValue(prepared);
+
+    await expect(
+      service.revalidate(tx, userId, contextId, snapshot),
+    ).resolves.toBe(prepared);
   });
 
   it("PR-20 accepts changed stock when the requested quantity remains available", async () => {
@@ -537,8 +564,8 @@ describe("M06 Order Price Revalidation", () => {
 
       subtotal: 1_050_000,
       discountAmount: 0,
-      shippingFee: 30_000,
-      totalAmount: 1_080_000,
+      shippingFee: 0,
+      totalAmount: 1_050_000,
     });
 
     const prepared = {
@@ -549,7 +576,8 @@ describe("M06 Order Price Revalidation", () => {
 
       subtotal: 1_050_000,
       merchandiseSubtotal: 1_050_000,
-      totalAmount: 1_080_000,
+      shippingFee: 0,
+      totalAmount: 1_050_000,
     };
 
     prepare.mockResolvedValue(prepared);

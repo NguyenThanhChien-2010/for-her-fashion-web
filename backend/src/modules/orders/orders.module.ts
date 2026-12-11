@@ -138,6 +138,6 @@ import { OrderLifecycleReplayService } from "./lifecycle/order-lifecycle-replay.
     AdminOrderHistoryService,
     AdminAccountOrderListService,
   ],
-  exports: [],
+  exports: [CustomerOrderDetailService],
 })
 export class OrdersModule {}

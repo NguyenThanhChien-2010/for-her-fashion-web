@@ -18,8 +18,14 @@ function toMembershipPolicyResponse({
   version,
   tiers,
   inactivityDowngradeEnabled,
+  inactivityDowngradeMonths,
 }: MembershipPolicyView) {
-  return { version, tiers, inactivityDowngradeEnabled };
+  return {
+    version,
+    tiers,
+    inactivityDowngradeEnabled,
+    inactivityDowngradeMonths,
+  };
 }
 
 @Controller('admin')

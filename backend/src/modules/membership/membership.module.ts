@@ -7,6 +7,7 @@ import { MembershipService } from './history/membership.service';
 import { MembershipPolicyService } from './policy/membership-policy.service';
 import { MembershipRevenueService } from './revenue/membership-revenue.service';
 import { MembershipController } from './membership.controller';
+import { MembershipInactivityService } from './inactivity/membership-inactivity.service';
 
 @Module({
   imports: [PrismaModule],
@@ -16,6 +17,7 @@ import { MembershipController } from './membership.controller';
     MembershipPolicyService,
     MembershipBenefitsService,
     MembershipRevenueService,
+    MembershipInactivityService,
   ],
   exports: [MembershipBenefitsService, MembershipRevenueService],
 })

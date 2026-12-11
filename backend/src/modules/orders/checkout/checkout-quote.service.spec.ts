@@ -18,6 +18,7 @@ import { MembershipBenefitsService } from "../../membership/benefits/membership-
 import { CheckoutPromotionService } from "./checkout-promotion.service";
 
 import {
+  calculateShippingFee,
   calculateQuoteTotals,
   CheckoutQuoteService,
 } from "./checkout-quote.service";
@@ -226,6 +227,34 @@ describe("M06 calculateQuoteTotals", () => {
         101,
       ),
     ).toThrow(UnprocessableEntityException);
+  });
+
+  it("06 charges 25,000 VND for central districts near District 6", () => {
+    expect(
+      calculateShippingFee(
+        { province: "TP.HCM", district: "Quận 6" },
+        1_000_000,
+      ),
+    ).toBe(25_000);
+  });
+
+  it.each(["Bình Chánh", "TP Thủ Đức", "Nhà Bè"])(
+    "07 charges 30,000 VND for outer area %s",
+    (district) => {
+      expect(
+        calculateShippingFee(
+          { province: "Thành phố Hồ Chí Minh", district },
+          1_000_000,
+        ),
+      ).toBe(30_000);
+    },
+  );
+
+  it("08 grants free shipping only when payable merchandise exceeds 1,000,000 VND", () => {
+    const destination = { province: "Hậu Giang", district: "Vị Thanh" };
+
+    expect(calculateShippingFee(destination, 1_000_000)).toBe(30_000);
+    expect(calculateShippingFee(destination, 1_000_001)).toBe(0);
   });
 });
 

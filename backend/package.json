@@ -22,6 +22,7 @@
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:seed": "ts-node prisma/seed.ts",
+    "prisma:seed:kiotviet-test": "node --env-file=.env -r ts-node/register scripts/seed-kiotviet-test-product.ts",
     "smtp:verify": "node --env-file=.env -r ts-node/register scripts/verify-smtp.ts"
   },
   "dependencies": {
