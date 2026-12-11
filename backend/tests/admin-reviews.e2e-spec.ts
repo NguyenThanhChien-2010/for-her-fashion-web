@@ -94,10 +94,14 @@ describe("M10 admin reviews (HTTP)", () => {
             .slice(skip, skip + take),
       ),
       findFirst: jest.fn(
-        ({ where }: { where: { id: number; deletedAt: Date | null } }) =>
-          rows.find(
-            (row) => row.id === where.id && row.deletedAt === where.deletedAt,
-          ) ?? null,
+        ({ where }: { where: { id: number; deletedAt: Date | null } }) => {
+          const row = rows.find(
+            (candidate) =>
+              candidate.id === where.id &&
+              candidate.deletedAt === where.deletedAt,
+          );
+          return row ? { ...row } : null;
+        },
       ),
       updateMany: jest.fn(
         ({
@@ -327,6 +331,11 @@ describe("M10 admin reviews (HTTP)", () => {
     expect(paths[endpoint + "/{reviewId}"]?.get).toMatchObject({
       operationId: "m10_get_admin_reviews_reviewId",
       responses: { 200: expect.any(Object) },
+      security: [{ BearerAuth: [] }],
+    });
+    expect(paths[endpoint + "/{reviewId}"]?.delete).toMatchObject({
+      operationId: "m10_delete_admin_reviews_reviewId",
+      responses: { 204: expect.any(Object) },
       security: [{ BearerAuth: [] }],
     });
     expect(paths[endpoint + "/{reviewId}/moderation"]?.post).toMatchObject({
@@ -577,6 +586,58 @@ describe("M10 admin reviews (HTTP)", () => {
       "m10-moderation-invalid-001",
     ).expect(400);
     expect(tx.review.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("lets only ADMIN soft-delete with a version, preserving an empty 204 response and audit", async () => {
+    const url = endpoint + "/12";
+    await writeAs("delete", url, 2, {
+      version: 2,
+      reason: "Đánh giá vi phạm chính sách.",
+    }).expect(403);
+    expect(tx.review.updateMany).not.toHaveBeenCalled();
+
+    await writeAs("delete", url, 1, { version: 2 }).expect(400);
+    const stale = await writeAs("delete", url, 1, {
+      version: 1,
+      reason: "Yêu cầu trên version cũ.",
+    }).expect(409);
+    expect(stale.body.error.code).toBe("VERSION_CONFLICT");
+    expect(tx.review.updateMany).not.toHaveBeenCalled();
+
+    const deleted = await writeAs("delete", url, 1, {
+      version: 2,
+      reason: "Đánh giá vi phạm chính sách.",
+    })
+      .set("X-Request-ID", "sprint6-delete")
+      .expect(204);
+    expect(deleted.headers["x-request-id"]).toBe("sprint6-delete");
+    expect(deleted.text).toBe("");
+    expect(rows.find(({ id }) => id === 12)).toMatchObject({
+      deletedAt: expect.any(Date),
+      version: 3,
+    });
+    expect(tx.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        actorId: 1,
+        action: "REVIEW_DELETE",
+        entityType: "Review",
+        entityId: "12",
+        before: {
+          status: ReviewStatus.APPROVED,
+          moderationReason: "Đã kiểm duyệt.",
+          version: 2,
+        },
+        after: expect.objectContaining({
+          version: 3,
+          reason: "Đánh giá vi phạm chính sách.",
+          deletedAt: expect.any(String),
+        }),
+      },
+    });
+
+    const list = await getAs(endpoint, 1).expect(200);
+    expect(list.body.data.pagination.total).toBe(3);
+    await getAs(url, 1).expect(404);
   });
 
   it.each([14, 99])(
