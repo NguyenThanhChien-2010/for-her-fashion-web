@@ -33,6 +33,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
 import { PaymentsModule } from "./modules/payments/payments.module";
 import { ReportsModule } from "./modules/reports/reports.module";
 import { ReturnsModule } from "./modules/returns/returns.module";
+import { ReviewsModule } from "./modules/reviews/reviews.module";
 import { TailoringModule } from "./modules/tailoring/tailoring.module";
 
 @Module({
@@ -45,7 +46,13 @@ import { TailoringModule } from "./modules/tailoring/tailoring.module";
     LoggerModule.forRoot({
       pinoHttp: {
         // Không ghi token hoặc cookie vào log.
-        redact: ["req.headers.authorization", "req.headers.cookie"],
+        redact: ["req.headers.authorization", "req.headers.cookie", "req.query.token"],
+        serializers: {
+          req: (request: { url?: string }) => ({
+            ...request,
+            url: request.url?.split("?", 1)[0],
+          }),
+        },
 
         autoLogging: false,
 
@@ -115,6 +122,9 @@ import { TailoringModule } from "./modules/tailoring/tailoring.module";
 
     // M07: MoMo payment attempts, IPN and COD fallback
     PaymentsModule,
+
+    // M10: Product reviews and review media
+    ReviewsModule,
 
     // M11: Returns and exchanges
     ReturnsModule,
