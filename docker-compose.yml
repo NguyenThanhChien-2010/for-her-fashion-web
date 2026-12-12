@@ -1,10 +1,10 @@
 services:
   mysql:
     image: mysql:8.0
+    env_file: backend/.env
     environment:
       MYSQL_DATABASE: for_her_fashion_dev
       MYSQL_USER: app_user
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change-me}
       MYSQL_ROOT_PASSWORD: local-root-change-me
     ports:
       - "3307:3306"
@@ -26,12 +26,24 @@ services:
       dockerfile: backend/Dockerfile
     env_file: backend/.env
     environment:
-      DATABASE_URL: mysql://app_user:${MYSQL_PASSWORD:-change-me}@mysql:3306/for_her_fashion_dev
+      DATABASE_HOST: mysql
+      DATABASE_PORT: 3306
+      DATABASE_USER: app_user
+      DATABASE_NAME: for_her_fashion_dev
     ports:
       - "3000:3000"
     depends_on:
       mysql:
         condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "5173:8080"
+    depends_on:
+      - backend
 
 volumes:
   mysql_data:
