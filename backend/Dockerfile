@@ -13,6 +13,7 @@ COPY backend/package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/backend/dist ./dist
 COPY --from=build /app/docs /app/docs
+COPY --from=build /app/backend/prisma ./prisma
 COPY --from=build /app/backend/node_modules/.prisma ./node_modules/.prisma
 EXPOSE 3000
-CMD ["node", "dist/main.js"]
+CMD ["sh", "-c", "if [ -n \"$DATABASE_HOST\" ]; then export DATABASE_URL=\"mysql://${DATABASE_USER:-app_user}:${MYSQL_PASSWORD}@${DATABASE_HOST}:${DATABASE_PORT:-3306}/${DATABASE_NAME:-for_her_fashion_dev}\"; fi; npm run prisma:migrate:deploy && npm run start:prod"]
