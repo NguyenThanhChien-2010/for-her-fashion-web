@@ -1,0 +1,115 @@
+@layer components {
+  .admin-image-picker-empty {
+    display: grid;
+    width: 100%;
+    min-height: 150px;
+    place-items: center;
+    align-content: center;
+    gap: 6px;
+    padding: 24px;
+    color: #9ca3af;
+    text-align: center;
+  }
+  .admin-image-picker-empty svg {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 4px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.6;
+  }
+  .admin-image-picker-empty strong,
+  .admin-image-picker-empty span {
+    display: block;
+  }
+  .admin-image-picker-empty strong {
+    color: #4b5563;
+    font-size: 12px;
+  }
+  .admin-image-picker-empty span {
+    font-size: 11px;
+  }
+  .admin-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 160px;
+    gap: 16px;
+  }
+  .admin-banner-toggle-field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid #e1e1e1;
+    border-radius: 8px;
+    padding: 13px 14px;
+    cursor: pointer;
+  }
+  .admin-banner-toggle-field input {
+    width: 18px;
+    height: 18px;
+    accent-color: #b31f29;
+  }
+  .admin-banner-toggle-field strong,
+  .admin-banner-toggle-field small {
+    display: block;
+  }
+  .admin-banner-toggle-field strong {
+    font-size: 11px;
+  }
+  .admin-banner-toggle-field small {
+    margin-top: 4px;
+    color: #888;
+    font-size: 9px;
+  }
+  .admin-form-error {
+    margin: 0;
+    border-radius: 6px;
+    background: #fff0f1;
+    padding: 11px 13px;
+    color: #aa2029;
+    font-size: 11px;
+  }
+  .admin-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 2px;
+  }
+  .admin-secondary-button,
+  .admin-danger-button {
+    min-height: 44px;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+    background: #fff;
+    padding: 10px 18px;
+    color: #292929;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease,
+      color 160ms ease;
+  }
+  .admin-secondary-button:not(:disabled):hover {
+    border-color: #292929;
+    background: #292929;
+    color: #fff;
+  }
+  .admin-secondary-button:focus-visible,
+  .admin-danger-button:focus-visible {
+    outline: 2px solid #b31f29;
+    outline-offset: 2px;
+  }
+  .admin-danger-button {
+    border-color: #b31f29;
+    background: #b31f29;
+    color: #fff;
+  }
+  .admin-danger-button:not(:disabled):hover {
+    border-color: #292929;
+    background: #292929;
+    color: #fff;
+  }
+}

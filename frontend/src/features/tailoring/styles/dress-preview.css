@@ -1,0 +1,64 @@
+.atelier-preview {
+  position: sticky;
+  top: 100px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: clamp(440px, 76vh, 780px);
+  padding-bottom: 24px;
+  border-radius: 1000px 1000px 8px 8px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 45% 40%, #fffefa, #f2ebe2);
+}
+.atelier-preview::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1px solid #b5966f66;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.atelier-photo {
+  padding: 42px 0 16px;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: grab;
+}
+.atelier-photo:active { cursor: grabbing; }
+.atelier-photo canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.atelier-preview figcaption > div { width: 160px; }
+.atelier-preview figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 22px);
+  text-align: center;
+  color: #595959;
+  font-size: 12px;
+}
+.atelier-preview strong {
+  display: block;
+  color: #202020;
+  font-size: 14px;
+  font-weight: 600;
+}
+.atelier-preview button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #bcbcbc;
+  border-radius: 50%;
+  color: var(--atelier-ink);
+  transition: background 150ms, color 150ms;
+}
+.atelier-preview button:is(:hover, :active) { background: var(--atelier-ink); color: white; }
+
+@media (max-width: 800px) {
+  .atelier-preview { position: relative; top: auto; height: 500px; }
+}

@@ -56,11 +56,26 @@ export class AdminProductsController {
   @ApiOkResponse({
     description: "Danh sách sản phẩm có phân trang.",
   })
-  list(@Query("page") page?: string, @Query("limit") limit?: string) {
+  list(
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
+    @Query("search") search?: string,
+    @Query("categoryId") categoryId?: string,
+    @Query("status") status?: string,
+    @Query("stock") stock?: string,
+  ) {
     return this.productsService.listAdmin(
       page === undefined ? 1 : Number(page),
       limit === undefined ? 20 : Number(limit),
+      { search, categoryId, status, stock },
     );
+  }
+
+  @Get(":productId")
+  @ApiOperation({ summary: "Chi tiết sản phẩm quản trị" })
+  @ApiOkResponse({ description: "Chi tiết sản phẩm và toàn bộ biến thể." })
+  findOne(@Param("productId") productId: string) {
+    return this.productsService.findAdminOne(productId);
   }
 
   // ==========================================

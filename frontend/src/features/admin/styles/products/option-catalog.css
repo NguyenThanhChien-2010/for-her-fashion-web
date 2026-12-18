@@ -1,0 +1,200 @@
+@layer components {
+  .option-catalog-heading-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .option-catalog-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 16px;
+    border: 1px solid #d8d8d8;
+    border-radius: 8px;
+    background: white;
+    color: #292929;
+    font-size: 11px;
+    font-weight: 600;
+    transition:
+      background-color 160ms ease,
+      color 160ms ease;
+  }
+  .option-catalog-back svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .option-catalog-back:hover {
+    background: #292929;
+    border-color: #292929;
+    color: white;
+  }
+  .option-catalog-back:focus-visible {
+    outline: 2px solid #b31f29;
+    outline-offset: 2px;
+  }
+  .admin-option-catalog h1 {
+    font-size: 28px;
+    font-weight: 700;
+  }
+  .option-catalog-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 24px 0 18px;
+  }
+  .option-catalog-toolbar > input {
+    width: min(460px, 100%);
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid #d8d8d8;
+    border-radius: 8px;
+    background: white;
+    font-size: 12px;
+    outline: none;
+  }
+  .option-catalog-toolbar > input:focus {
+    border-color: #b31f29;
+    box-shadow: 0 0 0 2px rgb(179 31 41 / 10%);
+  }
+  .option-catalog-toolbar > .admin-custom-select {
+    width: 220px;
+  }
+  .option-catalog-toolbar > span {
+    margin-left: auto;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #e8eaee;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .option-catalog-table {
+    border: 1px solid #dcdcdc;
+    border-radius: 10px;
+    background: white;
+    overflow: hidden;
+  }
+  .option-catalog-scroll {
+    overflow-x: auto;
+  }
+  .option-catalog-table table {
+    width: 100%;
+    min-width: 640px;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .option-catalog-table th {
+    padding: 15px;
+    background: #fafafa;
+    text-transform: uppercase;
+    font-size: 11px;
+    color: #555;
+  }
+  .option-catalog-table td {
+    padding: 15px 20px;
+    text-align: center;
+    border-top: 1px solid #e5e5e5;
+    overflow-wrap: anywhere;
+  }
+  .option-catalog-table th:first-child {
+    width: 28%;
+  }
+  .option-catalog-table th:last-child {
+    width: 180px;
+  }
+  .option-catalog-table td[colspan] {
+    padding: 48px 20px;
+    text-align: center;
+    color: #788392;
+  }
+  .option-catalog-table tr:hover td {
+    background: #fdfdfd;
+  }
+  .option-color-name {
+    display: flex;
+    text-align: left;
+    align-items: center;
+    gap: 10px;
+  }
+  .option-color-name i {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1px solid rgb(0 0 0 / 15%);
+  }
+  .option-color-name strong {
+    font-weight: 600;
+  }
+  .option-group-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: #f3f4f6;
+    font-size: 11px;
+    color: #596574;
+  }
+  .option-muted {
+    color: #8a919b;
+    font-size: 12px;
+  }
+  .option-catalog-table code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+  }
+  .option-catalog-table .admin-products-table-footer {
+    font-size: 12px;
+  }
+  .option-catalog-note {
+    margin-top: 12px;
+    color: #788392;
+    font-size: 11px;
+  }
+  .option-hex-input {
+    display: flex;
+    gap: 10px;
+  }
+  .option-hex-input input[type="color"] {
+    width: 48px;
+    height: 44px;
+    padding: 3px;
+    border: 1px solid #d8d8d8;
+    border-radius: 7px;
+    background: white;
+    cursor: pointer;
+  }
+  .option-hex-input input[type="text"],
+  .option-hex-input input:not([type]) {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #d8d8d8;
+    border-radius: 7px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+  .admin-option-catalog .admin-category-form-field em {
+    color: #d71920;
+    font-style: normal;
+  }
+  @media (max-width: 760px) {
+    .option-catalog-toolbar {
+      flex-wrap: wrap;
+    }
+    .option-catalog-toolbar > input {
+      width: 100%;
+    }
+    .option-catalog-toolbar > .admin-custom-select {
+      flex: 1;
+    }
+  }
+
+}

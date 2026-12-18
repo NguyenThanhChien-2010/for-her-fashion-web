@@ -53,8 +53,11 @@ export class KiotVietOrderService {
     const orderDetails = await Promise.all(
       request.orderDetails.map(async (detail) => {
         const product = await this.client.get<KiotVietProduct>(
-          `${KIOT_ENDPOINTS.products}/code/${encodeURIComponent(detail.productCode)}`,
+          `${KIOT_ENDPOINTS.products}/${detail.productId}`,
         );
+        if (product.id !== detail.productId || !product.code?.trim()) {
+          throw new KiotVietApiError("Mã hàng KiotViet không khớp với liên kết tồn kho.");
+        }
         const taxId = product.saleTax?.taxId;
         if (!Number.isSafeInteger(taxId) || Number(taxId) <= 0) {
           throw new KiotVietApiError(
@@ -63,6 +66,7 @@ export class KiotVietOrderService {
         }
         return {
           ...detail,
+          productCode: product.code,
           OrderDetailTaxs: [{ TaxId: Number(taxId) }],
         };
       }),

@@ -8,6 +8,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Career {
+  id        Int      @id @default(autoincrement())
+  title     String   @db.VarChar(120)
+  note      String   @db.VarChar(500)
+  phone     String   @db.VarChar(16)
+  sections  Json
+  sortOrder Int
+  isActive  Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@map("careers")
+}
+
 enum UserRole {
   CUSTOMER
   STAFF
@@ -38,6 +52,7 @@ enum InventoryReason {
   PAYMENT_EXPIRED
   RETURN_RECEIVED
   ADMIN_ADJUST
+  KIOTVIET_SYNC
 }
 
 enum DiscountType {
@@ -120,6 +135,8 @@ enum TailoringStatus {
   NEW
   CONTACTED
   QUOTED
+  DEPOSITED
+  PAID
   COMPLETED
   CANCELLED
 }
@@ -149,7 +166,8 @@ enum AdminNotificationSeverity {
 enum BannerPosition {
   HOME_HERO
   HOME_AO_DAI
-  HOME_GALLERY
+  HOME_COLLECTION
+  ABOUT
 }
 
 enum ReconciliationStatus {
@@ -301,6 +319,7 @@ model Product {
   name            String        @db.VarChar(255)
   slug            String        @unique @db.VarChar(255)
   baseCode        String        @unique @db.VarChar(40)
+  additionalSkus  Json?
   description     String?       @db.Text
   productDetails  String?       @db.Text
   price           Decimal       @db.Decimal(12, 0)
@@ -336,6 +355,7 @@ model ProductVariant {
   colorId           Int
   sizeCode          String   @db.VarChar(10)
   sku               String   @unique @db.VarChar(80)
+  manualSku         Boolean  @default(false)
   price             Decimal? @db.Decimal(12, 0)
   isActive          Boolean  @default(true)
   colorDisplayLabel String?  @db.VarChar(100)
@@ -357,6 +377,7 @@ model ProductImage {
   id        Int  @id @default(autoincrement())
   productId Int
   colorId   Int?
+  sizeCode  String? @db.VarChar(10)
   fileId    Int
   sortOrder Int  @default(0)
 
@@ -620,22 +641,22 @@ model Payment {
   refunds                Refund[]
   reconciliations        PaymentReconciliationCase[]
 
-  id            Int               @id @default(autoincrement())
-  orderId       Int
-  method        PaymentMethod
-  status        TransactionStatus @default(PENDING)
-  amount        Decimal           @db.Decimal(12, 0)
-  momoOrderId   String?           @unique @db.VarChar(64)
-  momoRequestId String?           @db.VarChar(64)
-  momoTransId   String?           @db.VarChar(64)
-  vnpTxnRef     String?           @unique @db.VarChar(100)
-  vnpTransactionNo String?        @db.VarChar(64)
-  payUrl        String?           @db.VarChar(500)
-  expiresAt     DateTime?
-  paidAt        DateTime?
-  rawResponse   Json?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  id               Int               @id @default(autoincrement())
+  orderId          Int
+  method           PaymentMethod
+  status           TransactionStatus @default(PENDING)
+  amount           Decimal           @db.Decimal(12, 0)
+  momoOrderId      String?           @unique @db.VarChar(64)
+  momoRequestId    String?           @db.VarChar(64)
+  momoTransId      String?           @db.VarChar(64)
+  vnpTxnRef        String?           @unique @db.VarChar(100)
+  vnpTransactionNo String?           @db.VarChar(64)
+  payUrl           String?           @db.VarChar(500)
+  expiresAt        DateTime?
+  paidAt           DateTime?
+  rawResponse      Json?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 
   order Order @relation(fields: [orderId], references: [id])
 
@@ -799,16 +820,16 @@ model LoyaltyEntry {
 model Review {
   version Int @default(1)
 
-  id          Int          @id @default(autoincrement())
-  productId   Int
-  userId      Int
-  orderItemId Int          @unique
-  rating      Int          @db.TinyInt
-  content     String?      @db.Text
-  moderationReason String? @db.Text
-  status      ReviewStatus @default(PENDING)
-  createdAt   DateTime     @default(now())
-  deletedAt   DateTime?
+  id               Int          @id @default(autoincrement())
+  productId        Int
+  userId           Int
+  orderItemId      Int          @unique
+  rating           Int          @db.TinyInt
+  content          String?      @db.Text
+  moderationReason String?      @db.Text
+  status           ReviewStatus @default(PENDING)
+  createdAt        DateTime     @default(now())
+  deletedAt        DateTime?
 
   product   Product       @relation(fields: [productId], references: [id])
   user      User          @relation(fields: [userId], references: [id])
@@ -890,7 +911,7 @@ model ReturnRequestItem {
   resalableQuantity Int                 @default(0)
   reservedQuantity  Int                 @default(0)
   refundedNetAmount Decimal             @default(0) @db.Decimal(12, 0)
-  inspectionNote     String?             @db.Text
+  inspectionNote    String?             @db.Text
   receiptItems      ReturnReceiptItem[]
 
   id          Int @id @default(autoincrement())
@@ -935,6 +956,9 @@ model ReturnHistory {
 
 // M12: Yêu cầu đặt may.
 model TailoringRequest {
+  quoteAmount        Decimal? @db.Decimal(12, 0)
+  paidAmount         Decimal @default(0) @db.Decimal(12, 0)
+  payments           TailoringPayment[]
   garmentType        String    @db.VarChar(150)
   quantity           Int
   kiotOrderId        String?   @db.VarChar(100)
@@ -961,6 +985,26 @@ model TailoringRequest {
 
   @@index([status, createdAt])
   @@map("tailoring_requests")
+}
+
+model TailoringPayment {
+  id           Int @id @default(autoincrement())
+  requestId    Int
+  request      TailoringRequest @relation(fields: [requestId], references: [id])
+  reference    String @unique @db.VarChar(64)
+  provider     String @db.VarChar(12)
+  amount       Decimal @db.Decimal(12, 0)
+  quoteAmount  Decimal @db.Decimal(12, 0)
+  paidBefore   Decimal @db.Decimal(12, 0)
+  status       TransactionStatus @default(PENDING)
+  gatewayKey   String? @unique @db.VarChar(100)
+  paymentUrl   String? @db.Text
+  expiresAt    DateTime
+  verifiedAt   DateTime?
+  createdAt    DateTime @default(now())
+
+  @@index([requestId, status, expiresAt])
+  @@map("tailoring_payments")
 }
 
 model TailoringHistory {
@@ -1087,6 +1131,9 @@ model Banner {
   position   BannerPosition
   sortOrder  Int            @default(0)
   isActive   Boolean        @default(true)
+  cropX      Float          @default(0.5)
+  cropY      Float          @default(0.5)
+  cropZoom   Float          @default(1)
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt
 

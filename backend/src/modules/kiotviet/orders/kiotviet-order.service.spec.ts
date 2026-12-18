@@ -53,17 +53,18 @@ describe("KiotVietOrderService buildCreateRequest", () => {
   }
 
   it("adds the KiotViet sale tax to every order detail", async () => {
-    const get = jest.fn().mockResolvedValue({ saleTax: { taxId: 6 } });
+    const get = jest.fn().mockResolvedValue({ id: 41219637, code: "SOURCE-M", saleTax: { taxId: 6 } });
 
     const request = await service(get).buildCreateRequest(order);
 
-    expect(get).toHaveBeenCalledWith("/products/code/AO10760M");
+    expect(get).toHaveBeenCalledWith("/products/41219637");
+    expect(request.orderDetails[0]?.productCode).toBe("SOURCE-M");
     expect(request.orderDetails[0]?.OrderDetailTaxs).toEqual([{ TaxId: 6 }]);
     expect(request.makeInvoice).toBe(false);
   });
 
   it("rejects a product without a valid KiotViet sale tax", async () => {
-    const get = jest.fn().mockResolvedValue({ saleTax: null });
+    const get = jest.fn().mockResolvedValue({ id: 41219637, code: "AO10760M", saleTax: null });
 
     await expect(service(get).buildCreateRequest(order)).rejects.toThrow(
       "SKU AO10760M chưa có mức thuế bán hàng hợp lệ trên KiotViet.",

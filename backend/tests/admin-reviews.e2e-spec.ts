@@ -396,6 +396,14 @@ describe("M10 admin reviews (HTTP)", () => {
     },
   );
 
+  it("accepts admin search, status and rating filters before pagination", async () => {
+    await getAs(endpoint + "?q=AD&status=HIDDEN&rating=4", 1).expect(200);
+    expect(tx.review.count).toHaveBeenCalledWith({ where: expect.objectContaining({
+      deletedAt: null, status: { in: [ReviewStatus.HIDDEN, ReviewStatus.REJECTED] }, rating: 4,
+      OR: expect.arrayContaining([{ orderItem: { sku: { contains: "AD" } } }]),
+    }) });
+  });
+
   it("returns a stable page with matching total and excludes deleted rows", async () => {
     const response = await getAs(endpoint, 1)
       .query({ page: 2, limit: 2 })
@@ -653,7 +661,7 @@ describe("M10 admin reviews (HTTP)", () => {
     },
   );
 
-  it.each(["/0", "/2147483648", "?page=0", "?limit=101", "?status=PENDING"])(
+  it.each(["/0", "/2147483648", "?page=0", "?limit=101", "?status=INVALID", "?rating=6"])(
     "rejects invalid path or query %s",
     async (suffix) => {
       await getAs(endpoint + suffix, 1).expect(400);

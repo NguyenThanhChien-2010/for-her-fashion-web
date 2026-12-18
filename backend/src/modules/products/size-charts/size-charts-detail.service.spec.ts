@@ -271,7 +271,7 @@ describe('BE-02 SizeChartsService - GET Detail', () => {
   // TEST 7 - MISSING SCOPE
   // ========================================
 
-  it('7. Bảng không có phạm vi trả HTTP 409', async () => {
+  it('7. Bảng chưa liên kết vẫn đọc được', async () => {
     prisma.sizeChart.findUnique.mockResolvedValue({
       ...productChart,
       products: [],
@@ -280,16 +280,14 @@ describe('BE-02 SizeChartsService - GET Detail', () => {
 
     await expect(
       service.getById('3'),
-    ).rejects.toMatchObject({
-      status: 409,
-    });
+    ).resolves.toMatchObject({ scopeType: 'PRODUCT', scopeId: null });
   });
 
   // ========================================
   // TEST 8 - MULTIPLE PRODUCT SCOPES
   // ========================================
 
-  it('8. Bảng gắn nhiều sản phẩm trả HTTP 409', async () => {
+  it('8. Đọc bảng dùng chung giữa nhiều sản phẩm', async () => {
     prisma.sizeChart.findUnique.mockResolvedValue({
       ...productChart,
       products: [
@@ -301,16 +299,14 @@ describe('BE-02 SizeChartsService - GET Detail', () => {
 
     await expect(
       service.getById('3'),
-    ).rejects.toMatchObject({
-      status: 409,
-    });
+    ).resolves.toMatchObject({ sharedScope: true, scopeType: 'PRODUCT', scopeId: '3' });
   });
 
   // ========================================
   // TEST 9 - CONFLICTING SCOPE TYPES
   // ========================================
 
-  it('9. Bảng vừa thuộc PRODUCT vừa thuộc GROUP trả HTTP 409', async () => {
+  it('9. Bảng dùng chung ưu tiên phạm vi danh mục', async () => {
     prisma.sizeChart.findUnique.mockResolvedValue({
       ...productChart,
       products: [{ id: 3 }],
@@ -319,9 +315,7 @@ describe('BE-02 SizeChartsService - GET Detail', () => {
 
     await expect(
       service.getById('3'),
-    ).rejects.toMatchObject({
-      status: 409,
-    });
+    ).resolves.toMatchObject({ sharedScope: true, scopeType: 'GROUP', scopeId: '4' });
   });
 
   // ========================================

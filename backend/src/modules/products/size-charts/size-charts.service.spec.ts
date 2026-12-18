@@ -287,7 +287,16 @@ describe('BE-02 SizeChartsService', () => {
     });
   });
 
-  it('9. Bảng chưa được gán phạm vi trả 409', async () => {
+  it('creates a standalone product chart before any product exists', async () => {
+    const { scopeId: ignored, ...input } = validDto;
+    const result = await service.create({ ...input, scopeType: 'PRODUCT' }, 'standalone-chart-key', admin);
+    expect(result).toMatchObject({ scopeType: 'PRODUCT', scopeId: null });
+    expect(tx.product.findUnique).not.toHaveBeenCalled();
+    expect(tx.product.updateMany).not.toHaveBeenCalled();
+    expect(tx.category.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('9. Liệt kê bảng chưa liên kết', async () => {
     prisma.sizeChart.findMany.mockResolvedValue([
       {
         id: 3,
@@ -302,10 +311,10 @@ describe('BE-02 SizeChartsService', () => {
 
     await expect(
       service.list(),
-    ).rejects.toMatchObject({ status: 409 });
+    ).resolves.toMatchObject({ items: [expect.objectContaining({ scopeId: null })] });
   });
 
-  it('10. Bảng có nhiều phạm vi trả 409', async () => {
+  it('10. Bảng dùng chung vẫn có trong danh sách', async () => {
     prisma.sizeChart.findMany.mockResolvedValue([
       {
         id: 4,
@@ -320,7 +329,7 @@ describe('BE-02 SizeChartsService', () => {
 
     await expect(
       service.list(),
-    ).rejects.toMatchObject({ status: 409 });
+    ).resolves.toMatchObject({ items: [{ id: '4', sharedScope: true, scopeType: 'PRODUCT', scopeId: '2' }] });
   });
 
   // ==========================================

@@ -1,0 +1,50 @@
+@layer components {
+  .footer-title {
+    font-family: "Montserrat", var(--font-sans);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+
+  .footer-content-text {
+    font-family: "Montserrat", var(--font-sans);
+    font-size: 0.8rem;
+    line-height: 1.25rem;
+  }
+
+  .footer-store-name {
+    font-family: "Montserrat", var(--font-sans);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .footer-logo-link {
+    position: relative;
+    display: block;
+    width: 11.25rem;
+    height: 3.25rem;
+    margin-left: -1rem;
+    overflow: hidden;
+  }
+
+  .footer-logo-image {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    transform: translate(-50%, -50%);
+  }
+
+  .store-map-preview {
+    display: block;
+    width: 100%;
+    height: clamp(150px, 15vw, 200px);
+    border: 0;
+    border-radius: 0.4rem;
+    background-color: #f1f0eb;
+  }
+}

@@ -22,8 +22,14 @@ describe("OpenAPI contract", () => {
 
   it("loads the agreed contract and API paths", () => {
     expect(contract.openapi).toBe("3.0.3");
-    expect(contract.info.version).toBe("1.1.0");
+    expect(contract.info.version).toBe("1.3.0");
     expect(Object.keys(contract.paths).length).toBeGreaterThan(0);
+  });
+
+  it("exposes KiotViet quantity as read-only without a manual variant stock route", () => {
+    expect(contract.paths["/admin/products/{productId}/variants/inventory"]).toBeUndefined();
+    expect(contract.components.schemas.AdminProductVariant.properties?.sourceQuantity)
+      .toMatchObject({ type: "integer", minimum: 0, nullable: true, readOnly: true });
   });
 
   it("describes M03 inventory filters and the UI row fields", () => {

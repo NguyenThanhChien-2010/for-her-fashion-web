@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
 import { KiotVietClient } from "../client/kiotviet-client.service";
+import { KiotVietApiError } from "../client/kiotviet-api.error";
 import { KIOT_ENDPOINTS } from "../kiotviet.constants";
 import type {
   KiotVietBranch,
@@ -42,6 +43,47 @@ export class KiotVietCatalogService {
       currentItem: 0,
       ...query,
     });
+  }
+
+  async listAllProducts(): Promise<KiotVietProduct[]> {
+    const pageSize = 100;
+    const firstPage = await this.listProducts({ pageSize, currentItem: 0 });
+    if (firstPage.total <= firstPage.data.length) return firstPage.data;
+
+    const effectivePageSize = firstPage.pageSize || pageSize;
+    const offsets = Array.from(
+      { length: Math.ceil(firstPage.total / effectivePageSize) - 1 },
+      (_, index) => (index + 1) * effectivePageSize,
+    );
+    const pages = new Map<number, KiotVietProduct[]>();
+    let nextOffset = 0;
+
+    const worker = async (): Promise<void> => {
+      while (nextOffset < offsets.length) {
+        const offset = offsets[nextOffset++];
+        const page = await this.listProducts({ pageSize, currentItem: offset });
+        pages.set(offset, page.data);
+      }
+    };
+
+    await Promise.all(Array.from({ length: Math.min(4, offsets.length) }, worker));
+    return [
+      ...firstPage.data,
+      ...offsets.flatMap((offset) => pages.get(offset) ?? []),
+    ];
+  }
+
+  async getInventoryProduct(sku: string, sourceId: string | null): Promise<KiotVietProduct | null> {
+    const path = sourceId ? encodeURIComponent(sourceId) : `code/${encodeURIComponent(sku)}`;
+    try {
+      return await this.client.get<KiotVietProduct>(`${KIOT_ENDPOINTS.products}/${path}`);
+    } catch (error) {
+      // KiotViet also returns 420 for a missing or deleted product code.
+      if (error instanceof KiotVietApiError && (error.status === 404 || error.status === 420)) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   async findProductByCode(code: string): Promise<KiotVietProduct | null> {

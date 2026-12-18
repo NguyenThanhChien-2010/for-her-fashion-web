@@ -1,0 +1,133 @@
+import { httpClient } from "@/shared/api/httpClient";
+import type {
+  ApiEnvelope,
+  BannerPosition,
+  Category,
+  HomeBanner,
+  HomeData,
+  HomeProduct,
+  PaginatedResponse,
+} from "../model/home.types";
+
+const HOME_PRODUCT_LIMIT = 15;
+
+export async function getBanners(position?: BannerPosition): Promise<HomeBanner[]> {
+  const response = await httpClient.get<ApiEnvelope<HomeBanner[]>>("/banners", { params: { position } });
+  return response.data.data;
+}
+
+export async function getCategories(): Promise<Category[]> {
+  const categories: Category[] = [];
+  for (let page = 1; ; page++) {
+    const response = await httpClient.get<
+      ApiEnvelope<PaginatedResponse<Category>>
+    >("/categories", { params: { page, limit: 100 } });
+    const { items, pagination } = response.data.data;
+    categories.push(...items);
+    if (!items.length || categories.length >= pagination.total) return categories;
+  }
+}
+
+export async function getProductPage(
+  params: Record<string, string | number | boolean>,
+): Promise<PaginatedResponse<HomeProduct>> {
+  const response = await httpClient.get<
+    ApiEnvelope<PaginatedResponse<HomeProduct>>
+  >("/products", {
+    params: { page: 1, limit: HOME_PRODUCT_LIMIT, ...params },
+  });
+  return response.data.data;
+}
+
+async function getProducts(params: Record<string, string | number | boolean>) {
+  return (await getProductPage(params)).items;
+}
+
+function normalizeCategory(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLocaleLowerCase("vi")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function findCategory(
+  categories: Category[],
+  names: string[],
+): Category | undefined {
+  const normalizedNames = names.map(normalizeCategory);
+
+  return categories
+    .map((category) => {
+      const categoryName = normalizeCategory(category.name);
+      const categorySlug = normalizeCategory(category.slug);
+      const score = normalizedNames.reduce((best, name) => {
+        if (categoryName === name || categorySlug === name)
+          return Math.max(best, 3);
+        if (categoryName.startsWith(name) || categorySlug.startsWith(name))
+          return Math.max(best, 2);
+        if (categoryName.includes(name) || categorySlug.includes(name))
+          return Math.max(best, 1);
+        return best;
+      }, 0);
+
+      return { category, score };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((left, right) => right.score - left.score)[0]?.category;
+}
+
+function productsForCategory(
+  category: Category | undefined,
+  extraParams: Record<string, string | number | boolean> = {},
+): Promise<HomeProduct[]> {
+  if (!category) return Promise.resolve([]);
+  return getProducts({
+    categoryId: category.id,
+    sort: "NEWEST",
+    ...extraParams,
+  });
+}
+
+export async function fetchHomeData(): Promise<HomeData> {
+  const [banners, categories] = await Promise.all([
+    getBanners(),
+    getCategories(),
+  ]);
+
+  const officeCategory = findCategory(categories, ["Chân Váy"]);
+  const dressCategory = findCategory(categories, ["Đầm Thiết Kế"]);
+
+  const [newArrivals, aoDaiProducts, officeProducts, dressProducts] = await Promise.all([
+    getProducts({ sort: "NEWEST" }),
+    Promise.all([
+      getProducts({ skuPrefix: "AD", sort: "NEWEST" }),
+      getProducts({ skuPrefix: "QUA", sort: "NEWEST" }),
+    ]).then((groups) => [...new Map(groups.flat().map((product) => [product.id, product])).values()]),
+    productsForCategory(officeCategory, { skuPrefix: "VA" }),
+    productsForCategory(dressCategory),
+  ]);
+
+  const heroBanners = banners.filter(
+    (banner) => banner.position === "HOME_HERO",
+  );
+  const aoDaiBanners = banners.filter(
+    (banner) => banner.position === "HOME_AO_DAI",
+  );
+  const collectionBanners = banners.filter(
+    (banner) => banner.position === "HOME_COLLECTION",
+  );
+
+  return {
+    heroBanners,
+    aoDaiBanners,
+    collectionBanners,
+    newArrivals,
+    aoDaiProducts,
+    officeProducts,
+    dressProducts,
+  };
+}

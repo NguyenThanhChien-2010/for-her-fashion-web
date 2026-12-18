@@ -1,4 +1,3 @@
-
 import {
   Body,
   Controller,
@@ -32,9 +31,7 @@ import { ProductVariantsService } from '../variants/product-variants.service';
 @Roles(UserRole.ADMIN, UserRole.STAFF)
 @Controller('admin/products/:productId/variants')
 export class AdminProductVariantsController {
-  constructor(
-    private readonly variantsService: ProductVariantsService,
-  ) {}
+  constructor(private readonly variantsService: ProductVariantsService) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)

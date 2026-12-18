@@ -123,22 +123,14 @@ export class SizeChartsService {
     const productCount = chart.products.length;
     const categoryCount = chart.categories.length;
 
-    if (productCount + categoryCount !== 1) {
-      throw this.conflict(
-        `Bảng số đo ${chart.id} chưa có phạm vi duy nhất.`,
-      );
-    }
-
-    const isProduct = productCount === 1;
+    const isProduct = categoryCount === 0;
 
     return {
       id: String(chart.id),
       name: chart.name,
       scopeType: isProduct ? 'PRODUCT' : 'GROUP',
-      scopeId: String(
-        isProduct
-          ? chart.products[0].id
-          : chart.categories[0].id,
+      scopeId: productCount + categoryCount === 0 ? null : String(
+        isProduct ? chart.products[0].id : chart.categories[0].id,
       ),
       unit: chart.unit,
       ...(chart.instructions != null
@@ -149,12 +141,36 @@ export class SizeChartsService {
         measurements: row.measurements,
       })),
       version: chart.version,
+      ...(productCount + categoryCount > 1 ? { sharedScope: true } : {}),
     };
   }
 
   // ==========================================
   // GET /api/v1/admin/size-charts
   // ==========================================
+
+  async listOptions(rawPage?: string, rawLimit?: string) {
+    const page = this.parseNumber(rawPage, 'page', 1);
+    const limit = this.parseNumber(rawLimit, 'limit', 20);
+    if (limit > 100) throw this.badRequest('limit không được lớn hơn 100.');
+    const skip = (page - 1) * limit;
+    if (!Number.isSafeInteger(skip)) throw this.badRequest('page vượt phạm vi hỗ trợ.');
+
+    // Product assignment only needs chart identity, not an exclusive editing scope.
+    const [charts, total] = await Promise.all([
+      this.prisma.sizeChart.findMany({
+        skip,
+        take: limit,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        select: { id: true, name: true },
+      }),
+      this.prisma.sizeChart.count(),
+    ]);
+    return {
+      items: charts.map((chart) => ({ id: String(chart.id), name: chart.name })),
+      pagination: { page, limit, total },
+    };
+  }
 
   async list(rawPage?: string, rawLimit?: string) {
     const page = this.parseNumber(rawPage, 'page', 1);
@@ -290,12 +306,6 @@ export class SizeChartsService {
 
       const entries = Object.entries(measurements);
 
-      if (entries.length === 0) {
-        throw this.badRequest(
-          'Mỗi size phải có ít nhất một số đo.',
-        );
-      }
-
       for (const [field, value] of entries) {
         if (!field.trim()) {
           throw this.badRequest(
@@ -369,11 +379,8 @@ export class SizeChartsService {
     idempotencyKey: string,
     requester: ProductRequester,
   ) {
-    const scopeId = this.parseNumber(
-      dto.scopeId,
-      'scopeId',
-      0,
-    );
+    const scopeId = dto.scopeId === undefined ? undefined : this.parseNumber(dto.scopeId, 'scopeId', 0);
+    if (dto.scopeType === 'GROUP' && scopeId === undefined) throw this.badRequest('Vui lòng chọn danh mục áp dụng.');
 
     const name = dto.name.trim();
 
@@ -433,7 +440,7 @@ export class SizeChartsService {
         async (tx) => {
           // 1. KIỂM TRA PHẠM VI
 
-          if (dto.scopeType === 'PRODUCT') {
+          if (scopeId !== undefined && dto.scopeType === 'PRODUCT') {
             const product = await tx.product.findUnique({
               where: { id: scopeId },
               select: {
@@ -453,7 +460,7 @@ export class SizeChartsService {
                 'Sản phẩm đã có bảng số đo riêng.',
               );
             }
-          } else {
+          } else if (scopeId !== undefined) {
             const category = await tx.category.findUnique({
               where: { id: scopeId },
               select: {
@@ -501,9 +508,9 @@ export class SizeChartsService {
 
           // 4. GẮN BẢNG VỚI PHẠM VI
 
-          let updatedCount: number;
+          let updatedCount = 1;
 
-          if (dto.scopeType === 'PRODUCT') {
+          if (scopeId !== undefined && dto.scopeType === 'PRODUCT') {
             const updated = await tx.product.updateMany({
               where: {
                 id: scopeId,
@@ -515,7 +522,7 @@ export class SizeChartsService {
             });
 
             updatedCount = updated.count;
-          } else {
+          } else if (scopeId !== undefined) {
             const updated = await tx.category.updateMany({
               where: {
                 id: scopeId,
@@ -541,7 +548,7 @@ export class SizeChartsService {
             id: String(chart.id),
             name: chart.name,
             scopeType: dto.scopeType,
-            scopeId: String(scopeId),
+            scopeId: scopeId === undefined ? null : String(scopeId),
             unit: chart.unit,
             ...(chart.instructions != null
               ? { instructions: chart.instructions }
@@ -717,21 +724,15 @@ export class SizeChartsService {
           const productCount = current.products.length;
           const categoryCount = current.categories.length;
 
-          if (productCount + categoryCount !== 1) {
-            throw this.conflict(
-              'Bảng số đo không có phạm vi duy nhất.',
-            );
-          }
-
           const oldScopeType: ScopeType =
-            productCount === 1
+            categoryCount === 0
               ? 'PRODUCT'
               : 'GROUP';
 
           const oldScopeId =
             oldScopeType === 'PRODUCT'
-              ? current.products[0].id
-              : current.categories[0].id;
+              ? current.products[0]?.id
+              : current.categories[0]?.id;
 
           const nextScopeType: ScopeType =
             dto.scopeType ?? oldScopeType;
@@ -832,7 +833,7 @@ export class SizeChartsService {
           if (scopeChanged) {
             // Tháo liên kết cũ trong transaction.
 
-            if (oldScopeType === 'PRODUCT') {
+            if (oldScopeId !== undefined && oldScopeType === 'PRODUCT') {
               const released =
                 await tx.product.updateMany({
                   where: {
@@ -849,7 +850,7 @@ export class SizeChartsService {
                   'Liên kết sản phẩm đã thay đổi.',
                 );
               }
-            } else {
+            } else if (oldScopeId !== undefined) {
               const released =
                 await tx.category.updateMany({
                   where: {
@@ -889,7 +890,7 @@ export class SizeChartsService {
                 );
               }
 
-              if (target.sizeChartId !== null) {
+              if (target.sizeChartId !== null && target.sizeChartId !== chartId) {
                 throw this.conflict(
                   'Sản phẩm đích đã có bảng số đo.',
                 );
@@ -899,7 +900,7 @@ export class SizeChartsService {
                 await tx.product.updateMany({
                   where: {
                     id: nextScopeId,
-                    sizeChartId: null,
+                    OR: [{ sizeChartId: null }, { sizeChartId: chartId }],
                   },
                   data: {
                     sizeChartId: chartId,
@@ -929,7 +930,7 @@ export class SizeChartsService {
                 );
               }
 
-              if (target.sizeChartId !== null) {
+              if (target.sizeChartId !== null && target.sizeChartId !== chartId) {
                 throw this.conflict(
                   'Danh mục đích đã có bảng số đo.',
                 );
@@ -939,7 +940,7 @@ export class SizeChartsService {
                 await tx.category.updateMany({
                   where: {
                     id: nextScopeId,
-                    sizeChartId: null,
+                    OR: [{ sizeChartId: null }, { sizeChartId: chartId }],
                   },
                   data: {
                     sizeChartId: chartId,

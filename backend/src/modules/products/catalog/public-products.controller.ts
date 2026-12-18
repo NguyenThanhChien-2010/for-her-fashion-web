@@ -108,6 +108,13 @@ export class PublicProductsController {
     example: ['M', 'L'],
   })
   @ApiQuery({
+    name: 'skuPrefix',
+    required: false,
+    type: String,
+    example: 'AD',
+    description: 'Chỉ lấy sản phẩm có biến thể SKU bắt đầu bằng tiền tố này.',
+  })
+  @ApiQuery({
     name: 'inStock',
     required: false,
     type: Boolean,

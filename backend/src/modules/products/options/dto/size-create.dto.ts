@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 
 export class SizeCreateDto {
   @ApiProperty({
@@ -20,15 +20,15 @@ export class SizeCreateDto {
   @MaxLength(60)
   name!: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'L',
-    minLength: 1,
     maxLength: 10,
-    description: 'Hậu tố được ghép vào SKU do hệ thống sinh.',
+    description: 'Hậu tố tạm cho biến thể chưa liên kết. Tự tạo khi bỏ trống.',
   })
+  @ValidateIf((_object, value) => value !== undefined)
   @IsString()
   @MinLength(1)
   @MaxLength(10)
   @Matches(/^[A-Za-z0-9]{1,10}$/)
-  skuSuffix!: string;
+  skuSuffix?: string;
 }

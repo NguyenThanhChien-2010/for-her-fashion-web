@@ -20,6 +20,7 @@ import { IdempotencyKey } from "../../../common/decorators/idempotency-key.decor
 import { Roles } from "../../../common/decorators/roles.decorator";
 import {
   TailoringLinkDto,
+  AdminTailoringListQueryDto,
   TailoringListQueryDto,
   TailoringRequestParamsDto,
   TailoringUpdateDto,
@@ -35,7 +36,7 @@ export class AdminTailoringController {
 
   @Get()
   @ApiOperation({ summary: "Danh sách yêu cầu đặt may" })
-  list(@Query() query: TailoringListQueryDto) {
+  list(@Query() query: AdminTailoringListQueryDto) {
     return this.tailoring.listAdmin(query);
   }
 

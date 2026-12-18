@@ -33,6 +33,23 @@ describe("tailoring mapper", () => {
     quoteResult: null,
   };
 
+  it("writes JSON nulls and reads legacy JsonNull placeholders as empty fields", () => {
+    const empty = { size: null, consultationContent: null, quoteResult: null };
+    expect(toTailoringDetailsJson(details)).toMatchObject(empty);
+    expect(parseTailoringDetails({
+      ...details, size: "JsonNull", consultationContent: "JsonNull", quoteResult: "JsonNull",
+    })).toMatchObject(empty);
+  });
+
+  it("preserves the image types even with only a fabric photo", () => {
+    for (const kinds of [["FABRIC"], ["SAMPLE"], ["SAMPLE", "FABRIC"]] as const) {
+      const stored = toTailoringDetailsJson({
+        ...details, referenceImageFileIds: kinds.map((_, i) => 11 + i), referenceImageKinds: [...kinds],
+      });
+      expect(parseTailoringDetails(stored as Prisma.JsonObject).referenceImageKinds).toEqual(kinds);
+    }
+  });
+
   it("maps the persisted request to the M12 response contract", () => {
     const response = mapTailoring(
       {

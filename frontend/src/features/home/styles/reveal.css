@@ -1,0 +1,38 @@
+@media (prefers-reduced-motion: no-preference) {
+  .home-reveal-pending:not(:focus-within) {
+    opacity: 0;
+  }
+
+  .home-reveal {
+    animation: home-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .home-reveal:where(.product-carousel, .ao-dai-banner-carousel, .collection-carousel) > * {
+    animation: home-card-in 640ms cubic-bezier(0.22, 1, 0.36, 1) 240ms backwards;
+
+    &:nth-child(1) { animation-delay: 0ms; }
+    &:nth-child(2) { animation-delay: 60ms; }
+    &:nth-child(3) { animation-delay: 120ms; }
+    &:nth-child(4) { animation-delay: 180ms; }
+  }
+
+  .home-reveal:focus-within,
+  .home-reveal > :focus-within {
+    animation-duration: 0s;
+    animation-delay: 0s;
+  }
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+@keyframes home-card-in {
+  from {
+    opacity: 0;
+    scale: 0.975;
+  }
+}

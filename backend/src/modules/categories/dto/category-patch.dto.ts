@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsInt,
+  Max,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -15,6 +16,13 @@ import {
 import { POSITIVE_INT32_ID_PATTERN } from '../../../common/validators/positive-int32-id';
 
 export class CategoryPatchDto {
+  @ApiPropertyOptional({ minimum: 0, maximum: 2147483647 })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  sortOrder?: number;
+
   @ApiProperty({ example: 1, minimum: 1 })
   @IsInt()
   @Min(1)

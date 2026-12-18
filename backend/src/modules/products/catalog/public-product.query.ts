@@ -16,6 +16,9 @@ export function buildPublicProductInclude(userId?: number) {
     variants: {
       where: { isActive: true },
       select: {
+        id: true,
+        sku: true,
+        sizeCode: true,
         colorId: true,
         color: {
           select: {

@@ -74,12 +74,15 @@ export class ProductKiotVietSyncService {
           variant,
           kiotCategory.categoryId,
         );
-        const existing = await this.kiotVietCatalog.findProductByCode(
-          variant.sku,
-        );
+        const existing = variant.kiotvietVariantId
+          ? await this.kiotVietCatalog.getInventoryProduct(variant.sku, variant.kiotvietVariantId)
+          : await this.kiotVietCatalog.findProductByCode(variant.sku);
+        if (variant.kiotvietVariantId && String(existing?.id) !== variant.kiotvietVariantId) {
+          throw this.unprocessable(`Không tìm thấy liên kết KiotViet của SKU ${variant.sku}.`);
+        }
 
         if (existing) {
-          await this.kiotVietCatalog.updateProduct(existing.id, input);
+          await this.kiotVietCatalog.updateProduct(existing.id, { ...input, code: existing.code });
           await this.saveKiotVietId(variant.id, existing.id);
           return this.toVariantResult(
             variant.id,

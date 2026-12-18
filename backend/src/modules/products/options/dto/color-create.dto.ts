@@ -20,15 +20,15 @@ export class ColorCreateDto {
   @MaxLength(60)
   name!: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'DO',
     maxLength: 10,
-    description:
-      'Hậu tố ASCII dùng để sinh SKU; backend chuẩn hóa thành chữ in hoa.',
+    description: 'Mã SKU riêng của màu. Hệ thống tự tạo từ tên màu nếu không cung cấp.',
   })
+  @ValidateIf((_object, value) => value !== undefined)
   @IsString()
   @Matches(/^[A-Za-z0-9]{1,10}$/)
-  skuSuffix!: string;
+  skuSuffix?: string;
 
   @ApiPropertyOptional({
     example: '#C62828',

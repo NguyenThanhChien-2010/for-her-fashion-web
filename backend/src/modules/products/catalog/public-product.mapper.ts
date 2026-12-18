@@ -1,4 +1,4 @@
-import { Prisma, ProductStatus, SyncState } from '@prisma/client';
+import { Prisma, ProductStatus, SyncState } from "@prisma/client";
 
 interface PublicProductImageRecord {
   fileId: number;
@@ -8,6 +8,9 @@ interface PublicProductImageRecord {
 }
 
 interface PublicProductVariantRecord {
+  id: number;
+  sku: string;
+  sizeCode: string;
   colorId: number;
   color: {
     id: number;
@@ -25,7 +28,9 @@ export interface PublicProductRecord {
   name: string;
   slug: string;
   baseCode: string;
+  additionalSkus?: Prisma.JsonValue;
   categoryId: number;
+  sizeChartId: number | null;
   description: string | null;
   productDetails: string | null;
   price: Prisma.Decimal;
@@ -74,11 +79,21 @@ function mapColors(product: PublicProductRecord) {
   return [...colors.values()];
 }
 
+function mapVariants(product: PublicProductRecord) {
+  return (product.variants ?? []).map((variant) => ({
+    id: String(variant.id),
+    sku: variant.sku,
+    sizeCode: variant.sizeCode,
+    colorId: String(variant.colorId),
+    available: hasConfirmedStock(variant),
+  }));
+}
+
 function productAvailability(product: PublicProductRecord) {
   const variants = product.variants ?? [];
 
   if (variants.some(hasConfirmedStock)) {
-    return 'AVAILABLE' as const;
+    return "AVAILABLE" as const;
   }
 
   if (
@@ -86,10 +101,10 @@ function productAvailability(product: PublicProductRecord) {
       (variant) => variant.inventory?.syncStatus === SyncState.CONFIRMED,
     )
   ) {
-    return 'OUT_OF_STOCK' as const;
+    return "OUT_OF_STOCK" as const;
   }
 
-  return 'UNAVAILABLE' as const;
+  return "UNAVAILABLE" as const;
 }
 
 function calculateSalePrice(product: PublicProductRecord): number {
@@ -100,6 +115,10 @@ function calculateSalePrice(product: PublicProductRecord): number {
 export function toPublicProductSearchItem(product: PublicProductRecord) {
   return {
     id: String(product.id),
+    baseCode: product.baseCode,
+    categoryId: String(product.categoryId),
+    sizeChartId:
+      product.sizeChartId === null ? null : String(product.sizeChartId),
     name: product.name,
     slug: product.slug,
     price: Number(product.price),
@@ -110,17 +129,23 @@ export function toPublicProductSearchItem(product: PublicProductRecord) {
     isWishlisted: (product.wishlist?.length ?? 0) > 0,
     images: mapImages(product),
     colors: mapColors(product),
+    variants: mapVariants(product),
     availability: productAvailability(product),
   };
 }
 
 export function toPublicProductResponse(product: PublicProductRecord) {
   return {
+    ...(Array.isArray(product.additionalSkus) && {
+      additionalSkus: product.additionalSkus.filter((sku): sku is string => typeof sku === "string"),
+    }),
     id: String(product.id),
     name: product.name,
     slug: product.slug,
     baseCode: product.baseCode,
     categoryId: String(product.categoryId),
+    sizeChartId:
+      product.sizeChartId === null ? null : String(product.sizeChartId),
     price: Number(product.price),
     salePrice: calculateSalePrice(product),
     discountPercent: product.discountPercent,
@@ -137,6 +162,7 @@ export function toPublicProductResponse(product: PublicProductRecord) {
     imageFileIds: product.images.map((image) => String(image.fileId)),
     images: mapImages(product),
     colors: mapColors(product),
+    variants: mapVariants(product),
     availability: productAvailability(product),
     version: product.version,
   };

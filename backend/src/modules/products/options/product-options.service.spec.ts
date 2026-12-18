@@ -63,6 +63,30 @@ describe('BE-02 ProductOptionsService', () => {
     );
   });
 
+  it('tạo mã riêng theo tên màu và mã size, xử lý dấu và trùng mã', async () => {
+    const create = jest.fn(({ data }) => ({ id: 1, ...data }));
+    const tx = {
+      colorGroup: { upsert: async () => ({ id: 1 }) },
+      color: {
+        create,
+        findMany: jest.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([])
+          .mockResolvedValueOnce([{ skuSuffix: 'XANHDUONGD' }]),
+      },
+      size: { create, aggregate: async () => ({ _max: { sortOrder: 1 } }) },
+      auditLog: { create: jest.fn() },
+    };
+    idempotency.execute.mockImplementation((_actor, _key, _action, run) => run(tx));
+    const admin = { id: '1', role: 'ADMIN' as const };
+    await service.createColor({ name: 'Xám' }, 'color', admin);
+    await service.createSize({ name: 'Medium', code: 'm' }, 'size', admin);
+    await service.createColor({ name: 'Đỏ đô'.normalize('NFD') }, 'red', admin);
+    await service.createColor({ name: 'Xanh dương đậm' }, 'blue', admin);
+    expect(create.mock.calls[0][0].data.skuSuffix).toBe('XAM');
+    expect(create.mock.calls[2][0].data.skuSuffix).toBe('DODO');
+    expect(create.mock.calls[3][0].data.skuSuffix).toBe('XANHDUONG2');
+    expect(create.mock.calls[1][0].data.skuSuffix).toBe('M');
+  });
+
   it('COLORS: trả danh sách màu đúng contract', async () => {
     const result = await service.listColors();
 

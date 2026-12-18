@@ -39,6 +39,7 @@ export interface PublicProductsQuery {
 
   colorIds?: string | string[];
   sizeCodes?: string | string[];
+  skuPrefix?: string;
   inStock?: string;
 }
 
@@ -255,6 +256,16 @@ export class PublicProductsService {
     return values;
   }
 
+  private parseSkuPrefix(value: unknown): string | undefined {
+    if (value === undefined) return undefined;
+    if (typeof value !== 'string' || !/^[A-Za-z0-9]{1,20}$/.test(value)) {
+      throw this.badRequest(
+        'skuPrefix phải gồm từ 1 đến 20 ký tự chữ hoặc số.',
+      );
+    }
+    return value.toUpperCase();
+  }
+
   private parseInStock(
     value: unknown,
   ): boolean | undefined {
@@ -335,6 +346,7 @@ export class PublicProductsService {
     isBestSeller?: boolean;
     colorIds?: number[];
     sizeCodes?: string[];
+    skuPrefix?: string;
     inStock?: boolean;
     skip: number;
     limit: number;
@@ -350,6 +362,7 @@ export class PublicProductsService {
       isBestSeller,
       colorIds,
       sizeCodes,
+      skuPrefix,
       inStock,
       skip,
       limit,
@@ -425,6 +438,7 @@ export class PublicProductsService {
     if (
       colorIds !== undefined ||
       sizeCodes !== undefined ||
+      skuPrefix !== undefined ||
       inStock === true
     ) {
       const variantConditions: Prisma.Sql[] = [
@@ -441,6 +455,12 @@ export class PublicProductsService {
       if (sizeCodes !== undefined) {
         variantConditions.push(
           Prisma.sql`v.sizeCode IN (${Prisma.join(sizeCodes)})`,
+        );
+      }
+
+      if (skuPrefix !== undefined) {
+        variantConditions.push(
+          Prisma.sql`v.sku LIKE ${`${skuPrefix}%`}`,
         );
       }
 
@@ -583,6 +603,7 @@ export class PublicProductsService {
       'sort',
       'colorIds',
       'sizeCodes',
+      'skuPrefix',
       'inStock',
     ]);
 
@@ -695,6 +716,10 @@ export class PublicProductsService {
       query.sizeCodes,
     );
 
+    const skuPrefix = this.parseSkuPrefix(
+      query.skuPrefix,
+    );
+
     const inStock = this.parseInStock(
       query.inStock,
     );
@@ -770,6 +795,7 @@ export class PublicProductsService {
     const hasSkuFilter =
       colorIds !== undefined ||
       sizeCodes !== undefined ||
+      skuPrefix !== undefined ||
       inStock === true;
 
     if (hasSkuFilter) {
@@ -787,6 +813,12 @@ export class PublicProductsService {
       if (sizeCodes !== undefined) {
         variantWhere.sizeCode = {
           in: sizeCodes,
+        };
+      }
+
+      if (skuPrefix !== undefined) {
+        variantWhere.sku = {
+          startsWith: skuPrefix,
         };
       }
 
@@ -823,6 +855,7 @@ export class PublicProductsService {
         isBestSeller,
         colorIds,
         sizeCodes,
+        skuPrefix,
         inStock,
         skip,
         limit,

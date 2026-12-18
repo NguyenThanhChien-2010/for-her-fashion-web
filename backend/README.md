@@ -60,7 +60,9 @@ Swagger UI phục vụ contract API dùng chung tại `../docs/for-her-fashion-o
 
 Hosting cung cấp `smtp.example.com:587` với STARTTLS. `.env.example` có các biến SMTP minh họa; điền mật khẩu hộp thư vào `SMTP_PASSWORD` trong `.env`. Cấu hình từ chối chứng chỉ TLS không hợp lệ và không có tùy chọn tắt kiểm tra chứng chỉ.
 
-Luồng tạo tài khoản nội bộ gửi liên kết tới `${FRONTEND_URL}/set-password#token=...` (mặc định `http://localhost:3001`). Frontend đọc token từ URL fragment rồi gửi `POST /api/v1/auth/internal-accounts/accept-invitation` với token, mật khẩu và xác nhận mật khẩu. Liên kết có hạn 24 giờ; quản trị viên có thể gửi lại qua API resend trong Swagger.
+Email đăng ký có nút **Xác thực tài khoản** dẫn đến `${FRONTEND_URL}/verify-email#token=...`. Web gửi token qua `POST /api/v1/auth/email-verifications/confirm` rồi chuyển đến `/account` khi thành công. Đặt `FRONTEND_URL` thành địa chỉ HTTPS công khai của web khi triển khai.
+
+Luồng tạo tài khoản nội bộ gửi liên kết tới `${FRONTEND_URL}/set-password#token=...` (mặc định `http://localhost:5173`). Frontend đọc token từ URL fragment rồi gửi `POST /api/v1/auth/internal-accounts/accept-invitation` với token, mật khẩu và xác nhận mật khẩu. Liên kết có hạn 24 giờ; quản trị viên có thể gửi lại qua API resend trong Swagger.
 
 Kiểm tra DNS, kết nối, STARTTLS, chứng chỉ và xác thực trước khi thử đăng ký:
 
@@ -117,7 +119,15 @@ Quy ước bắt buộc khi thêm module mới:
 - API tài nguyên thuộc người dùng phải lấy owner ID từ `@CurrentUser()` và đưa điều kiện owner vào truy vấn đọc/cập nhật/xóa; không tin `userId`/`ownerId` do request gửi. Truy cập chéo tài khoản chỉ được mở qua endpoint có role policy rõ ràng.
 - Thao tác ghi của module khác dùng `IdempotencyService.execute(...)` với header `Idempotency-Key`.
 
-Test kiểm tra contract OpenAPI được parse và có version/path hợp lệ. Tích hợp MoMo/KiotViet chưa có; test các tích hợp này bằng mock và không dùng credentials thật.
+Test kiểm tra contract OpenAPI được parse và có version/path hợp lệ. Test MoMo và KiotViet dùng mock, không dùng thông tin đăng nhập thật.
+
+## Đồng bộ tồn kho từ KiotViet
+
+Khi `KIOT_ENABLED=true`, backend đọc tồn của `KIOT_BRANCH_ID` lúc khởi động và sau mỗi `KIOT_INVENTORY_INTERVAL_MS` (mặc định 60 giây). Mỗi lượt xử lý tối đa `KIOT_SYNC_BATCH_SIZE` biến thể trên web (mặc định 20), sau đó tiếp tục lô kế tiếp. Tác vụ này chỉ đọc KiotViet, không tạo sản phẩm trên hai hệ thống.
+
+- Lần đầu, backend tìm theo SKU. Nếu mã nội bộ khác mã nguồn, backend đối chiếu tên sản phẩm, nhóm mã gốc, màu và size. Chỉ một kết quả khớp duy nhất mới được liên kết. Web lưu ID và mã SKU của KiotViet để dùng cho các lần sau.
+- `sourceQuantity` là tồn tại chi nhánh. Tồn bán `quantity` bằng tồn chi nhánh trừ số đã đặt, tối thiểu bằng 0. Mã chưa xác định được nguồn hiện “Chờ đồng bộ”.
+- Khi có đơn hàng, trả hàng hoặc điều chỉnh chưa đối chiếu, tác vụ không ghi đè tồn. Khi số tồn không đổi, tác vụ cập nhật thời điểm xác nhận mà không tạo thêm biến động.
 
 ## GitHub Actions CI
 

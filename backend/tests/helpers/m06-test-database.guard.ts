@@ -10,15 +10,7 @@ export const M06_TEST_DATABASE = Object.freeze({
 });
 
 export const M06_TEST_MIGRATIONS = Object.freeze([
-  '20261128000000_baseline',
-  '20261129120000_add_product_discount_and_manual_labels',
-  '20261129130000_initialize_inventory_for_existing_variants',
-  '20261130100000_internal_account_password_setup',
-  '20261201090000_add_recently_viewed_products',
-  '20261201100000_add_product_details',
-  '20261203000000_add_kiotviet_source_modified_at',
-  '20261203160000_add_banners',
-  '20261204000000_remove_banner_copy_fields',
+  '20261218000000_baseline',
 ]);
 
 export class M06TestDatabaseGuardError extends Error {

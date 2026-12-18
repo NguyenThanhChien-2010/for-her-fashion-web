@@ -50,14 +50,15 @@ export class SizeChartCreateDto {
   @IsIn(['PRODUCT', 'GROUP'])
   scopeType!: 'PRODUCT' | 'GROUP';
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: '3',
-    description: 'ID sản phẩm hoặc nhóm dạng chuỗi Int32 dương.',
+    description: 'ID sản phẩm hoặc nhóm; có thể bỏ qua với PRODUCT để liên kết sản phẩm sau.',
     pattern: POSITIVE_INT32_ID_PATTERN.source,
   })
+  @IsOptional()
   @IsString()
   @Matches(POSITIVE_INT32_ID_PATTERN)
-  scopeId!: string;
+  scopeId?: string;
 
   @ApiProperty({
     enum: ['cm'],

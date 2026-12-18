@@ -49,6 +49,11 @@ export class AdminMembershipController {
     return this.membership.getAccountHistory(Number(params.accountId), query);
   }
 
+  @Get('memberships/:accountId/history/details')
+  getAccountDetailHistory(@Param() params: MembershipAccountParamsDto, @Query() query: MembershipPageDto) {
+    return this.membership.getAccountDetailHistory(Number(params.accountId), query);
+  }
+
   @Get('membership-policy')
   @Roles(UserRole.ADMIN)
   async getPolicy() {

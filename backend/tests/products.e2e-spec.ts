@@ -161,7 +161,7 @@ const db = {
         Array.from(rows.values())
           .sort((a, b) => b.id - a.id)
           .slice(skip, skip + take)
-          .map(cloneProduct),
+          .map(row => ({ ...cloneProduct(row), category: { name: 'Váy' }, variants: [] })),
     ),
 
     count: jest.fn(async () => rows.size),
@@ -218,7 +218,7 @@ const db = {
             ),
         );
 
-        return row ? { id: row.id } : null;
+        return row ? { id: row.id, name: row.name, baseCode: row.baseCode, slug: row.slug } : null;
       },
     ),
 
@@ -343,7 +343,17 @@ const db = {
     ),
   },
 
+  orderItem: { count: jest.fn(async () => 0) },
+  cartItem: { deleteMany: jest.fn() },
+  buyNowSession: { deleteMany: jest.fn() },
+  pendingInventoryEffect: { deleteMany: jest.fn() },
+  inventoryAdjustment: { deleteMany: jest.fn() },
+  inventoryMovement: { deleteMany: jest.fn() },
+  inventory: { deleteMany: jest.fn() },
+  review: { deleteMany: jest.fn() },
+  color: { count: jest.fn(async () => 1) },
   productVariant: {
+    findUnique: jest.fn(),
     count: jest.fn(async () => 0),
   },
 
@@ -641,6 +651,19 @@ describe('BE-02 Products HTTP E2E', () => {
   // POST PRODUCTS
   // ==========================================
 
+  it('PATCH nhận SKU ảnh và từ chối thay mã đã liên kết', async () => {
+    db.file.count.mockResolvedValueOnce(1);
+    db.productVariant.findUnique.mockResolvedValueOnce({ id: 8, sku: 'OLD', kiotvietVariantId: '99' });
+    await request(app.getHttpServer())
+      .patch('/api/v1/admin/products/1')
+      .set('Authorization', adminToken)
+      .send({ version: 2, images: [{ fileId: '1', colorId: '2', sku: 'NEW', sizeCode: 'S' }] })
+      .expect(HttpStatus.CONFLICT);
+    expect(db.productVariant.findUnique).toHaveBeenCalledWith(expect.objectContaining({
+      where: { productId_colorId_sizeCode: { productId: 1, colorId: 2, sizeCode: 'S' } },
+    }));
+  });
+
   it('ADMIN tạo Product, trả 201 và ghi AuditLog', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/admin/products')
@@ -707,7 +730,7 @@ describe('BE-02 Products HTTP E2E', () => {
   });
 
   it('POST trùng slug trả 409, không tạo sản phẩm mới', async () => {
-    await request(app.getHttpServer())
+    const response = await request(app.getHttpServer())
       .post('/api/v1/admin/products')
       .set('Authorization', adminToken)
       .set(
@@ -720,6 +743,7 @@ describe('BE-02 Products HTTP E2E', () => {
       })
       .expect(HttpStatus.CONFLICT);
 
+    expect(response.body.error.details).toContainEqual({ field: 'existingProductId', message: '1' });
     expect(rows.size).toBe(1);
   });
 
@@ -936,99 +960,31 @@ describe('BE-02 Products HTTP E2E', () => {
     ).not.toHaveBeenCalled();
   });
 
-  it('DELETE sản phẩm có SKU trả 409', async () => {
-    references.set(1, {
-      ...emptyReferences(),
-      variants: 1,
-    });
+  it.each(['variants', 'images', 'wishlist', 'reviews', 'ratingStats'] as const)(
+    'DELETE dọn dữ liệu %s thuộc sản phẩm chưa có đơn hàng',
+    async field => {
+      references.set(1, { ...emptyReferences(), [field]: field === 'ratingStats' ? true : 1 });
+      await request(app.getHttpServer())
+        .delete('/api/v1/admin/products/1')
+        .set('Authorization', adminToken)
+        .set('If-Match', '"2"')
+        .expect(HttpStatus.NO_CONTENT);
+      expect(rows.has(1)).toBe(false);
+      expect(db.orderItem.count).toHaveBeenCalledWith({ where: { variant: { productId: 1 } } });
+      expect(db.inventory.deleteMany).toHaveBeenCalledWith({ where: { variant: { productId: 1 } } });
+    },
+  );
 
+  it('DELETE sản phẩm đã có đơn hàng trả 409 trước khi dọn kho', async () => {
+    db.orderItem.count.mockResolvedValueOnce(1);
     await request(app.getHttpServer())
       .delete('/api/v1/admin/products/1')
       .set('Authorization', adminToken)
       .set('If-Match', '"2"')
       .expect(HttpStatus.CONFLICT);
-
     expect(rows.has(1)).toBe(true);
-
-    expect(
-      db.product.deleteMany,
-    ).not.toHaveBeenCalled();
-  });
-
-  it('DELETE sản phẩm có ảnh trả 409', async () => {
-    references.set(1, {
-      ...emptyReferences(),
-      images: 1,
-    });
-
-    await request(app.getHttpServer())
-      .delete('/api/v1/admin/products/1')
-      .set('Authorization', adminToken)
-      .set('If-Match', '"2"')
-      .expect(HttpStatus.CONFLICT);
-
-    expect(rows.has(1)).toBe(true);
-
-    expect(
-      db.product.deleteMany,
-    ).not.toHaveBeenCalled();
-  });
-
-  it('DELETE sản phẩm có wishlist trả 409', async () => {
-    references.set(1, {
-      ...emptyReferences(),
-      wishlist: 1,
-    });
-
-    await request(app.getHttpServer())
-      .delete('/api/v1/admin/products/1')
-      .set('Authorization', adminToken)
-      .set('If-Match', '"2"')
-      .expect(HttpStatus.CONFLICT);
-
-    expect(rows.has(1)).toBe(true);
-
-    expect(
-      db.product.deleteMany,
-    ).not.toHaveBeenCalled();
-  });
-
-  it('DELETE sản phẩm có đánh giá trả 409', async () => {
-    references.set(1, {
-      ...emptyReferences(),
-      reviews: 1,
-    });
-
-    await request(app.getHttpServer())
-      .delete('/api/v1/admin/products/1')
-      .set('Authorization', adminToken)
-      .set('If-Match', '"2"')
-      .expect(HttpStatus.CONFLICT);
-
-    expect(rows.has(1)).toBe(true);
-
-    expect(
-      db.product.deleteMany,
-    ).not.toHaveBeenCalled();
-  });
-
-  it('DELETE sản phẩm có ratingStats trả 409', async () => {
-    references.set(1, {
-      ...emptyReferences(),
-      ratingStats: true,
-    });
-
-    await request(app.getHttpServer())
-      .delete('/api/v1/admin/products/1')
-      .set('Authorization', adminToken)
-      .set('If-Match', '"2"')
-      .expect(HttpStatus.CONFLICT);
-
-    expect(rows.has(1)).toBe(true);
-
-    expect(
-      db.product.deleteMany,
-    ).not.toHaveBeenCalled();
+    expect(db.inventory.deleteMany).not.toHaveBeenCalled();
+    expect(db.product.deleteMany).not.toHaveBeenCalled();
   });
 
   it('DELETE thành công trả 204 và ghi AuditLog', async () => {
@@ -1046,7 +1002,6 @@ describe('BE-02 Products HTTP E2E', () => {
       where: {
         id: 1,
         version: 2,
-        sizeChartId: null,
       },
     });
 
@@ -1058,6 +1013,7 @@ describe('BE-02 Products HTTP E2E', () => {
         entityId: '1',
         after: {
           deleted: true,
+          permanent: true,
         },
       }),
     });

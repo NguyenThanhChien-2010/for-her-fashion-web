@@ -24,18 +24,6 @@ import type {
 
 type TierRuleFields = Partial<Record<keyof MembershipTierRule, unknown>>;
 
-function matchesTier(
-  value: unknown,
-  tier: MembershipTierRule["tier"],
-): value is TierRuleFields {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "tier" in value &&
-    value.tier === tier
-  );
-}
-
 function isDiscountPercent(value: unknown): value is number {
   return (
     typeof value === "number" &&
@@ -46,16 +34,16 @@ function isDiscountPercent(value: unknown): value is number {
 }
 
 function readTierRules(value: unknown): MembershipTierRule[] | undefined {
-  if (!Array.isArray(value) || value.length !== rankedTiers.length) return;
-
+  if (!Array.isArray(value) || value.length < 3 || value.length > 30) return;
   const rules: MembershipTierRule[] = [];
+  const seen = new Set<string>();
   let previousThreshold = -1;
-  for (const tier of rankedTiers) {
-    const rule = value.find((item: unknown): item is TierRuleFields =>
-      matchesTier(item, tier),
-    );
-    if (!rule) return;
-
+  for (const item of value) {
+    if (!item || typeof item !== "object" || !('tier' in item) || typeof item.tier !== "string") return;
+    const tier = item.tier;
+    if (!/^(LOYAL|VIP|SUPER_VIP|TIER_[A-Z0-9_]{1,64})$/.test(tier) || seen.has(tier)) return;
+    seen.add(tier);
+    const rule = item as TierRuleFields;
     const { threshold, regularDiscountPercent, birthdayDiscountPercent } = rule;
     if (
       typeof threshold !== "number" ||
@@ -67,7 +55,9 @@ function readTierRules(value: unknown): MembershipTierRule[] | undefined {
     )
       return;
 
+    if (rule.displayName !== undefined && (typeof rule.displayName !== "string" || !rule.displayName.trim() || rule.displayName.trim().length > 100)) return;
     rules.push({
+      ...(typeof rule.displayName === "string" ? { displayName: rule.displayName.trim() } : {}),
       tier,
       threshold,
       regularDiscountPercent,
@@ -75,6 +65,7 @@ function readTierRules(value: unknown): MembershipTierRule[] | undefined {
     });
     previousThreshold = threshold;
   }
+  if (!rankedTiers.every((tier) => seen.has(tier))) return;
   return rules;
 }
 
@@ -120,7 +111,7 @@ export class MembershipPolicyService {
       throw new UnprocessableEntityException(
         apiErrorPayload(
           ErrorCode.BUSINESS_RULE_VIOLATION,
-          "Cần đủ ba hạng LOYAL, VIP và SUPER_VIP với ngưỡng tăng dần. Mức giảm từ 0 đến 100% và tối đa hai chữ số thập phân.",
+          "Cần từ 3 đến 30 hạng duy nhất, gồm LOYAL, VIP và SUPER_VIP với ngưỡng tăng dần. Mức giảm từ 0 đến 100% và tối đa hai chữ số thập phân.",
         ),
       );
     }
@@ -136,6 +127,13 @@ export class MembershipPolicyService {
         if (latest && latest.version !== before.version)
           throw this.versionConflict();
 
+        const removed = before.tiers.filter((old) => !tiers.some((rule) => rule.tier === old.tier));
+        for (const old of removed) {
+          const linked = await tx.memberProfile.count({ where: { OR: [
+            { tier: { name: old.tier } }, { accumulatedTier: { name: old.tier } },
+          ] } });
+          if (linked) throw new UnprocessableEntityException(apiErrorPayload(ErrorCode.BUSINESS_RULE_VIOLATION, "Không thể xóa hạng đang được khách hàng sử dụng."));
+        }
         const policyData = {
           birthdayDaysBefore: before.birthdayWindowDaysBefore,
           birthdayDaysAfter: before.birthdayWindowDaysAfter,
@@ -174,7 +172,7 @@ export class MembershipPolicyService {
         const updatedTiers = await Promise.all(
           tierUpdates.map(({ rule, fields }) =>
             tx.membershipTier.updateMany({
-              where: { name: { in: tierNames[rule.tier] } },
+              where: { name: { in: tierNames[rule.tier] ?? [rule.tier] } },
               data: fields,
             }),
           ),

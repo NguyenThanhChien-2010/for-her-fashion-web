@@ -1,0 +1,459 @@
+/* Respond to the space left by the sidebar, including when it is collapsed. */
+.admin-main {
+  container: workspace / inline-size;
+}
+.admin-product-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.admin-product-form > *,
+.admin-product-option-row > *,
+.admin-product-grid > *,
+.admin-products-filter-field,
+.account-editor fieldset,
+.admin-banner-form > *,
+.admin-category-modal form > * {
+  min-width: 0;
+}
+.admin-products-heading-actions,
+.admin-categories-heading-actions,
+.category-tools,
+.account-section-heading,
+.inventory-history-dialog footer,
+.membership-policy-actions,
+.career-heading p {
+  flex-wrap: wrap;
+}
+.admin-products-heading-actions > *,
+.admin-categories-heading-actions > *,
+.admin-products-pagination,
+.accounts-pagination,
+.inventory-pagination {
+  max-width: 100%;
+}
+.admin-products-pagination,
+.accounts-pagination,
+.inventory-pagination {
+  flex-wrap: wrap;
+}
+.admin-main
+  :is(
+    .accounts-search,
+    .inventory-search,
+    .reviews-filters,
+    .review-info dd,
+    .account-info-grid dd
+  ) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-stat-grid strong {
+  font-size: clamp(19px, 2.35cqi, 24px);
+}
+.admin-chart {
+  gap: clamp(2px, 1cqi, 10px);
+}
+.admin-chart-legend {
+  flex-wrap: wrap;
+}
+
+.admin-products-table-card td {
+  overflow-wrap: anywhere;
+}
+.admin-products-table-card th {
+  white-space: normal;
+}
+.inventory-product-table :is(td, th) {
+  padding-inline: 10px;
+}
+/* Two-column editors and compact toolbars. */
+@container workspace (width < 1040px) {
+  .admin-product-grid--general,
+  .admin-product-grid--description,
+  .account-create-card .account-editor fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-product-grid--description .admin-product-size-chart-field {
+    grid-column: 1/-1;
+  }
+  .admin-products-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+  }
+  .admin-products-search {
+    grid-column: 1/-1;
+  }
+  .admin-categories-filters {
+    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  }
+  .admin-categories-filters > strong {
+    grid-column: 1/-1;
+    justify-self: start;
+  }
+  .inventory-controls,
+  .reviews-filters,
+  .admin-products-heading,
+  .admin-product-page-heading {
+    flex-wrap: wrap;
+  }
+  .admin-product-option-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Stack panel groups before their controls become too narrow. */
+@container workspace (width < 780px) {
+  .admin-overview-grid,
+  .review-info {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-products-filters {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .admin-products-filter-field {
+    grid-column: span 2;
+  }
+  .admin-products-filters > button {
+    grid-column: span 3;
+  }
+  .reviews-filters .accounts-search,
+  .accounts-filter-card .accounts-search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .admin-product-actions,
+  .accounts-heading,
+  .admin-page-heading {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .admin-product-heading-buttons {
+    width: 100%;
+  }
+  .admin-categories-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-categories-search {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .admin-panel,
+  .account-section {
+    padding: 16px;
+  }
+}
+/* Single-column forms. */
+@container workspace (width < 580px) {
+  .admin-product-grid--general,
+  .admin-product-grid--description,
+  .account-create-card .account-editor fieldset,
+  .account-info-grid,
+  .admin-categories-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-products-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+  }
+  .admin-products-filters > .admin-products-filter-field {
+    grid-column: 1/-1;
+  }
+  .admin-products-filters > button {
+    grid-column: auto;
+  }
+  .admin-products-heading-actions,
+  .admin-product-heading-buttons,
+  .career-heading,
+  .admin-categories-heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .admin-products-heading-actions > *,
+  .admin-product-heading-buttons > *,
+  .career-heading > :is(button, a),
+  .admin-categories-heading-actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+  }
+  .admin-products-heading-actions button,
+  .admin-products-heading-actions a {
+    padding-inline: 10px;
+  }
+  .admin-products-title-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .admin-products-heading,
+  .admin-product-page-heading,
+  .admin-products-table-footer {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .admin-product-card,
+  .size-chart-editor,
+  .review-detail-card {
+    padding: 16px 12px;
+  }
+  .admin-product-actions button,
+  .size-chart-editor > footer button,
+  .size-chart-editor > footer .size-chart-save,
+  .account-create-card .account-editor footer button,
+  .account-create-card .account-editor footer button.is-primary,
+  .membership-policy-actions button,
+  .membership-policy-actions .is-primary,
+  .review-moderation-actions button {
+    min-width: 0;
+    flex: 1 1 120px;
+  }
+  .size-chart-editor > footer,
+  .product-color-heading,
+  .product-size-picker header,
+  .product-size-filters,
+  .product-color-panel footer,
+  .option-catalog-toolbar {
+    flex-wrap: wrap;
+  }
+  .reviews-filters,
+  .career-tools {
+    padding: 12px;
+  }
+  .admin-main .inventory-date-panel,
+  .admin-main .accounts-date-panel {
+    width: min(290px, calc(100vw - 64px));
+    left: 0;
+    right: auto;
+  }
+  .admin-main .inventory-date-filter,
+  .admin-main .accounts-date {
+    flex-basis: 100%;
+  }
+  .admin-main .admin-stat-grid {
+    gap: 10px;
+  }
+  .admin-main .admin-stat-grid article {
+    min-height: auto;
+    padding: 14px;
+  }
+  .admin-stat-grid strong {
+    font-size: clamp(16px, 4cqi, 20px);
+  }
+  .admin-panel {
+    padding: 14px;
+  }
+  .admin-chart {
+    padding-inline: 0;
+  }
+  .admin-page h1 {
+    font-size: 24px;
+  }
+}
+@container workspace (width < 380px) {
+  .admin-stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-stat-grid strong {
+    font-size: 20px;
+  }
+}
+/* Table wrappers measure their own width, including in dialogs. */
+:is(
+  .admin-order-table-wrap,
+  .orders-scroll,
+  .admin-product-variant-table-wrap,
+  .admin-products-table-scroll,
+  .admin-categories-table-scroll,
+  .inventory-table-scroll,
+  .accounts-table-scroll,
+  .account-orders-scroll,
+  .career-scroll,
+  .reviews-table-scroll,
+  .option-catalog-scroll
+) {
+  container: records / inline-size;
+  min-width: 0;
+}
+
+@container records (width < 1100px) {
+  table {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  colgroup,
+  thead {
+    display: none;
+  }
+  tbody {
+    display: grid;
+    gap: 12px;
+    background: #f5f5f5;
+  }
+  tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+    background: white;
+    align-items: center;
+    padding: 10px 14px;
+    border-block: 1px solid #e5e5e5;
+  }
+  tbody td {
+    display: block;
+    min-width: 0;
+    max-width: none;
+    width: auto;
+    padding: 8px 6px;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+  td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    margin-bottom: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #666;
+  }
+  td[colspan] {
+    grid-column: 1/-1;
+    padding: 22px 8px;
+    text-align: center;
+  }
+  td[data-actions] {
+    grid-column: 1/-1;
+    border-top: 1px solid #eee;
+    margin-top: 6px;
+    padding-top: 12px;
+  }
+  td[data-actions] > div {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  tr:has([data-thumbnail]) {
+    grid-template-columns: 68px repeat(3, minmax(0, 1fr));
+  }
+  td[data-title] {
+    grid-column: 2/-1;
+  }
+  td[data-title] + td {
+    grid-column: 1/3;
+  }
+  .membership-remove-cell:empty,
+  .membership-remove-cell::before {
+    display: none;
+  }
+  .membership-policy-table input {
+    max-width: 100%;
+    text-align: left;
+    border: 1px solid #ddd;
+  }
+
+  /* Sorting remains available above the category cards. */
+  .admin-categories-table-scroll thead {
+    display: block;
+  }
+  .admin-categories-table-scroll thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    background: #fafafa;
+    padding: 10px;
+  }
+  .admin-categories-table-scroll thead th {
+    width: auto;
+    border: 0;
+    padding: 0;
+    font-size: 11px;
+  }
+  .admin-categories-table-scroll thead button {
+    padding: 8px;
+  }
+  .admin-categories-table-scroll th[aria-sort]:not([aria-sort="none"]) {
+    color: #b31f29;
+  }
+  .admin-categories-table-scroll th:last-child {
+    display: none;
+  }
+}
+@container records (width < 500px) {
+  tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 12px;
+  }
+  tr:has([data-thumbnail]) {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+  td[data-label] {
+    display: grid;
+    grid-column: 1/-1;
+    grid-template-columns: 36% minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+  }
+  td[data-label]::before {
+    margin-bottom: 0;
+    align-self: start;
+  }
+  td[data-label] > * {
+    min-width: 0;
+    max-width: 100%;
+    grid-column: 2;
+  }
+  td[data-label] > :is(span, button) {
+    justify-self: start;
+  }
+  td[data-actions] button {
+    min-height: 38px;
+  }
+}
+
+/* The sidebar and modal overlays track the viewport. */
+@media (max-width: 900px) {
+  .admin-shell .admin-sidebar {
+    overscroll-behavior: contain;
+  }
+  .admin-shell .admin-topbar {
+    padding-right: 16px;
+  }
+  .admin-main {
+    padding: 20px 16px;
+  }
+  .admin-shell .admin-nav-item {
+    min-height: 46px;
+  }
+  body:has(.admin-sidebar-backdrop) {
+    overflow: hidden;
+  }
+}
+@media (max-width: 560px) {
+  .admin-category-form-row,
+  .career-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-category-modal header,
+  .admin-category-modal form,
+  .admin-modal-header {
+    padding: 16px;
+  }
+  .account-dialog,
+  .inventory-history-dialog,
+  .banner-dialog {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+  .account-dialog .account-editor footer,
+  .inventory-history-dialog footer {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .admin-success-toast {
+    right: 12px;
+    width: calc(100vw - 24px);
+  }
+}

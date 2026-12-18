@@ -1,0 +1,33 @@
+@layer components {
+  .admin-product-heading-buttons { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .admin-product-back-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 16px;
+    border: 1px solid #d8d8d8;
+    border-radius: 8px;
+    background: white;
+    color: #292929;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+  .admin-product-back-button svg { width: 16px; height: 16px; }
+  .admin-product-back-button:hover { background: #292929; border-color: #292929; color: white; }
+  .admin-product-back-button:focus-visible { outline: 2px solid #292929; outline-offset: 3px; }
+}
+
+@layer components {
+  .admin-product-size-chart-field { display: grid; align-content: start; gap: 8px; min-width: 0; }
+  .admin-product-grid--description label > span,
+  .admin-product-size-chart-field > span { font-size: 13px; font-weight: 600; }
+}
+@layer components {
+ .admin-products-table-card table th:nth-child(6),
+ .admin-products-table-card table td:nth-child(6) { text-align:center; }
+}

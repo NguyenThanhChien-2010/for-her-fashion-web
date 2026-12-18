@@ -1,0 +1,255 @@
+import { useEffect, useRef, useState } from "react";
+import { CartSuccessDialog } from "@/features/cart/components/CartSuccessDialog";
+import { useCartAccess } from "@/features/cart/model/useCartAccess";
+import { formatCurrency } from "@/shared/lib/formatCurrency";
+import { resolveProductColor } from "@/shared/lib/productColor";
+import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
+import type { HomeProduct } from "../model/home.types";
+import { BagIcon, HeartIcon } from "./home.icons";
+
+const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+
+interface ProductCardProps {
+  product: HomeProduct;
+}
+
+export function ProductCard({ product }: ProductCardProps) {
+  const [wishlisted, setWishlisted] = useState(product.isWishlisted);
+  const [sizePickerOpen, setSizePickerOpen] = useState(false);
+  const [cartDialogOpen, setCartDialogOpen] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const [selectedColorId, setSelectedColorId] = useState<string | null>(null);
+  const sizePickerRef = useRef<HTMLDivElement>(null);
+  const { canShop, addCartItem, cartError } = useCartAccess();
+  const activeColorId = selectedColorId ?? product.images[0]?.colorId ?? product.colors[0]?.id;
+  const primaryImage = (product.images.find((image) => image.colorId === activeColorId) ?? product.images[0])?.url;
+  const isDiscounted =
+    product.discountPercent > 0 && product.salePrice < product.price;
+  const availableVariants = product.variants.filter(
+    (variant) => variant.available && (!activeColorId || variant.colorId === activeColorId),
+  );
+  const availableSizes = [
+    ...new Set(
+      availableVariants
+        .map((variant) => variant.sizeCode.trim().toUpperCase())
+        .filter(Boolean),
+    ),
+  ].sort((left, right) => {
+    const leftIndex = SIZE_ORDER.indexOf(left);
+    const rightIndex = SIZE_ORDER.indexOf(right);
+    return (
+      (leftIndex === -1 ? SIZE_ORDER.length : leftIndex) -
+      (rightIndex === -1 ? SIZE_ORDER.length : rightIndex)
+    );
+  });
+  const soldOut = availableSizes.length === 0;
+  const label = product.isNew ? "NEW" : product.isBestSeller ? "BEST SELLER" : null;
+  const imageColorOrder = new Map<string, number>();
+  for (const image of product.images) {
+    if (image.colorId && !imageColorOrder.has(image.colorId)) {
+      imageColorOrder.set(image.colorId, imageColorOrder.size);
+    }
+  }
+  const displayColors = [...product.colors]
+    .sort((left, right) => (imageColorOrder.get(left.id) ?? Infinity) - (imageColorOrder.get(right.id) ?? Infinity))
+    .map((color) => ({
+    ...color,
+    ...resolveProductColor(product.name, color),
+  }));
+
+  useEffect(() => {
+    if (!sizePickerOpen) return;
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!sizePickerRef.current?.contains(event.target as Node))
+        setSizePickerOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSizePickerOpen(false);
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [sizePickerOpen]);
+
+  const addSizeToCart = async (size: string) => {
+    const variant = availableVariants.find(
+      (item) => item.sizeCode.trim().toUpperCase() === size,
+    );
+    const color = product.colors.find((item) => item.id === variant?.colorId);
+    if (!variant) return;
+
+    setSizePickerOpen(false);
+    const added = await addCartItem({
+      variantId: variant.id,
+      sku: variant.sku,
+      productId: product.id,
+      slug: product.slug,
+      name: product.name,
+      imageUrl: primaryImage ?? "",
+      colorId: color?.id ?? "",
+      colorName: color?.name ?? "Chưa cập nhật",
+      size,
+      unitPrice: product.salePrice,
+      originalPrice: product.price,
+      quantity: 1,
+    });
+    if (added) setCartDialogOpen(true);
+  };
+
+  return (
+    <article className="group min-w-0">
+      <div className="relative bg-[#f3f1ed]">
+        <a
+          href={`/products/${product.slug}`}
+          className="block aspect-[3/4] overflow-hidden"
+        >
+          {primaryImage && !imageFailed ? (
+            <img
+              src={resolveAssetUrl(primaryImage)}
+              alt={product.name}
+              loading="lazy"
+              className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02] motion-reduce:transform-none motion-reduce:transition-none"
+              onError={() => setImageFailed(true)}
+            />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center px-4 text-center text-sm font-semibold text-neutral-500">
+              Chưa có ảnh
+            </span>
+          )}
+        </a>
+
+        {label && <span className="product-ribbon">{label}</span>}
+
+        <button
+          type="button"
+          className={`absolute right-2 top-2 flex size-10 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors duration-500 hover:text-[#b31f29] ${wishlisted ? "text-[#b31f29]" : "text-neutral-700"}`}
+          aria-label={
+            wishlisted
+              ? `Bỏ yêu thích ${product.name}`
+              : `Yêu thích ${product.name}`
+          }
+          aria-pressed={wishlisted}
+          onClick={() => setWishlisted((value) => !value)}
+        >
+          <HeartIcon className="size-5" filled={wishlisted} />
+        </button>
+      </div>
+
+      <div className="pt-3">
+        <div
+          className="mb-3 flex min-h-6 items-center gap-1"
+          aria-label={`Màu sắc: ${displayColors.map((color) => color.name).join(", ")}`}
+        >
+          {displayColors.slice(0, 4).map((color) => (
+            <button
+              type="button"
+              key={color.id}
+              className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-900"
+              title={color.name}
+              aria-label={`Chọn màu ${color.name} cho ${product.name}`}
+              aria-pressed={activeColorId === color.id}
+              onClick={() => {
+                setSelectedColorId(color.id);
+                setImageFailed(false);
+                setSizePickerOpen(false);
+              }}
+            >
+              <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full border border-neutral-300" style={{ backgroundColor: color.hex }} aria-hidden="true">
+                {activeColorId === color.id && <svg viewBox="0 0 20 20" className="size-3" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m4 10 4 4 8-8" stroke="#333" strokeWidth="4" />
+                  <path d="m4 10 4 4 8-8" stroke="white" strokeWidth="2" />
+                </svg>}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <a
+          href={`/products/${product.slug}`}
+          className="line-clamp-2 min-h-6 text-[0.95rem] font-semibold leading-5 text-neutral-700"
+        >
+          {product.name}
+        </a>
+
+        <div className="mt-2 min-h-8 tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <span className="text-lg font-bold text-neutral-950">
+              {formatCurrency(product.salePrice)}
+            </span>
+            {isDiscounted && (
+              <>
+                <del className="text-sm font-normal text-neutral-400">
+                  {formatCurrency(product.price)}
+                </del>
+                <span className="rounded-2xl bg-[#fff1f3] px-2.5 py-1.5 text-xs font-bold text-[#9f2845]">
+                  -{product.discountPercent}%
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-3 grid grid-cols-[1fr_48px] gap-2">
+          {soldOut ? (
+            <button type="button" disabled className="min-h-12 cursor-not-allowed border border-neutral-300 bg-neutral-200 px-3 text-xs font-bold uppercase tracking-wide text-neutral-400">
+              Hết hàng
+            </button>
+          ) : (
+            <a
+              href={`/products/${product.slug}`}
+              className="flex min-h-12 items-center justify-center border border-neutral-900 bg-neutral-900 px-3 text-xs font-bold uppercase tracking-wide text-white transition-colors duration-200 hover:bg-white hover:text-neutral-900"
+            >
+              Mua ngay
+            </a>
+          )}
+          <div ref={sizePickerRef} className="relative">
+            {sizePickerOpen && !soldOut && (
+              <div
+                id={`quick-size-${product.id}`}
+                className="absolute bottom-[calc(100%+0.5rem)] right-0 z-30 w-max border border-neutral-200 bg-white py-1 shadow-[0_12px_32px_rgba(0,0,0,0.14)]"
+                aria-label={`Chọn size cho ${product.name}`}
+              >
+                {availableSizes.map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    className="group/size flex min-h-11 w-full cursor-pointer items-center justify-center px-[17px] text-sm font-semibold text-neutral-500 transition-colors duration-150 hover:bg-[#fafafa] hover:text-neutral-900 focus-visible:bg-[#fafafa] focus-visible:text-neutral-900 focus-visible:outline-none"
+                    onClick={() => addSizeToCart(size)}
+                  >
+                    <span className="transition-transform duration-150 group-hover/size:translate-x-1 group-focus-visible/size:translate-x-1">
+                      {size}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              key={soldOut ? "sold-out" : "available"}
+              type="button"
+              className={`flex min-h-12 w-full cursor-pointer items-center justify-center border border-neutral-900 transition-colors duration-200 hover:bg-white hover:text-neutral-900 disabled:cursor-not-allowed disabled:border-neutral-300 disabled:bg-neutral-200 disabled:text-neutral-400 ${sizePickerOpen ? "bg-white text-neutral-900" : "bg-neutral-900 text-white"}`}
+              aria-label={`Chọn size để thêm ${product.name} vào giỏ`}
+              aria-expanded={sizePickerOpen}
+              aria-controls={`quick-size-${product.id}`}
+              disabled={soldOut}
+              onClick={() => {
+                if (canShop()) setSizePickerOpen(open => !open);
+              }}
+            >
+              <BagIcon className="size-6" />
+            </button>
+          </div>
+        </div>
+      </div>
+      {cartError && <p role="alert" className="mt-2 text-xs text-[#b31f29]">{cartError}</p>}
+      <CartSuccessDialog
+        open={cartDialogOpen}
+        onClose={() => setCartDialogOpen(false)}
+      />
+    </article>
+  );
+}

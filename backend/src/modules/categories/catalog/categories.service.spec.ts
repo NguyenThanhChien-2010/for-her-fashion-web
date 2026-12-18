@@ -130,9 +130,15 @@ describe('CategoriesService', () => {
     it('Admin có thể lấy cả danh mục đang ẩn', async () => {
       const d = deps();
 
-      await d.service.listAdmin({
+      d.prisma.category.findMany.mockResolvedValue([
+        { ...categoryRow(), isActive: false, sortOrder: 3, _count: { products: 7 } },
+      ]);
+      const result = await d.service.listAdmin({
         page: 1,
         limit: 20,
+      });
+      expect(result.items[0]).toMatchObject({
+        isVisible: false, sortOrder: 3, productCount: 7,
       });
 
       expect(d.prisma.category.findMany).toHaveBeenCalledWith(

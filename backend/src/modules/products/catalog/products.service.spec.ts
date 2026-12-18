@@ -68,8 +68,17 @@ describe('BE-02 ProductsService', () => {
       deleteMany: jest.fn(),
     },
 
+    orderItem: { count: jest.fn() },
+    cartItem: { deleteMany: jest.fn() },
+    buyNowSession: { deleteMany: jest.fn() },
+    pendingInventoryEffect: { deleteMany: jest.fn() },
+    inventoryAdjustment: { deleteMany: jest.fn() },
+    inventoryMovement: { deleteMany: jest.fn() },
+    inventory: { deleteMany: jest.fn() },
+    review: { deleteMany: jest.fn() },
     productVariant: {
       count: jest.fn(),
+      findMany: jest.fn(),
     },
 
     productImage: {
@@ -132,6 +141,22 @@ describe('BE-02 ProductsService', () => {
 
   let service: ProductsService;
 
+  it('keeps additional SKU choices and image selections for inactive variants in the admin form', async () => {
+    tx.product.findUnique.mockResolvedValueOnce(makeProduct({
+      baseCode: 'VA05352', additionalSkus: ['VA05353'], variants: [],
+      images: [{ fileId: 8, colorId: 2, sizeCode: 'FREESIZE', sortOrder: 0, file: { storageKey: 'skirt.jpg' } }],
+    }));
+    tx.productVariant.findMany.mockResolvedValueOnce([{
+      id: 10, version: 1, colorId: 2, color: { name: 'Đen', hex: '#000000' },
+      size: { name: 'Freesize' }, sizeCode: 'FREESIZE', sku: 'VA05353', price: null, isActive: false,
+    }]);
+    expect(await service.findAdminOne('1')).toMatchObject({
+      baseCode: 'VA05352', additionalSkus: ['VA05353'],
+      images: [{ sku: 'VA05353', sizeCode: 'FREESIZE' }],
+      variants: [{ isActive: false }],
+    });
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
 
@@ -157,6 +182,7 @@ describe('BE-02 ProductsService', () => {
       count: 1,
     });
 
+    tx.orderItem.count.mockResolvedValue(0);
     // Mock dành cho DELETE.
     tx.product.deleteMany.mockResolvedValue({
       count: 1,
@@ -277,6 +303,9 @@ describe('BE-02 ProductsService', () => {
   it('Tạo sản phẩm trùng slug hoặc baseCode trả 409', async () => {
     tx.product.findFirst.mockResolvedValue({
       id: 10,
+      name: createDto.name,
+      slug: createDto.slug,
+      baseCode: createDto.baseCode,
     });
 
     await expect(
@@ -287,6 +316,7 @@ describe('BE-02 ProductsService', () => {
       ),
     ).rejects.toMatchObject({
       status: 409,
+      response: { details: [{ field: 'existingProductId', message: '10' }] },
     });
 
     expect(tx.product.create).not.toHaveBeenCalled();
@@ -553,7 +583,7 @@ describe('BE-02 ProductsService', () => {
     ).not.toHaveBeenCalled();
   });
 
-  it('DELETE: sản phẩm có SKU không được xóa', async () => {
+  it('DELETE: sản phẩm có SKU được xóa vĩnh viễn', async () => {
     tx.product.findUnique.mockResolvedValue(
       makeDeletableProduct({
         _count: {
@@ -567,16 +597,14 @@ describe('BE-02 ProductsService', () => {
 
     await expect(
       service.remove('1', '"2"', admin),
-    ).rejects.toMatchObject({
-      status: 409,
-    });
+    ).resolves.toBeUndefined();
 
     expect(
       tx.product.deleteMany,
-    ).not.toHaveBeenCalled();
+    ).toHaveBeenCalled();
   });
 
-  it('DELETE: sản phẩm có ảnh không được xóa', async () => {
+  it('DELETE: sản phẩm có ảnh được xóa vĩnh viễn', async () => {
     tx.product.findUnique.mockResolvedValue(
       makeDeletableProduct({
         _count: {
@@ -590,16 +618,14 @@ describe('BE-02 ProductsService', () => {
 
     await expect(
       service.remove('1', '"2"', admin),
-    ).rejects.toMatchObject({
-      status: 409,
-    });
+    ).resolves.toBeUndefined();
 
     expect(
       tx.product.deleteMany,
-    ).not.toHaveBeenCalled();
+    ).toHaveBeenCalled();
   });
 
-  it('DELETE: sản phẩm có đánh giá không được xóa', async () => {
+  it('DELETE: sản phẩm có đánh giá được xóa vĩnh viễn', async () => {
     tx.product.findUnique.mockResolvedValue(
       makeDeletableProduct({
         _count: {
@@ -613,16 +639,14 @@ describe('BE-02 ProductsService', () => {
 
     await expect(
       service.remove('1', '"2"', admin),
-    ).rejects.toMatchObject({
-      status: 409,
-    });
+    ).resolves.toBeUndefined();
 
     expect(
       tx.product.deleteMany,
-    ).not.toHaveBeenCalled();
+    ).toHaveBeenCalled();
   });
 
-  it('DELETE: sản phẩm có wishlist không được xóa', async () => {
+  it('DELETE: sản phẩm có wishlist được xóa vĩnh viễn', async () => {
     tx.product.findUnique.mockResolvedValue(
       makeDeletableProduct({
         _count: {
@@ -636,16 +660,14 @@ describe('BE-02 ProductsService', () => {
 
     await expect(
       service.remove('1', '"2"', admin),
-    ).rejects.toMatchObject({
-      status: 409,
-    });
+    ).resolves.toBeUndefined();
 
     expect(
       tx.product.deleteMany,
-    ).not.toHaveBeenCalled();
+    ).toHaveBeenCalled();
   });
 
-  it('DELETE: sản phẩm có ratingStats không được xóa', async () => {
+  it('DELETE: sản phẩm có ratingStats được xóa vĩnh viễn', async () => {
     tx.product.findUnique.mockResolvedValue(
       makeDeletableProduct({
         ratingStats: {
@@ -656,13 +678,29 @@ describe('BE-02 ProductsService', () => {
 
     await expect(
       service.remove('1', '"2"', admin),
-    ).rejects.toMatchObject({
-      status: 409,
-    });
+    ).resolves.toBeUndefined();
 
     expect(
       tx.product.deleteMany,
-    ).not.toHaveBeenCalled();
+    ).toHaveBeenCalled();
+  });
+
+  it('DELETE: keeps products referenced by order history', async () => {
+    tx.product.findUnique.mockResolvedValue(makeDeletableProduct());
+    tx.orderItem.count.mockResolvedValue(1);
+    await expect(service.remove('1', '"2"', admin)).rejects.toMatchObject({ status: 409 });
+    expect(tx.product.deleteMany).not.toHaveBeenCalled();
+    expect(tx.inventory.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('DELETE: removes inventory dependencies and keeps the shared size chart', async () => {
+    tx.product.findUnique.mockResolvedValue(makeDeletableProduct({ sizeChartId: 1 }));
+    await service.remove('1', '"2"', admin);
+    expect(tx.inventoryMovement.deleteMany).toHaveBeenCalledWith({ where: { variant: { productId: 1 } } });
+    expect(tx.inventory.deleteMany).toHaveBeenCalledWith({ where: { variant: { productId: 1 } } });
+    expect(tx.cartItem.deleteMany).toHaveBeenCalled();
+    expect(tx.pendingInventoryEffect.deleteMany).toHaveBeenCalled();
+    expect(tx.product.deleteMany).toHaveBeenCalledWith({ where: { id: 1, version: 2 } });
   });
 
   it('DELETE: ADMIN xóa thành công và ghi AuditLog', async () => {
@@ -680,7 +718,6 @@ describe('BE-02 ProductsService', () => {
       where: {
         id: 1,
         version: 2,
-        sizeChartId: null,
       },
     });
 
@@ -698,6 +735,7 @@ describe('BE-02 ProductsService', () => {
         }),
         after: {
           deleted: true,
+          permanent: true,
         },
       }),
     });

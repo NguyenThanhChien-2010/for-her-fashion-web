@@ -77,6 +77,35 @@ describe("KiotVietCatalogService", () => {
     });
   });
 
+  it("loads every product page without stopping at the first 100 rows", async () => {
+    get
+      .mockResolvedValueOnce({
+        total: 3,
+        pageSize: 2,
+        data: [
+          { id: 1, code: "SKU-1", name: "Sản phẩm 1" },
+          { id: 2, code: "SKU-2", name: "Sản phẩm 2" },
+        ],
+      })
+      .mockResolvedValueOnce({
+        total: 3,
+        pageSize: 2,
+        data: [{ id: 3, code: "SKU-3", name: "Sản phẩm 3" }],
+      });
+
+    await expect(service.listAllProducts()).resolves.toHaveLength(3);
+    expect(get).toHaveBeenNthCalledWith(1, "/products", {
+      includeInventory: true,
+      pageSize: 100,
+      currentItem: 0,
+    });
+    expect(get).toHaveBeenNthCalledWith(2, "/products", {
+      includeInventory: true,
+      pageSize: 100,
+      currentItem: 2,
+    });
+  });
+
   it("creates and updates products through the product resource", async () => {
     const input = {
       name: "Áo dài Mộc Tâm",

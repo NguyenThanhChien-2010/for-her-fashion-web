@@ -16,7 +16,7 @@ import {
   type ReviewDeleteDto,
   type ReviewModerationDto,
 } from "../dto/admin-review.dto";
-import type { ReviewPaginationQueryDto } from "../dto/review-list-query.dto";
+import type { AdminReviewListQueryDto } from "../dto/review-list-query.dto";
 import type { ReviewResponseDto } from "../dto/review-response.dto";
 import {
   reviewResponseSelect,
@@ -33,11 +33,22 @@ export class AdminReviewsService {
     private readonly idempotency: IdempotencyService,
   ) {}
 
-  async list(query: ReviewPaginationQueryDto): Promise<AdminReviewListDto> {
+  async list(query: AdminReviewListQueryDto): Promise<AdminReviewListDto> {
     const page = Number(query.page);
     const limit = Number(query.limit);
     const skip = (page - 1) * limit;
-    const where = { deletedAt: null };
+    const keyword = query.q?.trim();
+    const where: Prisma.ReviewWhereInput = { deletedAt: null,
+      ...(query.status ? { status: query.status === 'HIDDEN' ? { in: [ReviewStatus.HIDDEN, ReviewStatus.REJECTED] } : query.status } : {}),
+      ...(query.rating ? { rating: Number(query.rating) } : {}),
+      ...(keyword ? { OR: [
+        { user: { fullName: { contains: keyword } } },
+        { content: { contains: keyword } },
+        { orderItem: { productName: { contains: keyword } } },
+        { orderItem: { sku: { contains: keyword } } },
+        { orderItem: { order: { code: { contains: keyword } } } },
+      ] } : {}),
+    };
 
     const { records, total } = await this.prisma.$transaction(
       async (tx) => {

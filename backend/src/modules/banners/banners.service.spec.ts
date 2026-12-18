@@ -16,12 +16,46 @@ const bannerRow = {
   position: "HOME_HERO" as const,
   sortOrder: 0,
   isActive: true,
+  cropX: 0.5,
+  cropY: 0.5,
+  cropZoom: 1,
   createdAt: new Date("2026-12-03T08:30:00.000Z"),
   updatedAt: new Date("2026-12-03T08:30:00.000Z"),
   file: { storageKey: "home-hero.jpg" },
 };
 
 describe("BannersService", () => {
+  it("lists existing About assets and new uploads in the same gallery", async () => {
+    const rows = [
+      { ...bannerRow, position: "ABOUT", file: { storageKey: "assets/about/for-her-team.png" } },
+      { ...bannerRow, id: 2, position: "ABOUT", file: { storageKey: "new-photo.jpg" } },
+    ];
+    const findMany = jest.fn().mockResolvedValue(rows);
+    const prisma = { banner: { findMany } } as unknown as PrismaService;
+    const service = new BannersService(prisma, {} as IdempotencyService);
+    const results = await service.listPublic({ position: "ABOUT" });
+    expect(results.map(row => row.imageUrl)).toEqual(["/assets/about/for-her-team.png", "/uploads/new-photo.jpg"]);
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { isActive: true, position: "ABOUT" },
+    }));
+  });
+
+  it("compacts the old position after moving a banner", async () => {
+    const tx = {
+      banner: {
+        findUnique: jest.fn().mockResolvedValue(bannerRow),
+        update: jest.fn().mockResolvedValue({ ...bannerRow, position: "HOME_GALLERY", sortOrder: 4 }),
+        findMany: jest.fn().mockResolvedValue([{ id: 2, sortOrder: 1 }]),
+      },
+      auditLog: { create: jest.fn() },
+    };
+    const prisma = { $transaction: (fn: (value: typeof tx) => unknown) => fn(tx) } as unknown as PrismaService;
+    const service = new BannersService(prisma, {} as IdempotencyService);
+    await service.update("1", { position: "HOME_COLLECTION", sortOrder: 4 }, { id: "2", role: UserRole.ADMIN });
+    expect(tx.banner.update).toHaveBeenCalledWith({ where: { id: 2 }, data: { sortOrder: 0 } });
+    expect(tx.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ action: "BANNER_REORDER", entityId: "2" }) }));
+  });
+
   it("returns active public banners with imageUrl", async () => {
     const prisma = {
       banner: { findMany: jest.fn().mockResolvedValue([bannerRow]) },

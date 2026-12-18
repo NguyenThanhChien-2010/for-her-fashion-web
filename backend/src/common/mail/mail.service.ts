@@ -25,7 +25,7 @@ export class MailService {
   private readonly frontendUrl: string;
 
   constructor(config: ConfigService) {
-    this.frontendUrl = config.get<string>('FRONTEND_URL', 'http://localhost:3001');
+    this.frontendUrl = config.get<string>('FRONTEND_URL', 'http://localhost:5173');
     const result = readSmtpSettings({
       SMTP_HOST: config.get<string>('SMTP_HOST'),
       SMTP_PORT: String(config.get<number>('SMTP_PORT', 587)),
@@ -50,25 +50,35 @@ export class MailService {
   }
 
   async sendVerificationEmail(to: string, token: string): Promise<void> {
-    await this.sendOneTimeCodeEmail(to, token, {
+    const { transporter, settings } = this.requireTransport();
+    const url = new URL('/verify-email', this.frontendUrl);
+    url.hash = new URLSearchParams({ token }).toString();
+    const intro = 'Cảm ơn bạn đã đăng ký tại For Her Fashion. Vui lòng xác thực địa chỉ email để hoàn tất đăng ký và chuyển đến trang đăng nhập.';
+    const notice = 'Liên kết có hiệu lực trong 24 giờ và chỉ dùng được một lần. Vui lòng không chia sẻ liên kết này với người khác.';
+    const fallback = 'Nếu bạn không đăng ký tài khoản, bạn có thể bỏ qua email này.';
+    await transporter.sendMail({
+      from: { name: 'For Her Fashion', address: settings.from },
+      to,
       subject: 'Xác thực tài khoản - For Her Fashion',
-      greeting: 'Xin chào Quý Khách,',
-      introduction:
-        'Cảm ơn bạn đã đăng ký tài khoản tại For Her Fashion. Vui lòng sử dụng mã dưới đây để xác thực địa chỉ email và hoàn tất đăng ký:',
-      codeLabel: 'Mã xác thực',
-      expiryNotice:
-        'Mã có hiệu lực trong 24 giờ, chỉ sử dụng một lần. Để bảo vệ tài khoản, bạn vui lòng không chia sẻ mã này với người khác.',
-      fallbackNotice:
-        'Nếu bạn không đăng ký tài khoản, bạn có thể bỏ qua email này.',
+      text: ['Xin chào bạn,', intro, 'Xác thực tài khoản', url.href, notice, fallback, 'For Her Fashion'].join('\n\n'),
+      html: [
+        '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#292929;max-width:600px">',
+        '<p>Xin chào bạn,</p>',
+        `<p>${intro}</p>`,
+        `<p style="margin:24px 0"><a href="${this.escapeHtml(url.href)}" style="display:inline-block;padding:12px 24px;background:#1a1a1a;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold">Xác thực tài khoản</a></p>`,
+        `<p style="font-size:14px;color:#555">${notice}</p>`,
+        `<p>${fallback}</p>`,
+        '<p>Trân trọng,<br><strong>For Her Fashion</strong></p></div>',
+      ].join(''),
     });
   }
 
   async sendPasswordResetEmail(to: string, token: string): Promise<void> {
     await this.sendOneTimeCodeEmail(to, token, {
-      subject: 'Xác nhận yêu cầu đặt lại mật khẩu - For Her Fashion',
+      subject: 'Xác nhận yêu cầu đặt lại mật khẩu - For Her',
       greeting: 'Xin chào Quý khách,',
       introduction:
-        'Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản For Her Fashion của bạn. Vui lòng sử dụng mã dưới đây để tiếp tục:',
+        'Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản For Her của bạn. Vui lòng sử dụng mã dưới đây để tiếp tục:',
       codeLabel: 'Mã đặt lại mật khẩu',
       expiryNotice:
         'Mã có hiệu lực trong 30 phút và chỉ sử dụng một lần. Để bảo vệ tài khoản, Quý khách vui lòng không chia sẻ mã này với người khác.',
@@ -86,7 +96,7 @@ export class MailService {
     const escapedToken = this.escapeHtml(token);
 
     await transporter.sendMail({
-      from: { name: 'For Her Fashion', address: settings.from },
+      from: { name: 'For Her', address: settings.from },
       to,
       subject: content.subject,
       text: [
@@ -100,7 +110,7 @@ export class MailService {
         content.fallbackNotice,
         '',
         'Trân trọng,',
-        'For Her Fashion',
+        'For Her',
       ].join('\n'),
       html: [
         `<p>${content.greeting}</p>`,
@@ -109,7 +119,7 @@ export class MailService {
         `<p><strong>${escapedToken}</strong></p>`,
         `<p>${content.expiryNotice}</p>`,
         `<p>${content.fallbackNotice}</p>`,
-        '<p>Trân trọng,<br><strong>For Her Fashion</strong></p>',
+        '<p>Trân trọng,<br><strong>For Her</strong></p>',
       ].join(''),
     });
   }
@@ -131,29 +141,29 @@ export class MailService {
     const escapedLink = this.escapeHtml(link);
 
     await transporter.sendMail({
-      from: { name: 'For Her Fashion', address: settings.from },
+      from: { name: 'For Her', address: settings.from },
       to,
-      subject: 'Kích hoạt & Thiết lập mật khẩu tài khoản nhân viên | For Her Fashion',
+      subject: 'Kích hoạt & Thiết lập mật khẩu tài khoản nhân viên | For Her',
       text: [
         'Xin chào,',
         '',
-        'Chào mừng bạn gia nhập đội ngũ For Her Fashion!',
+        'Chào mừng bạn gia nhập đội ngũ For Her!',
         'Tài khoản nhân viên của bạn trên hệ thống đã được khởi tạo thành công. Vui lòng truy cập đường dẫn dưới đây để thiết lập mật khẩu và hoàn tất kích hoạt tài khoản:',
         link,
         '',
         'Lưu ý bảo mật: Đường dẫn này chỉ có hiệu lực một lần trong vòng 24 giờ kể từ thời điểm nhận email. Nếu bạn không yêu cầu hoặc không mong đợi email này, vui lòng bỏ qua.',
         '',
         'Trân trọng,',
-        'For Her Fashion',
+        'For Her',
       ].join('\n'),
       html: [
         '<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px;">',
         '<p>Xin chào,</p>',
-        '<p>Chào mừng bạn gia nhập đội ngũ <strong>For Her Fashion</strong>!</p>',
+        '<p>Chào mừng bạn gia nhập đội ngũ <strong>For Her</strong>!</p>',
         '<p>Tài khoản nhân viên của bạn trên hệ thống đã được khởi tạo thành công. Vui lòng nhấn vào nút bên dưới để thiết lập mật khẩu và hoàn tất kích hoạt tài khoản:</p>',
         `<p style="margin: 24px 0;"><a href="${escapedLink}" style="background-color: #1a1a1a; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Thiết lập mật khẩu</a></p>`,
         '<p style="font-size: 13px; color: #666;"><em>Lưu ý bảo mật: Đường dẫn này chỉ sử dụng được một lần và có hiệu lực trong vòng <strong>24 giờ</strong>. Nếu bạn không mong đợi email này, vui lòng bỏ qua.</em></p>',
-        '<p>Trân trọng,<br><strong>For Her Fashion</strong></p>',
+        '<p>Trân trọng,<br><strong>For Her</strong></p>',
         '</div>',
       ].join(''),
     });

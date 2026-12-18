@@ -1,70 +1,103 @@
-const technologies = [
-  "React",
-  "TypeScript",
-  "Vite",
-  "Tailwind CSS",
-  "React Router",
-  "TanStack Query",
-  "Zustand",
-];
+import { AoDaiFeature } from "../components/AoDaiFeature";
+import { CollectionSection } from "../components/CollectionSection";
+import { HeroBanner } from "../components/HeroBanner";
+import { HomeHeader } from "../components/HomeHeader";
+import { ProductSection } from "../components/ProductSection";
+import { SiteFooter } from "../components/SiteFooter";
+import { useHomeData } from "../hooks/useHomeData";
+import { useHomeReveal } from "../hooks/useHomeReveal";
+import "../styles/reveal.css";
 
-export function HomePage() {
+function HomeSkeleton() {
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <a href="/" className="text-lg font-bold">
-            For Her Fashion
-          </a>
-
-          <nav aria-label="Điều hướng chính" className="flex gap-6 text-sm font-medium">
-            <a href="/" className="text-blue-600">
-              Trang chủ
-            </a>
-            <a href="#about" className="hover:text-blue-600">
-              Giới thiệu
-            </a>
-          </nav>
-        </div>
-      </header>
-
-      <main className="flex flex-1 items-center px-5 py-16">
-        <section className="mx-auto w-full max-w-3xl text-center" aria-labelledby="page-title">
-          <span className="inline-flex rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700">
-            Frontend đã sẵn sàng
-          </span>
-
-          <h1 id="page-title" className="mt-6 text-4xl font-bold tracking-tight sm:text-5xl">
-            For Her Fashion
-          </h1>
-
-          <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
-            Đây là trang Home demo cơ bản dùng để kiểm tra cấu hình frontend và Docker.
-          </p>
-
-          <a
-            href="#about"
-            className="mt-8 inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
-            Xem cấu hình
-          </a>
-
-          <div id="about" className="mt-12 rounded-xl border border-slate-200 bg-white p-6 text-left shadow-sm sm:p-8">
-            <h2 className="text-xl font-semibold">Công nghệ đã cài đặt</h2>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {technologies.map((technology) => (
-                <span key={technology} className="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-700">
-                  {technology}
-                </span>
-              ))}
-            </div>
+    <div
+      className="animate-pulse"
+      aria-label="Đang tải trang chủ"
+      role="status"
+    >
+      <div className="mt-6 aspect-[2/1] bg-neutral-100" />
+      {[0, 1, 2].map((section) => (
+        <section key={section} className="pt-12" aria-hidden="true">
+          <div className="mx-auto mb-7 h-7 w-48 bg-neutral-100" />
+          <div className="product-grid">
+            {[0, 1, 2, 3, 4].map((card) => (
+              <div key={card}>
+                <div className="aspect-[3/4] bg-neutral-100" />
+                <div className="mt-4 h-4 w-3/4 bg-neutral-100" />
+                <div className="mt-3 h-5 w-1/2 bg-neutral-100" />
+              </div>
+            ))}
           </div>
         </section>
-      </main>
+      ))}
+      <span className="sr-only">Đang tải dữ liệu từ máy chủ.</span>
+    </div>
+  );
+}
 
-      <footer className="border-t border-slate-200 bg-white px-5 py-5 text-center text-sm text-slate-500">
-        © 2026 For Her Fashion
-      </footer>
+export function HomePage() {
+  const homeQuery = useHomeData();
+  const home = homeQuery.data;
+  const pageRef = useHomeReveal(Boolean(home));
+
+  return (
+    <div className="min-h-screen bg-white text-neutral-900">
+      <a href="#main-content" className="skip-link">
+        Đi đến nội dung chính
+      </a>
+      <div ref={pageRef} className="min-h-screen bg-white">
+        <HomeHeader />
+
+        <main
+          id="main-content"
+          className="content-logo-axis site-shell site-gutter pb-12"
+        >
+          {homeQuery.isLoading && <HomeSkeleton />}
+
+          {homeQuery.isError && (
+            <div
+              className="mt-8 flex flex-wrap items-center justify-between gap-3 border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-900"
+              role="alert"
+            >
+              <span>Không thể tải dữ liệu trang chủ từ máy chủ.</span>
+              <button
+                type="button"
+                className="cursor-pointer font-semibold underline"
+                onClick={() => void homeQuery.refetch()}
+              >
+                Thử lại
+              </button>
+            </div>
+          )}
+
+          {home && (
+            <>
+              <HeroBanner banners={home.heroBanners} />
+              <ProductSection
+                id="new-arrivals"
+                title="New Arrival"
+                products={home.newArrivals}
+                compactTop
+              />
+              <AoDaiFeature banners={home.aoDaiBanners} products={home.aoDaiProducts} />
+              <ProductSection
+                id="office-outfits"
+                title="Outfits công sở"
+                products={home.officeProducts}
+              />
+              <ProductSection
+                id="design-dresses"
+                title="Đầm thiết kế"
+                products={home.dressProducts}
+                compactTop
+              />
+              <CollectionSection banners={home.collectionBanners} />
+            </>
+          )}
+        </main>
+
+        <SiteFooter />
+      </div>
     </div>
   );
 }

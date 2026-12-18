@@ -136,6 +136,15 @@ describe('BE-02 ProductVariant HTTP E2E', () => {
     );
   });
 
+  it('does not expose a manual stock overwrite even to admins', async () => {
+    await request(app.getHttpServer())
+      .patch(endpoint + '/inventory')
+      .set('Authorization', 'Bearer test-admin')
+      .send({ items: [{ variantId: '10', quantity: 99, expectedQuantity: 5 }] })
+      .expect(HttpStatus.NOT_FOUND);
+    expect(tx.inventory.update).not.toHaveBeenCalled();
+  });
+
   it('1. ADMIN tạo biến thể và sinh SKU - 201', async () => {
     const response = await adminRequest()
       .send(validBody)
