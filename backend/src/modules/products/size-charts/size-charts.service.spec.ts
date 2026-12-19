@@ -288,8 +288,7 @@ describe('BE-02 SizeChartsService', () => {
   });
 
   it('creates a standalone product chart before any product exists', async () => {
-    const { scopeId: ignored, ...input } = validDto;
-    const result = await service.create({ ...input, scopeType: 'PRODUCT' }, 'standalone-chart-key', admin);
+    const result = await service.create({ ...validDto, scopeId: undefined, scopeType: 'PRODUCT' }, 'standalone-chart-key', admin);
     expect(result).toMatchObject({ scopeType: 'PRODUCT', scopeId: null });
     expect(tx.product.findUnique).not.toHaveBeenCalled();
     expect(tx.product.updateMany).not.toHaveBeenCalled();

@@ -20,7 +20,7 @@ export async function saveImageVariants(
   const codes = new Set<string>();
   for (const { colorId, sizeCode, sku } of images) {
     if (sku === undefined && sizeCode === undefined) continue;
-    if (!colorId || !sizeCode || !sku || sku.length > 80 || /[\x00-\x1f\x7f]/.test(sku)) {
+    if (!colorId || !sizeCode || !sku || sku.length > 80 || Array.from(sku).some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)) {
       throw validationError("Ảnh có SKU phải có màu, size và mã hợp lệ.");
     }
     const key = `${colorId}:${sizeCode}`;

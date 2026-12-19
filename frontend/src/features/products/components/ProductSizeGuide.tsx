@@ -49,11 +49,7 @@ export function ProductSizeGuide({ productId, productName, onClose }: {
   return createPortal(
     <dialog ref={dialogRef} className="product-size-guide" aria-labelledby="product-size-guide-title"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(event) => {
-        if (event.target !== event.currentTarget) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose();
-      }}>
+      closedby="any">
       <button type="button" className="product-size-guide-close" aria-label="Đóng bảng tư vấn size" onClick={onClose}>×</button>
       <h2 id="product-size-guide-title">BẢNG TƯ VẤN SIZE</h2>
       <p className="product-size-guide-product">{productName}</p>

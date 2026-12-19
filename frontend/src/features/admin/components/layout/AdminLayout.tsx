@@ -144,6 +144,9 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarHidden, setSidebarHidden] = useState(() => window.matchMedia("(max-width: 900px)").matches);
+  function closeMobileMenu() {
+    if (window.matchMedia("(max-width: 900px)").matches) setSidebarHidden(true);
+  }
   const sidebarToggle = useRef<HTMLButtonElement>(null);
   const brand = useRef<HTMLDivElement>(null);
   const [showIntro, setShowIntro] = useState(() =>
@@ -208,8 +211,7 @@ export function AdminLayout() {
             onClick={() => setSidebarHidden((hidden) => !hidden)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
           </button>
-      <aside id="admin-sidebar" className="admin-sidebar" inert={sidebarHidden}
-        onClick={(event) => { if ((event.target as HTMLElement).closest("a") && window.matchMedia("(max-width: 900px)").matches) setSidebarHidden(true); }}>
+      <aside id="admin-sidebar" className="admin-sidebar" inert={sidebarHidden}>
         <button type="button" className="admin-sidebar-mobile-close" aria-label="Đóng menu" onClick={() => { setSidebarHidden(true); sidebarToggle.current?.focus(); }}>×</button>
         <div className="admin-brand">
           <AdminBrand ref={brand} />
@@ -241,6 +243,7 @@ export function AdminLayout() {
                         <NavLink
                           key={subItem.to}
                           to={subItem.to}
+                          onClick={closeMobileMenu}
                           className={({ isActive }) =>
                             `admin-nav-subitem${isActive ? " admin-nav-subitem--active" : ""}`
                           }
@@ -259,6 +262,7 @@ export function AdminLayout() {
               <NavLink
                 key={item.number}
                 to={item.to}
+                onClick={closeMobileMenu}
                 end={item.end}
                 className={({ isActive }) =>
                   `admin-nav-item${["7", "8"].includes(item.number) ? " admin-nav-item--without-chevron" : ""}${isActive ? " admin-nav-item--active" : ""}`

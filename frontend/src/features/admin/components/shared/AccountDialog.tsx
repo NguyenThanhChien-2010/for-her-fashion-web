@@ -13,11 +13,7 @@ export function AccountDialog({ title, onClose, busy = false, children }: { titl
   }, []);
   return createPortal(<dialog ref={ref} className="account-dialog" aria-labelledby="account-dialog-title"
     onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}
-    onClick={(event) => {
-      if (busy || event.target !== event.currentTarget) return;
-      const r = event.currentTarget.getBoundingClientRect();
-      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) onClose();
-    }}>
+    closedby={busy ? "none" : "any"}>
     <header><h2 id="account-dialog-title">{title}</h2><button type="button" aria-label="Đóng" disabled={busy} onClick={onClose}>×</button></header>
     {children}
   </dialog>, document.body);

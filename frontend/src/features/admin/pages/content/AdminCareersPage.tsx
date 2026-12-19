@@ -193,7 +193,7 @@ function CareerEditor({
           <button type="button" onClick={close} disabled={busy}>
             Hủy
           </button>
-          <button className="is-danger-solid" disabled={busy}>
+          <button type="submit" className="is-danger-solid" disabled={busy}>
             {busy ? "Đang lưu…" : "Lưu tin"}
           </button>
         </footer>

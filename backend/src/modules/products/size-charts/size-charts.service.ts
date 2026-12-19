@@ -721,7 +721,6 @@ export class SizeChartsService {
           // 2.2. KIỂM TRA PHẠM VI HIỆN TẠI
           // ==================================
 
-          const productCount = current.products.length;
           const categoryCount = current.categories.length;
 
           const oldScopeType: ScopeType =

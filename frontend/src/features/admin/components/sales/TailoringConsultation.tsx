@@ -190,13 +190,13 @@ export function TailoringConsultation({ ticket, reload }: { ticket: AdminTicket;
             <label>Mã đơn đã chốt với khách
               <input name="order" required maxLength={100} placeholder="Nhập mã đơn KiotViet"/>
             </label>
-            <button className="orders-button tailoring-primary">Xác minh và hoàn thành</button>
+            <button type="submit" className="orders-button tailoring-primary">Xác minh và hoàn thành</button>
           </> : <>
           <label><span>Nội dung tư vấn</span>
             <textarea name="consultation" rows={5} maxLength={2000} defaultValue={ticket.consultationContent ?? ""}
               placeholder="Ghi nhận trao đổi với khách hàng…"/>
           </label>
-          <button className="orders-button tailoring-primary" disabled={!dirty && selected === ticket.status}>Lưu tư vấn</button>
+          <button type="submit" className="orders-button tailoring-primary" disabled={!dirty && selected === ticket.status}>Lưu tư vấn</button>
           </>}
         </fieldset>
       </form>}

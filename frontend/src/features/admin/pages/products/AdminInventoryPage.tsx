@@ -56,11 +56,7 @@ function InventoryHistory({ item, onClose }: { item: InventoryItem; onClose: () 
   }, []);
   return createPortal(<dialog className="inventory-history-dialog" ref={dialogRef} aria-labelledby="inventory-history-title"
     onCancel={(event) => { event.preventDefault(); onClose(); }}
-    onClick={(event) => {
-      if (event.target !== event.currentTarget) return;
-      const rect = event.currentTarget.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose();
-    }}>
+    closedby="any">
     <header><div><h2 id="inventory-history-title">Lịch sử tồn kho</h2><p>{item.sku}</p></div>
       <button type="button" className="inventory-history-close" aria-label="Đóng lịch sử tồn kho" onClick={onClose}>×</button>
     </header>
@@ -105,11 +101,7 @@ function ProductInventoryDetails({ product, onClose }: { product: ProductInvento
   return createPortal(<>
     <dialog ref={dialogRef} className="inventory-history-dialog inventory-product-dialog" aria-labelledby="inventory-product-title"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(event) => {
-        if (event.target !== event.currentTarget) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose();
-      }}>
+      closedby="any">
       <header><div><h2 id="inventory-product-title">Chi tiết tồn kho / Lịch sử</h2><p>{product.baseCode} / {product.productName}</p></div>
         <button type="button" className="inventory-history-close" aria-label="Đóng chi tiết tồn kho" onClick={onClose}>×</button></header>
       <p className="inventory-history-product">Tổng tồn bán: <strong>{product.availableQuantity}</strong> / {product.pendingEffectCount} thay đổi chờ đối chiếu</p>
