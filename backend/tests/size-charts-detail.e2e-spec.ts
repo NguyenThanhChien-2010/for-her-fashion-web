@@ -345,7 +345,7 @@ describe('BE-02 SizeCharts - GET Detail HTTP E2E', () => {
   // TEST 9 - MISSING SCOPE
   // ========================================
 
-  it('9. Bảng thiếu phạm vi trả 409', async () => {
+  it('9. ADMIN đọc được bảng chưa gán sản phẩm', async () => {
     prismaMock.sizeChart.findUnique
       .mockResolvedValue({
         ...productChart,
@@ -353,15 +353,15 @@ describe('BE-02 SizeCharts - GET Detail HTTP E2E', () => {
         categories: [],
       });
 
-    await getWithRole('3', 'test-admin')
-      .expect(HttpStatus.CONFLICT);
+    const response = await getWithRole('3', 'test-admin').expect(HttpStatus.OK);
+    expect(response.body.data).toMatchObject({ id: '3', scopeType: 'PRODUCT', scopeId: null });
   });
 
   // ========================================
   // TEST 10 - MULTIPLE SCOPES
   // ========================================
 
-  it('10. Bảng có hai phạm vi trả 409', async () => {
+  it('10. STAFF đọc bảng dùng chung, ưu tiên phạm vi danh mục', async () => {
     prismaMock.sizeChart.findUnique
       .mockResolvedValue({
         ...productChart,
@@ -369,8 +369,10 @@ describe('BE-02 SizeCharts - GET Detail HTTP E2E', () => {
         categories: [{ id: 4 }],
       });
 
-    await getWithRole('3', 'test-staff')
-      .expect(HttpStatus.CONFLICT);
+    const response = await getWithRole('3', 'test-staff').expect(HttpStatus.OK);
+    expect(response.body.data).toMatchObject({
+      id: '3', scopeType: 'GROUP', scopeId: '4', sharedScope: true,
+    });
   });
 
   // ========================================

@@ -370,7 +370,7 @@ describe('BE-02 SizeCharts HTTP E2E', () => {
     });
   });
 
-  it('10. Bảng chưa có phạm vi trả 409', async () => {
+  it('10. Liệt kê bảng chưa gán với scopeId null', async () => {
     prismaMock.sizeChart.findMany.mockResolvedValue([
       {
         id: 3,
@@ -383,8 +383,10 @@ describe('BE-02 SizeCharts HTTP E2E', () => {
       },
     ]);
 
-    await adminGet()
-      .expect(HttpStatus.CONFLICT);
+    const response = await adminGet().expect(HttpStatus.OK);
+    expect(response.body.data.items).toMatchObject([
+      { id: '3', scopeType: 'PRODUCT', scopeId: null, rows: [] },
+    ]);
   });
 
   // ==========================================
