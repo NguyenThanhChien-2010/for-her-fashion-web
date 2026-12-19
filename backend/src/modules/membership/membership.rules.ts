@@ -14,7 +14,7 @@ export const historyTypes = [
   'BIRTHDAY_USAGE',
 ] as const;
 
-export type MembershipTierCode = (typeof membershipTiers)[number];
+export type MembershipTierCode = string;
 export type MembershipSyncStatus = (typeof syncStatuses)[number];
 export type MembershipHistoryType = (typeof historyTypes)[number];
 
@@ -26,7 +26,8 @@ export const tierNames: Record<MembershipTierCode, string[]> = {
 };
 
 export type MembershipTierRule = {
-  tier: (typeof rankedTiers)[number];
+  displayName?: string;
+  tier: string;
   threshold: number;
   regularDiscountPercent: number;
   birthdayDiscountPercent: number;
@@ -71,9 +72,10 @@ export type MembershipPolicyView = typeof initialPolicy & {
 
 export function lowerMembershipTier(
   tier: MembershipTierCode,
+  order: readonly string[] = membershipTiers,
 ): MembershipTierCode | undefined {
-  const index = membershipTiers.indexOf(tier);
-  return index > 0 ? membershipTiers[index - 1] : undefined;
+  const index = order.indexOf(tier);
+  return index > 0 ? order[index - 1] : undefined;
 }
 
 export function membershipInactivityCutoff(now: Date, months = 6): Date {
@@ -112,6 +114,7 @@ type SourceIdentity = {
 export const birthdayEventPrefix = 'BIRTHDAY:';
 
 export function tierCode(name: string | null | undefined): MembershipTierCode {
+  if (name && /^TIER_[A-Z0-9_]{1,64}$/.test(name)) return name;
   return (
     membershipTiers.find((tier) =>
       tierNames[tier].some(

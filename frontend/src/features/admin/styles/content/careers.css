@@ -1,0 +1,196 @@
+@layer components {
+  .career-heading,
+  .career-tools,
+  .career-actions,
+  .career-section > div,
+  .career-tools label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .career-heading {
+    flex-wrap: wrap;
+  }
+  .career-heading > div {
+    margin-right: auto;
+  }
+  .career-heading p {
+    font-size: 13px;
+    color: #646464;
+    margin-top: 8px;
+    display: flex;
+    gap: 16px;
+  }
+  .career-heading span:first-child {
+    color: #06774b;
+  }
+  .career-heading span:last-child {
+    color: #925600;
+  }
+  .career-panel {
+    background: white;
+    border: 1px solid #dedede;
+    border-radius: 12px;
+    margin-top: 24px;
+  }
+  .career-tools {
+    padding: 20px;
+    flex-wrap: wrap;
+  }
+  .career-tools label {
+    width: min(380px, 100%);
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid #d7d7d7;
+    border-radius: 7px;
+  }
+  .career-tools label:focus-within {
+    border-color: #b31f29;
+  }
+  .career-tools input {
+    min-width: 0;
+    flex: 1;
+    font-size: 13px;
+    outline: none;
+  }
+  .career-tools .admin-custom-select {
+    width: 180px;
+  }
+  .career-tools > span {
+    margin-left: auto;
+    background: #f5f5f5;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .career-scroll {
+    overflow-x: auto;
+    border-radius: 0 0 12px 12px;
+  }
+  .career-scroll table {
+    width: 100%;
+    min-width: 880px;
+    text-align: center;
+    font-size: 13px;
+  }
+  .career-scroll :is(th, td) {
+    padding: 20px 14px;
+    border-top: 1px solid #ebebeb;
+    white-space: nowrap;
+  }
+  .career-scroll th {
+    font-size: 11px;
+    color: #535353;
+    background: #f8f8f8;
+    padding-block: 15px;
+    text-transform: uppercase;
+  }
+  .career-scroll :is(th, td):nth-child(2) {
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    width: 36%;
+  }
+  .career-scroll small {
+    display: block;
+    color: #686868;
+    margin-top: 6px;
+    font-size: 12px;
+  }
+  .career-scroll tbody tr:hover {
+    background: #fcfcfc;
+  }
+  .career-scroll .admin-category-status {
+    cursor: default;
+  }
+  .career-actions {
+    justify-content: center;
+    gap: 7px;
+  }
+  .career-actions button {
+    width: 58px;
+    height: 36px;
+    background: white;
+    border: 1px solid #d7d7d7;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    transition:
+      background-color 0.18s,
+      color 0.18s;
+  }
+  .career-actions button:enabled:hover {
+    background: #282828;
+    color: white;
+    border-color: #282828;
+  }
+  .career-actions .career-delete {
+    color: #b31f29;
+    border-color: #efadb1;
+  }
+  .career-actions .career-delete:enabled:hover {
+    background: #b31f29;
+    border-color: #b31f29;
+  }
+  .career-empty {
+    padding: 48px 20px;
+    text-align: center;
+    font-size: 14px;
+    color: #666;
+  }
+  .career-empty button,
+  .career-section button,
+  .career-editor em {
+    color: #b31f29;
+    font-style: normal;
+    font-weight: 600;
+  }
+  .career-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .career-section {
+    border-radius: 8px;
+    padding: 14px;
+    background: #f8f8f8;
+    border: 1px solid #ebebeb;
+  }
+  .career-section > div {
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .career-section :is(input, textarea) {
+    background: white;
+  }
+  .career-editor.account-editor .career-visible {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .career-editor.account-editor .career-visible input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #b31f29;
+  }
+  @media (max-width: 760px) {
+    .career-heading > div,
+    .career-tools label {
+      width: 100%;
+    }
+    .career-pair {
+      grid-template-columns: 1fr;
+    }
+    .career-tools {
+      padding: 14px;
+    }
+  }
+}
+
+@container workspace (width < 780px) {
+  .career-tools label {
+    flex: 1 1 290px;
+  }
+}

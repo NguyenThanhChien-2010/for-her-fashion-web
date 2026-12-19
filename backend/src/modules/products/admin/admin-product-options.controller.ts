@@ -1,4 +1,3 @@
-
 import {
   applyDecorators,
   Body,
@@ -8,7 +7,10 @@ import {
   HttpStatus,
   Post,
   Query,
-} from '@nestjs/common';
+  Patch,
+  Delete,
+  Param,
+} from "@nestjs/common";
 
 import {
   ApiBearerAuth,
@@ -19,24 +21,19 @@ import {
   ApiOperation,
   ApiQuery,
   ApiTags,
-} from '@nestjs/swagger';
+} from "@nestjs/swagger";
 
-import {
-  UserRole,
-} from '@prisma/client';
+import { UserRole } from "@prisma/client";
 
-import {
-  Roles,
-} from '../../../common/decorators/roles.decorator';
-import { CurrentUser } from '../../../common/decorators/current-user.decorator';
-import { IdempotencyKey } from '../../../common/decorators/idempotency-key.decorator';
+import { Roles } from "../../../common/decorators/roles.decorator";
+import { CurrentUser } from "../../../common/decorators/current-user.decorator";
+import { IdempotencyKey } from "../../../common/decorators/idempotency-key.decorator";
 
-import {
-  ProductOptionsService,
-} from '../options/product-options.service';
-import { ColorCreateDto } from '../options/dto/color-create.dto';
-import { SizeCreateDto } from '../options/dto/size-create.dto';
-import type { ProductRequester } from '../catalog/products.service';
+import { ProductOptionsService } from "../options/product-options.service";
+import { ColorCreateDto } from "../options/dto/color-create.dto";
+import { SizeCreateDto } from "../options/dto/size-create.dto";
+import { ColorPatchDto, SizePatchDto } from "../options/dto/option-patch.dto";
+import type { ProductRequester } from "../catalog/products.service";
 
 // Shared method metadata; preserve the original decorator application order.
 function ApiProductOptionList(
@@ -46,8 +43,8 @@ function ApiProductOptionList(
 ) {
   return applyDecorators(
     ApiOkResponse({ description }),
-    ApiQuery({ name: 'limit', required: false, type: Number, example: 20 }),
-    ApiQuery({ name: 'page', required: false, type: Number, example: 1 }),
+    ApiQuery({ name: "limit", required: false, type: Number, example: 20 }),
+    ApiQuery({ name: "page", required: false, type: Number, example: 1 }),
     ApiOperation({ summary, operationId }),
     Get(),
   );
@@ -57,54 +54,63 @@ function ApiProductOptionList(
 // ADMIN COLORS
 // ==========================================
 
-@ApiTags('M02')
+@ApiTags("M02")
 @ApiBearerAuth()
 @Roles(UserRole.ADMIN, UserRole.STAFF)
-@Controller('admin/colors')
+@Controller("admin/colors")
 export class AdminColorsController {
-  constructor(
-    private readonly optionsService: ProductOptionsService,
-  ) {}
+  @Patch(":colorId")
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: "Cập nhật màu" })
+  update(
+    @Param("colorId") id: string,
+    @Body() dto: ColorPatchDto,
+    @CurrentUser() requester: ProductRequester,
+  ) {
+    return this.optionsService.updateColor(id, dto, requester);
+  }
+
+  @Delete(":colorId")
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Xóa màu chưa được sử dụng" })
+  remove(
+    @Param("colorId") id: string,
+    @CurrentUser() requester: ProductRequester,
+  ) {
+    return this.optionsService.removeOption("color", id, requester);
+  }
+  constructor(private readonly optionsService: ProductOptionsService) {}
 
   @Post()
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
-    summary: 'Tạo màu chuẩn',
-    operationId: 'm02_post_admin_colors',
+    summary: "Tạo màu chuẩn",
+    operationId: "m02_post_admin_colors",
   })
   @ApiHeader({
-    name: 'Idempotency-Key',
+    name: "Idempotency-Key",
     required: true,
-    description: 'Khóa nghiệp vụ duy nhất, dài 16–128 ký tự.',
+    description: "Khóa nghiệp vụ duy nhất, dài 16–128 ký tự.",
   })
   @ApiBody({ type: ColorCreateDto })
-  @ApiCreatedResponse({ description: 'Tạo màu thành công.' })
+  @ApiCreatedResponse({ description: "Tạo màu thành công." })
   create(
     @Body() dto: ColorCreateDto,
     @IdempotencyKey() idempotencyKey: string,
     @CurrentUser() requester: ProductRequester,
   ) {
-    return this.optionsService.createColor(
-      dto,
-      idempotencyKey,
-      requester,
-    );
+    return this.optionsService.createColor(dto, idempotencyKey, requester);
   }
 
   @ApiProductOptionList(
-    'Danh mục màu chuẩn để chọn biến thể',
-    'm02_get_admin_colors',
-    'Danh sách màu chuẩn kèm thông tin phân trang.',
+    "Danh mục màu và mã SKU màu",
+    "m02_get_admin_colors",
+    "Danh sách màu chuẩn kèm thông tin phân trang.",
   )
-  list(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
-    return this.optionsService.listColors(
-      page,
-      limit,
-    );
+  list(@Query("page") page?: string, @Query("limit") limit?: string) {
+    return this.optionsService.listColors(page, limit);
   }
 }
 
@@ -112,31 +118,50 @@ export class AdminColorsController {
 // ADMIN SIZES
 // ==========================================
 
-@ApiTags('M02')
+@ApiTags("M02")
 @ApiBearerAuth()
 @Roles(UserRole.ADMIN, UserRole.STAFF)
-@Controller('admin/sizes')
+@Controller("admin/sizes")
 export class AdminSizesController {
-  constructor(
-    private readonly optionsService: ProductOptionsService,
-  ) {}
+  @Patch(":code")
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @ApiOperation({ summary: "Cập nhật tên size và hậu tố SKU" })
+  update(
+    @Param("code") code: string,
+    @Body() dto: SizePatchDto,
+    @CurrentUser() requester: ProductRequester,
+  ) {
+    return this.optionsService.updateSize(code, dto, requester);
+  }
+
+  @Delete(":code")
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Xóa size chưa được sử dụng" })
+  remove(
+    @Param("code") code: string,
+    @CurrentUser() requester: ProductRequester,
+  ) {
+    return this.optionsService.removeOption("size", code, requester);
+  }
+  constructor(private readonly optionsService: ProductOptionsService) {}
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
-    summary: 'Tạo size chuẩn',
-    operationId: 'm02_post_admin_sizes',
+    summary: "Tạo size chuẩn",
+    operationId: "m02_post_admin_sizes",
     description:
-      'ADMIN và STAFF tạo mã size mới để dùng cho biến thể SKU và bảng số đo.',
+      "ADMIN và STAFF tạo mã size mới để dùng cho biến thể SKU và bảng số đo.",
   })
   @ApiHeader({
-    name: 'Idempotency-Key',
+    name: "Idempotency-Key",
     required: true,
-    description: 'Khóa nghiệp vụ duy nhất, dài 16–128 ký tự.',
+    description: "Khóa nghiệp vụ duy nhất, dài 16–128 ký tự.",
   })
   @ApiBody({ type: SizeCreateDto })
-  @ApiCreatedResponse({ description: 'Tạo size thành công.' })
+  @ApiCreatedResponse({ description: "Tạo size thành công." })
   create(
     @Body() dto: SizeCreateDto,
     @IdempotencyKey() idempotencyKey: string,
@@ -146,17 +171,11 @@ export class AdminSizesController {
   }
 
   @ApiProductOptionList(
-    'Danh mục size và hậu tố chuẩn',
-    'm02_get_admin_sizes',
-    'Danh sách size chuẩn kèm thông tin phân trang.',
+    "Danh mục size",
+    "m02_get_admin_sizes",
+    "Danh sách size chuẩn kèm thông tin phân trang.",
   )
-  list(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
-    return this.optionsService.listSizes(
-      page,
-      limit,
-    );
+  list(@Query("page") page?: string, @Query("limit") limit?: string) {
+    return this.optionsService.listSizes(page, limit);
   }
 }

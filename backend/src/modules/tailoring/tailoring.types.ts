@@ -1,4 +1,5 @@
-export const TAILORING_FIT_TYPES = ["FITTED", "STRAIGHT"] as const;
+export const TAILORING_FIT_TYPES = ["FITTED", "STRAIGHT", "PANTS"] as const;
+export const PANTS_MEASUREMENTS = ["waistCm", "legOpeningWidthCm", "pantsLengthCm"] as const;
 export type TailoringFitType = (typeof TAILORING_FIT_TYPES)[number];
 
 export const TAILORING_SIZES = ["S", "M", "L", "XL", "XXL"] as const;

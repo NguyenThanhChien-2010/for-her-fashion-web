@@ -1,13 +1,168 @@
 import { Navigate, createBrowserRouter } from "react-router-dom";
-import { HomePage } from "@/features/home/pages/HomePage";
+import { AboutPage } from "@/features/about/pages/AboutPage";
+import {
+  AdminAccountCreatePage,
+  AdminAccountDetailPage,
+  AdminAccountMembershipHistoryPage,
+  AdminAccountsPage,
+  AdminBannersPage,
+  AdminCareersPage,
+  AdminCategoriesPage,
+  AdminColorsPage,
+  AdminInventoryPage,
+  AdminLayout,
+  AdminMembershipHistoryPage,
+  AdminMembershipPage,
+  AdminOrderDetailPage,
+  AdminOrdersPage,
+  AdminOverviewPage,
+  AdminProductDetailPage,
+  AdminProductsPage,
+  AdminReviewDetailPage,
+  AdminReviewsPage,
+  AdminSizeCodesPage,
+  AdminSizesPage,
+  AdminTailoringDetailPage,
+  AdminTailoringPage,
+  SalesPage,
+} from "@/features/admin";
+import { AccountPage, ForgotPasswordPage, VerifyEmailPage } from "@/features/auth";
+import { CareersPage } from "@/features/careers/pages/CareersPage";
+import { CartPage } from "@/features/cart/pages/CartPage";
+import { CheckoutPage } from "@/features/checkout/pages/CheckoutPage";
+import { HomePage } from "@/features/home";
+import { PrivacyPolicyPage } from "@/features/policies/pages/PrivacyPolicyPage";
+import { WarrantyPolicyPage } from "@/features/policies/pages/WarrantyPolicyPage";
+import { ExchangePolicyPage } from "@/features/policies/pages/ExchangePolicyPage";
+import { InspectionPolicyPage } from "@/features/policies/pages/InspectionPolicyPage";
+import { ShippingPolicyPage } from "@/features/policies/pages/ShippingPolicyPage";
+import { BenefitsPolicyPage } from "@/features/policies/pages/BenefitsPolicyPage";
+import { TermsPolicyPage } from "@/features/policies/pages/TermsPolicyPage";
+import { PricingPolicyPage } from "@/features/policies/pages/PricingPolicyPage";
+import { UsageTermsPage } from "@/features/policies/pages/UsageTermsPage";
+import { ProductDetailPage } from "@/features/products/pages/ProductDetailPage";
+import { RouteLayout } from "./RouteLayout";
 
 export const router = createBrowserRouter([
   {
-    path: "/",
-    element: <HomePage />,
+    path: "/admin",
+    element: <AdminLayout />,
+    children: [
+      { index: true, element: <AdminOverviewPage /> },
+      { path: "sales", element: <Navigate to="/admin/orders" replace /> },
+      { path: "orders", element: <AdminOrdersPage /> },
+      { path: "orders/:orderId", element: <AdminOrderDetailPage /> },
+      { path: "tailoring-requests", element: <AdminTailoringPage /> },
+      { path: "tailoring-requests/:requestId", element: <AdminTailoringDetailPage /> },
+      { path: "returns", element: <SalesPage title="Đổi trả" /> },
+      { path: "products", element: <AdminProductsPage /> },
+      { path: "products/new", element: <AdminProductDetailPage /> },
+      { path: "products/:productId/edit", element: <AdminProductDetailPage /> },
+      { path: "accounts", element: <AdminAccountsPage /> },
+      { path: "accounts/new", element: <AdminAccountCreatePage /> },
+      { path: "accounts/:accountId/membership-history", element: <AdminAccountMembershipHistoryPage /> },
+      { path: "accounts/:accountId", element: <AdminAccountDetailPage /> },
+      { path: "reviews", element: <AdminReviewsPage /> },
+      { path: "reviews/:reviewId", element: <AdminReviewDetailPage /> },
+      { path: "members", element: <AdminMembershipPage /> },
+      { path: "members/history", element: <AdminMembershipHistoryPage /> },
+      { path: "inventory", element: <AdminInventoryPage /> },
+      { path: "categories", element: <AdminCategoriesPage /> },
+      { path: "colors", element: <AdminColorsPage /> },
+      { path: "sizes", element: <AdminSizesPage /> },
+      { path: "sizes/catalog", element: <AdminSizeCodesPage /> },
+      { path: "banners", element: <AdminBannersPage /> },
+      { path: "careers", element: <AdminCareersPage /> },
+      { path: "*", element: <Navigate to="/admin" replace /> },
+    ],
   },
   {
-    path: "*",
-    element: <Navigate to="/" replace />,
+    element: <RouteLayout />,
+    children: [
+      {
+        path: "/",
+        element: <HomePage />,
+      },
+      {
+        path: "/verify-email",
+        element: <VerifyEmailPage />,
+      },
+      {
+        path: "/account",
+        element: <AccountPage />,
+      },
+      {
+        path: "/about",
+        element: <AboutPage />,
+      },
+      {
+        path: "/tailoring",
+        lazy: () => import("@/features/tailoring"),
+      },
+      {
+        path: "/careers",
+        element: <CareersPage />,
+      },
+      {
+        path: "/cart",
+        element: <CartPage />,
+      },
+      {
+        path: "/checkout",
+        element: <CheckoutPage />,
+      },
+      {
+        path: "/policies/privacy",
+        element: <PrivacyPolicyPage />,
+      },
+      {
+        path: "/policies/warranty",
+        element: <WarrantyPolicyPage />,
+      },
+      {
+        path: "/policies/exchange",
+        element: <ExchangePolicyPage />,
+      },
+      {
+        path: "/policies/inspection",
+        element: <InspectionPolicyPage />,
+      },
+      {
+        path: "/policies/shipping",
+        element: <ShippingPolicyPage />,
+      },
+      {
+        path: "/policies/benefits",
+        element: <BenefitsPolicyPage />,
+      },
+      {
+        path: "/policies/terms",
+        element: <TermsPolicyPage />,
+      },
+      {
+        path: "/policies/pricing",
+        element: <PricingPolicyPage />,
+      },
+      {
+        path: "/policies/usage-terms",
+        element: <UsageTermsPage />,
+      },
+      {
+        path: "/forgot-password",
+        element: <ForgotPasswordPage />,
+      },
+      {
+        path: "/products",
+        lazy: () => import("@/features/products/pages/CollectionPage"),
+      },
+      {
+        path: "/products/:slug",
+        element: <ProductDetailPage />,
+      },
+      {
+        path: "*",
+        element: <Navigate to="/" replace />,
+      },
+    ],
   },
 ]);

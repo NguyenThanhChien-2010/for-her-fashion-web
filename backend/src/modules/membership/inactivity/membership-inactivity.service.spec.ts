@@ -1,3 +1,4 @@
+import { defaultTierRules } from '../membership.rules';
 import { LoyaltyEntryType, Prisma } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';
@@ -48,6 +49,7 @@ function setup(currentProfile = profile()) {
   } as unknown as PrismaService;
   const policies = {
     getCurrent: jest.fn().mockResolvedValue({
+      tiers: defaultTierRules,
       inactivityDowngradeEnabled: true,
       inactivityDowngradeMonths: 6,
     }),

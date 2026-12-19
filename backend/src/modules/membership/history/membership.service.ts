@@ -126,6 +126,36 @@ export class MembershipService {
     return this.accountHistory(userId, query, false);
   }
 
+  async getAccountDetailHistory(userId: number, { page, limit }: MembershipPageDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findFirst({ where: { id: userId, role: UserRole.CUSTOMER }, select: { id: true } });
+      if (!user) throw new NotFoundException(apiErrorPayload(ErrorCode.NOT_FOUND, 'Không tìm thấy tài khoản khách hàng.'));
+      const profile = await tx.memberProfile.findUnique({ where: { userId } });
+      if (!profile) return { items: [], pagination: { page, limit, total: 0 } };
+      const where = { memberProfileId: profile.id };
+      const total = await tx.loyaltyEntry.count({ where });
+      const rows = await tx.loyaltyEntry.findMany({ where, skip: (page - 1) * limit, take: limit,
+        orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+        include: { order: { select: { id: true, code: true, createdAt: true, userId: true,
+          items: { orderBy: { id: 'asc' }, select: { id: true, productName: true, colorName: true, sizeCode: true, quantity: true, unitPrice: true, netAmount: true } } } } },
+      });
+      const policy = await this.policies.getCurrent(tx);
+      return { items: rows.map((entry) => {
+        const order = entry.order?.userId === userId ? entry.order : null;
+        const tier = entry.tierAfter ? tierCode(entry.tierAfter) : null;
+        return { ...historyFields(entry), orderId: order ? String(order.id) : null,
+          orderCode: order?.code ?? entry.sourceInvoiceId ?? null, orderedAt: order?.createdAt ?? null,
+          products: order?.items.map((item) => ({ id: String(item.id), name: item.productName, colorName: item.colorName,
+            sizeCode: item.sizeCode, quantity: item.quantity, unitPrice: item.unitPrice.toNumber(), amount: item.netAmount.toNumber() })) ?? [],
+          productAmount: order ? order.items.reduce((sum, item) => sum + item.netAmount.toNumber(), 0) : null,
+          spentDelta: entry.spentDelta.toNumber(), balanceSpent: entry.balanceSpent.toNumber(), tierAfter: tier,
+          tierName: tier === 'UNRANKED' ? 'Chưa có hạng' : policy.tiers.find((rule) => rule.tier === tier)?.displayName ??
+            (tier ? ({ LOYAL: 'KH Thân thiết', VIP: 'KH VIP', SUPER_VIP: 'KH Super VIP' } as Record<string, string>)[tier] ?? tier : null),
+        };
+      }), pagination: { page, limit, total } };
+    });
+  }
+
   private async accountHistory(
     userId: number,
     { page, limit }: MembershipPageDto,
@@ -192,24 +222,9 @@ export class MembershipService {
     ];
     if (syncStatus) profileFilters.push(profileStatuses[syncStatus]);
     if (tier === 'UNRANKED') {
-      profileFilters.push({
-        OR: [
-          { tier: null },
-          {
-            tier: {
-              name: {
-                notIn: [
-                  ...tierNames.LOYAL,
-                  ...tierNames.VIP,
-                  ...tierNames.SUPER_VIP,
-                ],
-              },
-            },
-          },
-        ],
-      });
+      profileFilters.push({ OR: [{ tier: null }, { tier: { name: { in: tierNames.UNRANKED } } }] });
     } else if (tier) {
-      profileFilters.push({ tier: { name: { in: tierNames[tier] } } });
+      profileFilters.push({ tier: { name: { in: tierNames[tier] ?? [tier] } } });
     }
     if (q) {
       const contains = q.replaceAll(/[\\%_]/g, String.raw`\$&`);

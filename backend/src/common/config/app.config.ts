@@ -21,7 +21,7 @@ export const appConfigValidationSchema = Joi.object({
   SMTP_FROM: Joi.string().email().default("admin@forherstore.vn"),
   FRONTEND_URL: Joi.string()
     .uri({ scheme: ["http", "https"] })
-    .default("http://localhost:3001"),
+    .default("http://localhost:5173"),
 
   JWT_SECRET: Joi.string().min(16).optional(),
   JWT_ACCESS_SECRET: Joi.string().min(16).optional(),
@@ -75,6 +75,7 @@ export const appConfigValidationSchema = Joi.object({
     .max(3600000)
     .default(15000),
   KIOT_SYNC_BATCH_SIZE: Joi.number().integer().min(1).max(100).default(20),
+  KIOT_INVENTORY_INTERVAL_MS: Joi.number().integer().min(15000).max(3600000).default(60000),
   KIOT_MAX_RETRIES: Joi.number().integer().min(1).max(20).default(8),
   KIOT_TEST_MODE: Joi.boolean().truthy("true").falsy("false").default(false),
 

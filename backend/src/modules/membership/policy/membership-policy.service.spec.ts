@@ -43,6 +43,26 @@ describe("MembershipPolicyService", () => {
     });
   });
 
+  it("preserves custom display names without changing tier identity", async () => {
+    const custom = tiers.map((rule, index) => ({ ...rule, displayName: `  Custom ${index}  ` }));
+    const stored = { version: 2, birthdayDaysBefore: 15, birthdayDaysAfter: 15,
+      unrankedBirthdayThreshold: new Prisma.Decimal(3000000), unrankedBirthdayPercent: new Prisma.Decimal(10), tierRules: custom };
+    const prisma = { membershipPolicy: { findFirst: jest.fn().mockResolvedValue(stored) } } as unknown as PrismaService;
+    const policy = await new MembershipPolicyService(prisma).getCurrent();
+    expect(policy.tiers.map((rule) => rule.displayName)).toEqual(["Custom 0", "Custom 1", "Custom 2"]);
+    expect(policy.tiers.map((rule) => rule.tier)).toEqual(["LOYAL", "VIP", "SUPER_VIP"]);
+  });
+
+  it("loads an additional tier with its own discounts", async () => {
+    const extra = { tier: "TIER_DIAMOND", displayName: "Diamond", threshold: 50000000, regularDiscountPercent: 25, birthdayDiscountPercent: 30 };
+    const stored = { version: 3, birthdayDaysBefore: 15, birthdayDaysAfter: 15,
+      unrankedBirthdayThreshold: new Prisma.Decimal(3000000), unrankedBirthdayPercent: new Prisma.Decimal(10), tierRules: [...tiers, extra] };
+    const prisma = { membershipPolicy: { findFirst: jest.fn().mockResolvedValue(stored) } } as unknown as PrismaService;
+    const result = await new MembershipPolicyService(prisma).getCurrent();
+    expect(result.tiers).toHaveLength(4);
+    expect(result.tiers[3]).toEqual(extra);
+  });
+
   it("rejects missing, duplicated or non-increasing tier rules", async () => {
     const service = new MembershipPolicyService({} as PrismaService);
     await expect(

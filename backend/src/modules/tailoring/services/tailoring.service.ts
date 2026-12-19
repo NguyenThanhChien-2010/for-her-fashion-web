@@ -1,3 +1,4 @@
+import { PANTS_MEASUREMENTS } from "../tailoring.types";
 import {
   ConflictException,
   Injectable,
@@ -24,6 +25,7 @@ import {
   TailoringCreateDto,
   TailoringLinkDto,
   TailoringListQueryDto,
+  AdminTailoringListQueryDto,
   TailoringUpdateDto,
 } from "../dto/tailoring.dto";
 import {
@@ -44,6 +46,9 @@ type TailoringDatabase = Pick<
 >;
 
 const requestSelect = {
+  payments: { where: { provider: "VNPAY_MOCK", status: "SUCCEEDED" }, select: { id: true }, take: 1 },
+  quoteAmount: true,
+  paidAmount: true,
   id: true,
   code: true,
   userId: true,
@@ -79,6 +84,7 @@ export class TailoringService {
       fitType: dto.fitType,
       size: dto.size ?? null,
       fabricSource: dto.fabricSource,
+      address: dto.address,
       measurements: {
         bustCm: dto.measurements.bustCm ?? null,
         waistCm: dto.measurements.waistCm ?? null,
@@ -91,10 +97,12 @@ export class TailoringService {
         waistLengthCm: dto.measurements.waistLengthCm ?? null,
         garmentLengthCm: dto.measurements.garmentLengthCm ?? null,
         pantsLengthCm: dto.measurements.pantsLengthCm ?? null,
-        heightCm: dto.measurements.heightCm,
-        weightKg: dto.measurements.weightKg,
+        ...(dto.fitType === "PANTS" && { legOpeningWidthCm: dto.measurements.legOpeningWidthCm ?? null }),
+        heightCm: dto.measurements.heightCm ?? null,
+        weightKg: dto.measurements.weightKg ?? null,
       },
       referenceImageFileIds: fileIds,
+      ...(dto.referenceImageKinds && { referenceImageKinds: dto.referenceImageKinds }),
       consultationContent: null,
       quoteResult: null,
     };
@@ -172,8 +180,15 @@ export class TailoringService {
     return this.mapOne(this.prisma, request);
   }
 
-  listAdmin(query: TailoringListQueryDto) {
-    return this.list({}, query);
+  listAdmin(query: AdminTailoringListQueryDto) {
+    const search = query.search?.trim();
+    return this.list({
+      ...(query.status && { status: query.status }),
+      ...(search && { OR: [
+        { code: { contains: search } }, { fullName: { contains: search } },
+        { phone: { contains: search } }, { kiotOrderCode: { contains: search } },
+      ] }),
+    }, query);
   }
 
   async getAdmin(requestIdValue: string) {
@@ -189,30 +204,61 @@ export class TailoringService {
     const requestId = this.parseId(requestIdValue, "requestId");
     const actorId = this.parseId(String(actor.id), "actorId");
     return this.prisma.$transaction(async (tx) => {
+      await this.lockForEdit(tx, requestId);
       const current = await this.findRequest(tx, String(requestId));
       this.assertVersion(current.version, dto.version);
       this.assertEditable(current.status);
       const nextStatus = dto.status ?? current.status;
+      const paid = current.paidAmount?.gt(0);
+      const locked = paid || current.status === TailoringStatus.PAID || current.status === TailoringStatus.DEPOSITED;
+      const confirmingPaid = nextStatus === TailoringStatus.PAID && current.status !== nextStatus;
+      if (locked && nextStatus !== current.status && !(current.status === TailoringStatus.DEPOSITED && confirmingPaid)) {
+        throw this.conflict("Trạng thái thanh toán được tính theo số tiền đã thu.");
+      }
+      if (locked && dto.quoteAmount != null && !current.quoteAmount?.equals(dto.quoteAmount)) {
+        throw this.conflict("Không thể đổi tổng tiền sau khi khách đã cọc hoặc thanh toán.");
+      }
       this.assertStatusTransition(current.status, nextStatus);
       const details = parseTailoringDetails(current.details);
+      if (locked && dto.quoteResult !== undefined && dto.quoteResult !== details.quoteResult) {
+        throw this.conflict("Không thể đổi báo giá sau khi khách đã cọc hoặc thanh toán.");
+      }
       const quoteResult =
         dto.quoteResult === undefined
           ? details.quoteResult
           : dto.quoteResult || null;
-      if (nextStatus === TailoringStatus.QUOTED && !quoteResult) {
-        throw this.business("Trạng thái QUOTED phải có kết quả báo giá.");
+      if ((nextStatus === TailoringStatus.QUOTED || nextStatus === TailoringStatus.DEPOSITED) && !quoteResult?.trim() && !dto.quoteAmount && !current.quoteAmount) {
+        throw this.business("Vui lòng nhập kết quả báo giá.");
       }
       const nextDetails: TailoringDetails = {
         ...details,
-        consultationContent: dto.consultationContent,
+        expectedCompletionDate: dto.expectedCompletionDate === undefined
+          ? details.expectedCompletionDate : dto.expectedCompletionDate,
+        consultationContent: dto.consultationContent ?? details.consultationContent,
         quoteResult,
       };
-      const action = this.updateAction(nextStatus, dto.quoteResult);
-      const description = this.historyDescription(action);
+      const amount = dto.quoteAmount ?? current.quoteAmount?.toNumber();
+      if (confirmingPaid && !amount) throw this.business("Vui lòng nhập tổng tiền trước khi xác nhận thanh toán.");
+      const recordedQuote = amount ? amount.toLocaleString("vi-VN") + " đ" : quoteResult;
+      const dateChanged = nextDetails.expectedCompletionDate !== details.expectedCompletionDate;
+      const contentChanged = nextDetails.consultationContent !== details.consultationContent;
+      if (locked && !confirmingPaid && !dateChanged && !contentChanged && quoteResult === details.quoteResult) {
+        return this.mapOne(tx, current);
+      }
+      const confirmingDeposit = nextStatus === TailoringStatus.DEPOSITED && current.status !== nextStatus;
+      const action = confirmingPaid || confirmingDeposit
+        ? "PAYMENT_RECEIVED"
+        : locked ? "CONSULTATION_UPDATED"
+        : this.updateAction(nextStatus, dto.quoteAmount !== undefined ? recordedQuote : dto.quoteResult);
+      let description = this.historyDescription(action);
+      if (confirmingPaid) description = "Nhân viên đã xác nhận khách thanh toán đủ.";
+      else if (confirmingDeposit) description = "Nhân viên đã xác nhận khách đặt cọc.";
+      else if (locked && dateChanged && !contentChanged) description = "Nhân viên đã cập nhật ngày dự kiến hoàn thành.";
       const updated = await tx.tailoringRequest.updateMany({
         where: { id: requestId, version: dto.version },
         data: {
           status: nextStatus,
+          quoteAmount: dto.quoteAmount ?? undefined,
           details: toTailoringDetailsJson(nextDetails),
           version: { increment: 1 },
         },
@@ -227,8 +273,8 @@ export class TailoringService {
           note: serializeHistorySnapshot({
             action,
             description,
-            consultationContent: dto.consultationContent,
-            quoteResult,
+            consultationContent: nextDetails.consultationContent,
+            quoteResult: recordedQuote,
             actorName: actor.fullName,
           }),
         },
@@ -240,7 +286,18 @@ export class TailoringService {
   async history(requestIdValue: string, query: TailoringListQueryDto) {
     const requestId = this.parseId(requestIdValue, "requestId");
     await this.findRequest(this.prisma, String(requestId));
-    const where = { requestId };
+    // Older forms resubmitted the locked quote after payment. Keep the audit
+    // rows, but exclude these echoes before counting and paging the timeline.
+    const where: Prisma.TailoringHistoryWhereInput = {
+      requestId,
+      NOT: {
+        note: { contains: '"action":"QUOTE_RECORDED"' },
+        OR: [
+          { fromStatus: "DEPOSITED", toStatus: "DEPOSITED" },
+          { fromStatus: "PAID", toStatus: "PAID" },
+        ],
+      },
+    };
     const [rows, total] = await Promise.all([
       this.prisma.tailoringHistory.findMany({
         where,
@@ -257,6 +314,7 @@ export class TailoringService {
           id: String(row.id),
           requestId: String(row.requestId),
           action: snapshot.action,
+          fromStatus: row.fromStatus,
           status: row.toStatus,
           description: snapshot.description,
           consultationContent: snapshot.consultationContent,
@@ -283,13 +341,10 @@ export class TailoringService {
       key,
       `tailoring.${requestId}.kiot-link`,
       async (tx) => {
+        await this.lockForEdit(tx, requestId);
         const current = await this.findRequest(tx, String(requestId));
         this.assertVersion(current.version, dto.version);
-        if (current.status !== TailoringStatus.QUOTED) {
-          throw this.conflict(
-            "Chỉ yêu cầu đã báo giá và được khách chốt mới được liên kết đơn KiotViet.",
-          );
-        }
+        this.assertEditable(current.status);
         const snapshot = await this.verifyKiotOrder(dto.kiotOrderCode);
         const duplicate = await tx.tailoringRequest.findFirst({
           where: { kiotOrderCode: snapshot.code, id: { not: requestId } },
@@ -324,7 +379,7 @@ export class TailoringService {
               action: "KIOT_ORDER_LINKED",
               description: `Đã xác minh và liên kết đơn KiotViet ${snapshot.code}.`,
               consultationContent: details.consultationContent,
-              quoteResult: details.quoteResult,
+              quoteResult: current.quoteAmount ? current.quoteAmount.toNumber().toLocaleString("vi-VN") + " đ" : details.quoteResult,
               actorName: actor.fullName,
             }),
           },
@@ -389,11 +444,37 @@ export class TailoringService {
   }
 
   private assertTailoringConfiguration(dto: TailoringCreateDto): void {
+    if (dto.referenceImageKinds.length !== dto.referenceImageFileIds.length) {
+      throw this.business("Mỗi ảnh cần có một loại ảnh tương ứng.");
+    }
+    for (const kind of ["SAMPLE", "FABRIC"]) {
+      const count = dto.referenceImageKinds.filter(value => value === kind).length;
+      if (count < 1 || count > 5) {
+        throw this.business("Vui lòng chọn từ 1 đến 5 ảnh mẫu và từ 1 đến 5 ảnh vải.");
+      }
+    }
     const measurements = dto.measurements;
+    if (dto.fitType === "PANTS") {
+      const provided = Object.values(measurements).filter(value => value != null);
+      if (dto.size != null || provided.length !== PANTS_MEASUREMENTS.length ||
+          PANTS_MEASUREMENTS.some(key => (measurements[key] ?? 0) <= 0)) {
+        throw this.business("May quần chỉ nhận 3 số đo gồm vòng eo, độ rộng ống và dài quần.");
+      }
+      return;
+    }
+    if (dto.fitType === "STRAIGHT" && dto.size && Object.values(measurements).every(value => value == null)) {
+      return;
+    }
+    if (measurements.heightCm == null || measurements.weightKg == null) {
+      throw this.business("Vui lòng nhập chiều cao và cân nặng.");
+    }
+    if (measurements.legOpeningWidthCm != null) {
+      throw this.business("Độ rộng ống chỉ dùng khi may quần.");
+    }
     if (dto.fitType === "STRAIGHT") {
-      if (!dto.size || !measurements.bustCm || !measurements.waistCm) {
+      if (!measurements.bustCm || !measurements.waistCm) {
         throw this.business(
-          "Form suông yêu cầu size, V1, V2, chiều cao và cân nặng.",
+          "Form suông cần chọn size hoặc nhập đủ vòng ngực, vòng eo, chiều cao và cân nặng.",
         );
       }
       const fittedOnlyMeasurements = [
@@ -502,6 +583,15 @@ export class TailoringService {
     }
   }
 
+  private async lockForEdit(tx: Prisma.TransactionClient, requestId: number) {
+    await tx.$queryRaw`SELECT id FROM tailoring_requests WHERE id = ${requestId} FOR UPDATE`;
+    const active = await tx.tailoringPayment.findFirst({
+      where: { requestId, OR: [{ status: "PENDING", expiresAt: { gt: new Date() } }, { status: "UNKNOWN" }] },
+      select: { id: true },
+    });
+    if (active) throw this.conflict("Yêu cầu đang thanh toán hoặc cần đối soát giao dịch.");
+  }
+
   private assertEditable(status: TailoringStatus): void {
     if (
       status === TailoringStatus.COMPLETED ||
@@ -520,6 +610,8 @@ export class TailoringService {
       [TailoringStatus.NEW]: 0,
       [TailoringStatus.CONTACTED]: 1,
       [TailoringStatus.QUOTED]: 2,
+      [TailoringStatus.DEPOSITED]: 3,
+      [TailoringStatus.PAID]: 4,
     };
     if ((rank[next] ?? -1) < (rank[current] ?? -1)) {
       throw this.conflict(

@@ -6,6 +6,7 @@ dist
 coverage
 **/coverage
 .git
+generated/prisma-snapshot-*
 .env
 .env.*
 !.env.example

@@ -159,6 +159,13 @@ export class AdminInventoryController {
     return this.adminInventoryService.findAll(query);
   }
 
+  @Get('products')
+  @ApiQuery({ name: 'categoryId', required: false, type: Number })
+  @ApiOperation({ summary: 'Tồn kho tổng hợp theo sản phẩm' })
+  findProducts(@Query() query: AdminInventoryQuery) {
+    return this.adminInventoryService.findProducts(query);
+  }
+
   @Get(':variantId/movements')
   @ApiOperation({
     summary: 'Lịch sử biến động tồn',

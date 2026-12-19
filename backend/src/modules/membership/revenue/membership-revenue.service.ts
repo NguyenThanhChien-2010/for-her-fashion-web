@@ -19,7 +19,6 @@ import {
   isPrismaUniqueConflict,
   lockMemberProfile,
   membershipSyncStatus,
-  membershipTiers,
   sourceChannel,
   tierCode,
   tierNames,
@@ -409,11 +408,11 @@ export class MembershipRevenueService {
       .find((tier) => balanceSpent.gte(tier.threshold));
     const before = tierCode(profile.tier?.name);
     const accumulatedCode = rule?.tier ?? 'UNRANKED';
-    const accumulatedTierId = rule ? await this.getTierId(tx, rule) : null;
+    const accumulatedTierId = rule ? await this.getTierId(tx, rule, policy.tiers.findIndex((tier) => tier.tier === rule.tier) + 1) : null;
     const changeEffectiveTier =
       movement.type === LoyaltyEntryType.REVERSE ||
-      membershipTiers.indexOf(accumulatedCode) >
-        membershipTiers.indexOf(before);
+      ['UNRANKED', ...policy.tiers.map((tier) => tier.tier)].indexOf(accumulatedCode) >
+        ['UNRANKED', ...policy.tiers.map((tier) => tier.tier)].indexOf(before);
     const after = changeEffectiveTier ? accumulatedCode : before;
 
     await tx.memberProfile.update({
@@ -471,9 +470,10 @@ export class MembershipRevenueService {
   private async getTierId(
     tx: Prisma.TransactionClient,
     rule: MembershipTierRule,
+    sortOrder: number,
   ) {
     const existing = await tx.membershipTier.findFirst({
-      where: { name: { in: tierNames[rule.tier] } },
+      where: { name: { in: tierNames[rule.tier] ?? [rule.tier] } },
       orderBy: { id: 'asc' },
     });
     if (existing) return existing.id;
@@ -483,7 +483,7 @@ export class MembershipRevenueService {
       create: {
         name: rule.tier,
         minSpent: rule.threshold,
-        sortOrder: membershipTiers.indexOf(rule.tier),
+        sortOrder,
         regularDiscountPercent: rule.regularDiscountPercent,
         birthdayDiscountPercent: rule.birthdayDiscountPercent,
       },

@@ -19,6 +19,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 export interface AdminInventoryQuery {
   q?: string;
   variantId?: string;
+  productId?: string;
+  categoryId?: string;
   stockStatus?: string;
   syncStatus?: string;
   lastConfirmedFrom?: string;
@@ -174,12 +176,80 @@ export class AdminInventoryService {
     return date;
   }
 
+  async findProducts(query: AdminInventoryQuery = {}) {
+    const allowed = ['q', 'categoryId', 'stockStatus', 'syncStatus', 'lastConfirmedFrom', 'lastConfirmedTo', 'page', 'limit'];
+    if (Object.keys(query).some((key) => !allowed.includes(key))) throw this.badRequest('Tham số truy vấn không hợp lệ.');
+    const page = this.parsePositiveInteger(query.page ?? '1', 'page');
+    const limit = this.parsePositiveInteger(query.limit ?? '20', 'limit', 100);
+    const offset = (page - 1) * limit;
+    if (!Number.isSafeInteger(offset) || offset > 2147483647) throw this.badRequest('Phân trang vượt phạm vi hỗ trợ.');
+    const keyword = this.parseKeyword(query.q);
+    const categoryId = query.categoryId === undefined ? undefined
+      : this.parsePositiveInteger(query.categoryId, 'categoryId', 2147483647);
+    const stock = this.parseEnum(query.stockStatus, 'stockStatus', ['IN_STOCK', 'OUT_OF_STOCK'] as const);
+    const sync = this.parseEnum(query.syncStatus, 'syncStatus', Object.values(SyncState));
+    const from = this.parseCalendarDate(query.lastConfirmedFrom, 'lastConfirmedFrom');
+    const to = this.parseCalendarDate(query.lastConfirmedTo, 'lastConfirmedTo');
+    if (from && to && from > to) throw this.badRequest('Ngày bắt đầu không được sau ngày kết thúc.');
+    return this.prisma.$transaction(async (tx) => {
+      const products = await tx.product.findMany({
+        where: {
+          ...(categoryId !== undefined ? { categoryId } : {}),
+          variants: { some: {} },
+          ...(keyword ? { OR: [
+            { name: { contains: keyword } }, { baseCode: { contains: keyword } },
+            { variants: { some: { sku: { contains: keyword } } } },
+          ] } : {}),
+        },
+        orderBy: { id: 'asc' },
+        select: {
+          id: true, name: true, baseCode: true,
+          images: { take: 1, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], select: { file: { select: { storageKey: true } } } },
+          variants: { select: {
+            inventory: { select: { quantity: true, syncStatus: true, lastConfirmedAt: true } },
+            pendingEffects: { where: { releasedAt: null, status: { in: [SyncState.PENDING, SyncState.NEEDS_RECONCILIATION] } }, select: { id: true } },
+          } },
+        },
+      });
+      const items = products.map((product) => {
+        const variants = product.variants;
+        const syncStatus = variants.some((v) => v.inventory?.syncStatus === SyncState.NEEDS_RECONCILIATION)
+          ? SyncState.NEEDS_RECONCILIATION
+          : variants.some((v) => !v.inventory || v.inventory.syncStatus === SyncState.PENDING) ? SyncState.PENDING : SyncState.CONFIRMED;
+        const confirmed = variants.map((v) => v.inventory?.lastConfirmedAt);
+        return {
+          productId: String(product.id), productName: product.name, baseCode: product.baseCode,
+          imageUrl: product.images[0] ? '/uploads/' + product.images[0].file.storageKey : null,
+          availableQuantity: variants.reduce((sum, v) => {
+            const stock = v.inventory;
+            if (!stock || (stock.syncStatus === SyncState.PENDING && !stock.lastConfirmedAt)) return sum;
+            return sum + Math.max(0, stock.quantity);
+          }, 0),
+          pendingEffectCount: variants.reduce((sum, v) => sum + v.pendingEffects.length, 0),
+          syncStatus,
+          lastConfirmedAt: confirmed.every((date) => date != null)
+            ? new Date(Math.min(...confirmed.map((date) => date!.getTime()))).toISOString() : null,
+        };
+      }).filter((item) => {
+        if (stock === 'IN_STOCK' && item.availableQuantity <= 0) return false;
+        if (stock === 'OUT_OF_STOCK' && item.availableQuantity > 0) return false;
+        if (sync && item.syncStatus !== sync) return false;
+        const time = item.lastConfirmedAt ? Date.parse(item.lastConfirmedAt) : null;
+        if (from && (time === null || time < from.getTime())) return false;
+        if (to && (time === null || time >= to.getTime() + 86400000)) return false;
+        return true;
+      });
+      return { items: items.slice(offset, offset + limit), pagination: { page, limit, total: items.length } };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+  }
+
   async findAll(
     query: AdminInventoryQuery = {},
   ): Promise<AdminInventoryListResponse> {
     const allowedKeys = [
       'q',
       'variantId',
+      'productId',
       'stockStatus',
       'syncStatus',
       'lastConfirmedFrom',
@@ -269,6 +339,9 @@ export class AdminInventoryService {
 
     if (variantId !== undefined) {
       where.id = variantId;
+    }
+    if (query.productId !== undefined) {
+      where.productId = this.parsePositiveInteger(query.productId, 'productId', 2147483647);
     }
 
     if (keyword !== undefined) {
@@ -503,10 +576,8 @@ export class AdminInventoryService {
               sizeCode: variant.sizeCode,
 
               // Already includes pending effects.
-              availableQuantity: Math.max(
-                0,
-                inventory?.quantity ?? 0,
-              ),
+              availableQuantity: inventory?.syncStatus === SyncState.PENDING && !inventory.lastConfirmedAt
+                ? 0 : Math.max(0, inventory?.quantity ?? 0),
 
               sourceQuantity,
 

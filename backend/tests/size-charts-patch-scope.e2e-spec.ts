@@ -216,7 +216,7 @@ describe('BE-02 M02 - PATCH Scope HTTP E2E', () => {
     expect(tx.product.updateMany).toHaveBeenCalledWith({
       where: {
         id: 6,
-        sizeChartId: null,
+        OR: [{ sizeChartId: null }, { sizeChartId: 4 }],
       },
       data: {
         sizeChartId: 4,

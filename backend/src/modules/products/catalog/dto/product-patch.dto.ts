@@ -1,10 +1,7 @@
-
-import {
-  ApiProperty,
-  ApiPropertyOptional,
-} from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
   ArrayUnique,
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsIn,
@@ -18,28 +15,25 @@ import {
   MinLength,
   ValidateNested,
   ValidateIf,
-} from 'class-validator';
-import { Type } from 'class-transformer';
-import { POSITIVE_INT32_ID_PATTERN } from '../../../../common/validators/positive-int32-id';
+} from "class-validator";
+import { Type } from "class-transformer";
+import { POSITIVE_INT32_ID_PATTERN } from "../../../../common/validators/positive-int32-id";
 
-import {
-  PRODUCT_API_STATUSES,
-  ProductApiStatus,
-} from './product-create.dto';
-import { ProductImageDto } from './product-image.dto';
+import { PRODUCT_API_STATUSES, ProductApiStatus } from "./product-create.dto";
+import { ProductImageDto } from "./product-image.dto";
 
 export class ProductPatchDto {
   @ApiProperty({
     example: 1,
     minimum: 1,
-    description: 'Phiên bản hiện tại của sản phẩm.',
+    description: "Phiên bản hiện tại của sản phẩm.",
   })
   @IsInt()
   @Min(1)
   version!: number;
 
   @ApiPropertyOptional({
-    example: 'Áo dài Mộc Tâm mới',
+    example: "Áo dài Mộc Tâm mới",
     maxLength: 255,
   })
   @IsOptional()
@@ -49,7 +43,7 @@ export class ProductPatchDto {
   name?: string;
 
   @ApiPropertyOptional({
-    example: 'ao-dai-moc-tam-moi',
+    example: "ao-dai-moc-tam-moi",
     maxLength: 255,
   })
   @IsOptional()
@@ -59,7 +53,7 @@ export class ProductPatchDto {
   slug?: string;
 
   @ApiPropertyOptional({
-    example: 'AD10005',
+    example: "AD10005",
     maxLength: 40,
   })
   @IsOptional()
@@ -68,15 +62,35 @@ export class ProductPatchDto {
   @MaxLength(40)
   baseCode?: string;
 
+  @ApiPropertyOptional({ type: [String], example: ["VA05353"] })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @Matches(/^[^,\r\n]+$/, { each: true })
+  @MaxLength(80, { each: true })
+  additionalSkus?: string[];
+
   @ApiPropertyOptional({
-    example: '2',
-    description: 'ID danh mục dạng chuỗi Int32 dương.',
+    example: "2",
+    description: "ID danh mục dạng chuỗi Int32 dương.",
     pattern: POSITIVE_INT32_ID_PATTERN.source,
   })
   @IsOptional()
   @IsString()
   @Matches(POSITIVE_INT32_ID_PATTERN)
   categoryId?: string;
+
+  @ApiPropertyOptional({
+    example: "1",
+    nullable: true,
+    description: "ID bảng hướng dẫn size; null để bỏ liên kết riêng.",
+    pattern: POSITIVE_INT32_ID_PATTERN.source,
+  })
+  @ValidateIf((_object, value) => value !== undefined && value !== null)
+  @IsString()
+  @Matches(POSITIVE_INT32_ID_PATTERN)
+  sizeChartId?: string | null;
 
   @ApiPropertyOptional({
     example: 450000,
@@ -93,7 +107,7 @@ export class ProductPatchDto {
     example: 15,
     minimum: 0,
     maximum: 100,
-    description: '0 là không áp dụng ưu đãi.',
+    description: "0 là không áp dụng ưu đãi.",
   })
   @ValidateIf((_object, value) => value !== undefined)
   @IsInt()
@@ -103,7 +117,7 @@ export class ProductPatchDto {
 
   @ApiPropertyOptional({
     example: true,
-    description: 'Nhân viên có thể gắn hoặc bỏ nhãn New.',
+    description: "Nhân viên có thể gắn hoặc bỏ nhãn New.",
   })
   @ValidateIf((_object, value) => value !== undefined)
   @IsBoolean()
@@ -111,22 +125,22 @@ export class ProductPatchDto {
 
   @ApiPropertyOptional({
     example: true,
-    description: 'Nhân viên có thể gắn hoặc bỏ nhãn Best Seller.',
+    description: "Nhân viên có thể gắn hoặc bỏ nhãn Best Seller.",
   })
   @ValidateIf((_object, value) => value !== undefined)
   @IsBoolean()
   isBestSeller?: boolean;
 
   @ApiPropertyOptional({
-    example: 'Mô tả sản phẩm được cập nhật.',
+    example: "Mô tả sản phẩm được cập nhật.",
   })
   @IsOptional()
   @IsString()
   description?: string;
 
   @ApiPropertyOptional({
-    example: 'Chất liệu lụa cao cấp, cổ tròn, tay dài, phom ôm nhẹ.',
-    description: 'Nội dung hiển thị trong tab Chi Tiết Sản Phẩm.',
+    example: "Chất liệu lụa cao cấp, cổ tròn, tay dài, phom ôm nhẹ.",
+    description: "Nội dung hiển thị trong tab Chi Tiết Sản Phẩm.",
   })
   @IsOptional()
   @IsString()
@@ -134,10 +148,10 @@ export class ProductPatchDto {
 
   @ApiPropertyOptional({
     type: [String],
-    example: ['1', '3'],
+    example: ["1", "3"],
     items: { pattern: POSITIVE_INT32_ID_PATTERN.source },
     description:
-      'Tương thích ngược, thay danh sách ảnh nhưng không gắn ảnh với màu. Không gửi cùng images.',
+      "Tương thích ngược, thay danh sách ảnh nhưng không gắn ảnh với màu. Không gửi cùng images.",
     deprecated: true,
   })
   @IsOptional()
@@ -150,11 +164,11 @@ export class ProductPatchDto {
   @ApiPropertyOptional({
     type: [ProductImageDto],
     example: [
-      { fileId: '10', colorId: '2' },
-      { fileId: '11', colorId: '3' },
+      { fileId: "10", colorId: "2" },
+      { fileId: "11", colorId: "3" },
     ],
     description:
-      'Thay toàn bộ danh sách ảnh theo thứ tự hiển thị. Mỗi màu gắn tối đa 5 ảnh; không giới hạn tổng số ảnh của sản phẩm.',
+      "Thay toàn bộ danh sách ảnh theo thứ tự hiển thị. Mỗi màu gắn tối đa 5 ảnh; không giới hạn tổng số ảnh của sản phẩm.",
   })
   @ValidateIf((_object, value) => value !== undefined)
   @IsArray()
@@ -164,9 +178,9 @@ export class ProductPatchDto {
 
   @ApiPropertyOptional({
     enum: PRODUCT_API_STATUSES,
-    example: 'HIDDEN',
+    example: "HIDDEN",
     description:
-      'STAFF được chuyển sang HIDDEN hoặc DISCONTINUED; chỉ ADMIN được kích hoạt lại.',
+      "STAFF được chuyển sang HIDDEN hoặc DISCONTINUED; chỉ ADMIN được kích hoạt lại.",
   })
   @IsOptional()
   @IsIn(PRODUCT_API_STATUSES)

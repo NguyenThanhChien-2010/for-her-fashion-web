@@ -1,0 +1,76 @@
+@layer components {
+  .admin-image-picker > input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .admin-image-file-control {
+    display: flex;
+    min-width: 0;
+    min-height: 52px;
+    align-items: center;
+    gap: 14px;
+    border: 1px solid #cfd3da;
+    border-radius: 9px;
+    background: #fff;
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+  .admin-image-file-button {
+    display: inline-flex;
+    min-height: 36px;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #c8cdd5;
+    border-radius: 8px;
+    background: #f3f4f6;
+    padding: 7px 12px;
+    color: #374151;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 7%);
+  }
+  .admin-image-file-button svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+  }
+  .admin-image-file-name {
+    min-width: 0;
+    overflow: hidden;
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .admin-image-picker
+    > input[type="file"]:focus-visible
+    + .admin-image-file-control {
+    outline: 2px solid #b31f29;
+    outline-offset: 2px;
+  }
+  .admin-image-preview {
+    display: grid;
+    min-height: 150px;
+    overflow: hidden;
+    place-items: center;
+    border: 1px dashed #cfd3da;
+    border-radius: 9px;
+    background: #fafafa;
+  }
+  .admin-image-preview > img {
+    width: 100%;
+    aspect-ratio: 12 / 5;
+    object-fit: cover;
+  }
+}

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: For Her Fashion - Website API Contract
-  version: 1.1.0
+  version: 1.3.0
 servers:
 - url: /api/v1
   description: Base path thiết kế; cấu hình host theo môi trường triển khai.
@@ -38,9 +38,73 @@ tags:
   description: Báo cáo
 - name: M15
   description: Quản lý banner trang chủ
+- name: M16
+  description: Tuyển dụng
 - name: Shared
   description: Hạ tầng tệp dùng chung; không phải module nghiệp vụ mới
 paths:
+  /careers:
+    get:
+      tags: [M16]
+      security: []
+      summary: Danh sách vị trí đang tuyển theo thứ tự hiển thị
+      responses:
+        '200':
+          $ref: '#/components/responses/CareerList'
+  /admin/careers:
+    get:
+      tags: [M16]
+      summary: Tất cả tin tuyển dụng (ADMIN, STAFF)
+      responses:
+        '200':
+          $ref: '#/components/responses/CareerList'
+        '401': {description: Chưa đăng nhập}
+        '403': {description: Không đủ quyền}
+    post:
+      tags: [M16]
+      summary: Tạo tin tuyển dụng (ADMIN, STAFF)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CareerInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/CareerResult'
+        '400': {description: Tin không hợp lệ}
+        '401': {description: Chưa đăng nhập}
+        '403': {description: Không đủ quyền}
+  /admin/careers/{id}:
+    parameters:
+    - in: path
+      name: id
+      required: true
+      schema: {type: integer, minimum: 1}
+    patch:
+      tags: [M16]
+      summary: Sửa hoặc ẩn hiện tin (ADMIN, STAFF)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CareerPatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/CareerResult'
+        '400': {description: Tin không hợp lệ}
+        '401': {description: Chưa đăng nhập}
+        '403': {description: Không đủ quyền}
+        '404': {description: Không tìm thấy tin}
+    delete:
+      tags: [M16]
+      summary: Xóa tin tuyển dụng (ADMIN)
+      responses:
+        '204': {description: Đã xóa}
+        '401': {description: Chưa đăng nhập}
+        '403': {description: Không đủ quyền}
+        '404': {description: Không tìm thấy tin}
   /auth/register:
     post:
       tags:
@@ -1655,19 +1719,20 @@ paths:
   /products:
     get:
       tags:
-      - M02
+        - M02
       summary: Duyệt, tìm, lọc và sắp xếp
       operationId: m02_get_products
-      description: Màu, size, còn hàng phải khớp cùng SKU. Min/max hợp lệ. RELEVANCE theo FR-03.4; không dùng AI.
-        Từ khóa rỗng là thao tác giữ trang trên UI; thiếu q cho danh sách không tìm từ khóa.
+      description: >-
+        Màu, size, còn hàng phải khớp cùng SKU. Min/max hợp lệ. RELEVANCE theo FR-03.4; không dùng AI. Từ khóa
+        rỗng là thao tác giữ trang trên UI; thiếu q cho danh sách không tìm từ khóa.
       x-module: M02
       x-sequence-diagrams:
-      - SD-04
+        - SD-04
       x-use-cases:
-      - UC-03
-      - UC-04
+        - UC-03
+        - UC-04
       x-roles:
-      - PUBLIC
+        - PUBLIC
       responses:
         '200':
           description: Xử lý thành công.
@@ -1691,37 +1756,37 @@ paths:
                       pagination:
                         $ref: '#/components/schemas/Pagination'
                     required:
-                    - items
-                    - pagination
+                      - items
+                      - pagination
                   traceId:
                     type: string
                     example: req-example-001
                 required:
-                - data
-                - traceId
+                  - data
+                  - traceId
               example:
                 data:
                   items:
-                  - id: '123'
-                    name: Áo dài Mộc Tâm
-                    slug: ao-dai-moc-tam
-                    price: 820000
-                    salePrice: 697000
-                    discountPercent: 15
-                    isNew: false
-                    isBestSeller: true
-                    isWishlisted: false
-                    images:
-                    - fileId: '10'
-                      colorId: '2'
-                      sortOrder: 0
-                      url: https://cdn.example.com/products/10.jpg
-                    colors:
-                    - id: '2'
-                      name: Đỏ
-                      hex: '#C62828'
-                      available: true
-                    availability: AVAILABLE
+                    - id: '123'
+                      name: Áo dài Mộc Tâm
+                      slug: ao-dai-moc-tam
+                      price: 820000
+                      salePrice: 697000
+                      discountPercent: 15
+                      isNew: false
+                      isBestSeller: true
+                      isWishlisted: false
+                      images:
+                        - fileId: '10'
+                          colorId: '2'
+                          sortOrder: 0
+                          url: https://cdn.example.com/products/10.jpg
+                      colors:
+                        - id: '2'
+                          name: Đỏ
+                          hex: '#C62828'
+                          available: true
+                      availability: AVAILABLE
                   pagination:
                     page: 1
                     limit: 12
@@ -1744,115 +1809,123 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       security:
-      - {}
-      - BearerAuth: []
+        - {}
+        - BearerAuth: []
       parameters:
-      - name: categoryId
-        in: query
-        required: false
-        schema:
-          type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
-          description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
-          example: '123'
-      - name: q
-        in: query
-        required: false
-        description: Tìm không phân biệt hoa thường theo tên, mã và nội dung sản phẩm; tối đa 100 ký tự.
-        schema:
-          type: string
-          maxLength: 100
-          example: áo dài
-      - name: colorIds
-        in: query
-        required: false
-        schema:
-          type: array
-          items:
+        - name: categoryId
+          in: query
+          required: false
+          schema:
             type: string
-            pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
             description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
             example: '123'
-        description: OR trong màu; AND với nhóm khác.
-      - name: sizeCodes
-        in: query
-        required: false
-        schema:
-          type: array
-          items:
+        - name: q
+          in: query
+          required: false
+          description: Tìm không phân biệt hoa thường theo tên, mã và nội dung sản phẩm; tối đa 100 ký tự.
+          schema:
             type: string
-      - name: minPrice
-        in: query
-        required: false
-        schema:
-          type: integer
-          format: int64
-          minimum: 0
-          example: 1
-      - name: maxPrice
-        in: query
-        required: false
-        schema:
-          type: integer
-          format: int64
-          minimum: 0
-          example: 10000000
-      - name: minDiscountPercent
-        in: query
-        required: false
-        description: Chỉ lấy sản phẩm có phần trăm giảm giá lớn hơn hoặc bằng giá trị này.
-        schema:
-          type: integer
-          minimum: 0
-          maximum: 100
-          example: 15
-      - name: inStock
-        in: query
-        required: false
-        schema:
-          type: boolean
-          example: true
-      - name: isBestSeller
-        in: query
-        required: false
-        description: Chỉ lấy sản phẩm được gắn nhãn Best Seller.
-        schema:
-          type: boolean
-          example: true
-      - name: isNew
-        in: query
-        required: false
-        description: Chỉ lấy sản phẩm được gắn nhãn New.
-        schema:
-          type: boolean
-          example: true
-      - name: sort
-        in: query
-        required: false
-        description: Mặc định RELEVANCE khi có q; mặc định NEWEST khi không có q.
-        schema:
-          type: string
-          enum:
-          - NEWEST
-          - PRICE_ASC
-          - PRICE_DESC
-          - RELEVANCE
-          example: RELEVANCE
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          default: 1
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 12
+            maxLength: 100
+            example: áo dài
+        - name: colorIds
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+              pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+              description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+              example: '123'
+          description: OR trong màu; AND với nhóm khác.
+        - name: sizeCodes
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: minPrice
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            example: 1
+        - name: maxPrice
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            example: 10000000
+        - name: minDiscountPercent
+          in: query
+          required: false
+          description: Chỉ lấy sản phẩm có phần trăm giảm giá lớn hơn hoặc bằng giá trị này.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+            example: 15
+        - name: inStock
+          in: query
+          required: false
+          schema:
+            type: boolean
+            example: true
+        - name: isBestSeller
+          in: query
+          required: false
+          description: Chỉ lấy sản phẩm được gắn nhãn Best Seller.
+          schema:
+            type: boolean
+            example: true
+        - name: isNew
+          in: query
+          required: false
+          description: Chỉ lấy sản phẩm được gắn nhãn New.
+          schema:
+            type: boolean
+            example: true
+        - name: sort
+          in: query
+          required: false
+          description: Mặc định RELEVANCE khi có q; mặc định NEWEST khi không có q.
+          schema:
+            type: string
+            enum:
+              - NEWEST
+              - PRICE_ASC
+              - PRICE_DESC
+              - RELEVANCE
+            example: RELEVANCE
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+        - name: skuPrefix
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9]{1,20}$
+            example: AD
+          description: Lọc tiền tố SKU; màu, size và tồn phải khớp cùng biến thể.
   /products/filters:
     get:
       tags:
@@ -2583,18 +2656,18 @@ paths:
   /admin/products:
     get:
       tags:
-      - M02
+        - M02
       summary: Sản phẩm quản trị
       operationId: m02_get_admin_products
       description: Sản phẩm quản trị
       x-module: M02
       x-sequence-diagrams:
-      - SD-20
+        - SD-20
       x-use-cases:
-      - UC-A09
+        - UC-A09
       x-roles:
-      - ADMIN
-      - STAFF
+        - ADMIN
+        - STAFF
       responses:
         '200':
           description: Xử lý thành công.
@@ -2614,18 +2687,18 @@ paths:
                       items:
                         type: array
                         items:
-                          $ref: '#/components/schemas/Product'
+                          $ref: '#/components/schemas/AdminProductListItem'
                       pagination:
                         $ref: '#/components/schemas/Pagination'
                     required:
-                    - items
-                    - pagination
+                      - items
+                      - pagination
                   traceId:
                     type: string
                     example: req-example-001
                 required:
-                - data
-                - traceId
+                  - data
+                  - traceId
               example:
                 data:
                   items: []
@@ -2653,35 +2726,68 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          default: 1
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 20
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+            description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+            example: '123'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACTIVE
+              - HIDDEN
+              - DISCONTINUED
+        - name: stock
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - IN_STOCK
+              - OUT_OF_STOCK
     post:
       tags:
-      - M02
+        - M02
       summary: Tạo sản phẩm
       operationId: m02_post_admin_products
-      description: ADMIN và STAFF được tạo sản phẩm; STAFF nhập giá ban đầu, có thể chọn ACTIVE để hiển thị ngay và chuyển sang HIDDEN để ẩn. Ảnh được gắn với màu bằng images, tối đa 5 ảnh mỗi màu. Quyền khác giữ nguyên.
+      description: >-
+        ADMIN và STAFF được tạo sản phẩm; STAFF nhập giá ban đầu, có thể chọn ACTIVE để hiển thị ngay và chuyển
+        sang HIDDEN để ẩn. Ảnh được gắn với màu bằng images, tối đa 5 ảnh mỗi màu. Quyền khác giữ nguyên.
       x-module: M02
       x-sequence-diagrams:
-      - SD-20
+        - SD-20
       x-use-cases:
-      - UC-A09
+        - UC-A09
       x-roles:
-      - ADMIN
-      - STAFF
+        - ADMIN
+        - STAFF
       responses:
         '201':
           description: Xử lý thành công.
@@ -2701,8 +2807,8 @@ paths:
                     type: string
                     example: req-example-001
                 required:
-                - data
-                - traceId
+                  - data
+                  - traceId
               example:
                 data:
                   id: '123'
@@ -2717,12 +2823,12 @@ paths:
                   description: Áo dài dáng thanh lịch, phù hợp mặc trong các dịp lễ và sự kiện.
                   productDetails: Chất liệu lụa cao cấp, cổ tròn, tay dài, phom ôm nhẹ.
                   imageFileIds:
-                  - '10'
+                    - '10'
                   images:
-                  - fileId: '10'
-                    colorId: '2'
-                    sortOrder: 0
-                    url: /uploads/product-10.jpg
+                    - fileId: '10'
+                      colorId: '2'
+                      sortOrder: 0
+                      url: /uploads/product-10.jpg
                   status: ACTIVE
                   version: 3
                 traceId: req-example-001
@@ -2745,7 +2851,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -2764,16 +2870,16 @@ paths:
               description: Áo dài dáng thanh lịch, phù hợp mặc trong các dịp lễ và sự kiện.
               productDetails: Chất liệu lụa cao cấp, cổ tròn, tay dài, phom ôm nhẹ.
               images:
-              - fileId: '10'
-                colorId: '2'
+                - fileId: '10'
+                  colorId: '2'
               status: ACTIVE
   /admin/colors:
     get:
       tags:
       - M02
-      summary: Danh mục màu chuẩn để chọn biến thể
+      summary: Danh mục màu và mã SKU màu
       operationId: m02_get_admin_colors
-      description: Danh mục màu chuẩn để chọn biến thể
+      description: Mỗi màu có một mã SKU riêng, kể cả màu chưa được dùng cho sản phẩm nào.
       x-module: M02
       x-sequence-diagrams:
       - SD-20
@@ -2860,7 +2966,7 @@ paths:
       - M02
       summary: Tạo màu chuẩn
       operationId: m02_post_admin_colors
-      description: Chỉ ADMIN tạo màu chuẩn. Màu mới được gắn vào nhóm mặc định “Màu chuẩn”; hậu tố SKU được chuẩn hóa thành chữ in hoa.
+      description: Chỉ ADMIN tạo màu chuẩn. Màu mới thuộc nhóm mặc định “Màu chuẩn”. Hệ thống tự tạo mã SKU từ tên màu nếu không được cung cấp.
       x-module: M02
       x-sequence-diagrams:
       - SD-20
@@ -2927,9 +3033,9 @@ paths:
     get:
       tags:
       - M02
-      summary: Danh mục size và hậu tố chuẩn
+      summary: Danh mục size
       operationId: m02_get_admin_sizes
-      description: Danh mục size và hậu tố chuẩn
+      description: Danh sách size chuẩn kèm thông tin phân trang.
       x-module: M02
       x-sequence-diagrams:
       - SD-20
@@ -3016,7 +3122,7 @@ paths:
       - M02
       summary: Tạo size chuẩn
       operationId: m02_post_admin_sizes
-      description: ADMIN và STAFF tạo mã size mới để dùng cho biến thể SKU và bảng số đo. Code và hậu tố SKU được chuẩn hóa thành chữ in hoa; mã hoặc hậu tố trùng trả 409.
+      description: ADMIN và STAFF tạo mã size mới cho biến thể và bảng số đo. Hệ thống dùng mã size làm hậu tố tạm nếu không được cung cấp.
       x-module: M02
       x-sequence-diagrams:
       - SD-20
@@ -3083,18 +3189,20 @@ paths:
   /admin/products/{productId}:
     patch:
       tags:
-      - M02
+        - M02
       summary: Sửa sản phẩm theo quyền trường
       operationId: m02_patch_admin_products_productId
-      description: STAFF sửa nội dung, danh mục, ảnh và có thể ẩn/ngừng bán; không đổi giá sau khi tạo, mã gốc hoặc slug. ADMIN được cập nhật các trường theo ràng buộc lịch sử.
+      description: >-
+        STAFF sửa nội dung, danh mục, ảnh và có thể ẩn/ngừng bán; không đổi giá sau khi tạo, mã gốc hoặc slug.
+        ADMIN được cập nhật các trường theo ràng buộc lịch sử.
       x-module: M02
       x-sequence-diagrams:
-      - SD-20
+        - SD-20
       x-use-cases:
-      - UC-A09
+        - UC-A09
       x-roles:
-      - ADMIN
-      - STAFF
+        - ADMIN
+        - STAFF
       responses:
         '200':
           description: Xử lý thành công.
@@ -3114,8 +3222,8 @@ paths:
                     type: string
                     example: req-example-001
                 required:
-                - data
-                - traceId
+                  - data
+                  - traceId
               example:
                 data:
                   id: '123'
@@ -3151,14 +3259,14 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
-      - name: productId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
-          description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
-          example: '123'
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+            description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+            example: '123'
       requestBody:
         required: true
         content:
@@ -3170,32 +3278,35 @@ paths:
               description: Áo dài dáng thanh lịch, phù hợp mặc trong các dịp lễ và sự kiện.
               productDetails: Chất liệu lụa cao cấp, cổ tròn, tay dài, phom ôm nhẹ.
               images:
-              - fileId: '10'
-                colorId: '2'
+                - fileId: '10'
+                  colorId: '2'
       x-field-permissions:
         STAFF:
-        - name
-        - categoryId
-        - description
-        - productDetails
-        - imageFileIds
-        - images
-        - status (HIDDEN hoặc DISCONTINUED)
-        - version
+          - name
+          - categoryId
+          - description
+          - productDetails
+          - imageFileIds
+          - images
+          - status (HIDDEN hoặc DISCONTINUED)
+          - version
         ADMIN: all_allowed_fields
     delete:
       tags:
-      - M02
-      summary: Xóa sản phẩm chưa có tham chiếu
+        - M02
+      summary: Xóa vĩnh viễn sản phẩm
       operationId: m02_delete_admin_products_productId
-      description: Xóa sản phẩm chưa có tham chiếu
+      description: >-
+        ADMIN xóa vĩnh viễn sản phẩm và các dữ liệu thuộc sản phẩm như biến thể, liên kết ảnh, tồn kho và biến
+        động liên quan. Không xóa tệp ảnh hay bảng size dùng chung. Sản phẩm đã có tham chiếu đơn hàng hoặc tham
+        chiếu không thể dọn sẽ trả 409. Bắt buộc If-Match khớp phiên bản.
       x-module: M02
       x-sequence-diagrams:
-      - SD-20
+        - SD-20
       x-use-cases:
-      - UC-A09
+        - UC-A09
       x-roles:
-      - ADMIN
+        - ADMIN
       responses:
         '204':
           description: Thao tác đã hoàn tất; không có response body.
@@ -3218,15 +3329,67 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
-      - name: productId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
-          description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
-          example: '123'
-      - $ref: '#/components/parameters/IfMatch'
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+            description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+            example: '123'
+        - $ref: '#/components/parameters/IfMatch'
+    get:
+      tags:
+        - M02
+      summary: Chi tiết sản phẩm quản trị, biến thể và tồn kho
+      operationId: m02_get__admin_products_productId
+      description: Chi tiết sản phẩm quản trị, biến thể và tồn kho
+      x-module: M02
+      x-roles:
+        - ADMIN
+        - STAFF
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+            description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+            example: '123'
+      responses:
+        '200':
+          description: Xử lý thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdminProductDetail'
+                  traceId:
+                    type: string
+                required:
+                  - data
+                  - traceId
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
   /admin/products/{productId}/kiotviet-sync:
     post:
       tags:
@@ -3690,18 +3853,18 @@ paths:
   /admin/size-charts/{chartId}:
     get:
       tags:
-      - M02
+        - M02
       summary: Chi tiết bảng số đo
       operationId: m02_get_admin_size_charts_chartId
       description: Chi tiết bảng số đo
       x-module: M02
       x-sequence-diagrams:
-      - SD-23
+        - SD-23
       x-use-cases:
-      - UC-A12
+        - UC-A12
       x-roles:
-      - ADMIN
-      - STAFF
+        - ADMIN
+        - STAFF
       responses:
         '200':
           description: Xử lý thành công.
@@ -3721,8 +3884,8 @@ paths:
                     type: string
                     example: req-example-001
                 required:
-                - data
-                - traceId
+                  - data
+                  - traceId
               example:
                 data:
                   id: '123'
@@ -3731,12 +3894,12 @@ paths:
                   scopeId: '123'
                   unit: cm
                   rows:
-                  - sizeCode: S
-                    measurements:
-                      chest: 86
-                      waist: 68
-                      hip: 90
-                      length: 120
+                    - sizeCode: S
+                      measurements:
+                        chest: 86
+                        waist: 68
+                        hip: 90
+                        length: 120
                   version: 3
                 traceId: req-example-001
         '400':
@@ -3758,28 +3921,30 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
-      - name: chartId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
-          description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
-          example: '123'
+        - name: chartId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+            description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+            example: '123'
     patch:
       tags:
-      - M02
+        - M02
       summary: Sửa bảng số đo
       operationId: m02_patch_admin_size_charts_chartId
-      description: Sửa bảng số đo
+      description: >-
+        Sửa bảng số đo theo version. Bảng dùng chung được chỉnh trực tiếp; thay đổi có hiệu lực cho tất cả liên
+        kết dùng cùng ID sau khi lưu. Thay phạm vi cập nhật liên kết chính và giữ các liên kết khác.
       x-module: M02
       x-sequence-diagrams:
-      - SD-23
+        - SD-23
       x-use-cases:
-      - UC-A12
+        - UC-A12
       x-roles:
-      - ADMIN
-      - STAFF
+        - ADMIN
+        - STAFF
       responses:
         '200':
           description: Xử lý thành công.
@@ -3799,8 +3964,8 @@ paths:
                     type: string
                     example: req-example-001
                 required:
-                - data
-                - traceId
+                  - data
+                  - traceId
               example:
                 data:
                   id: '123'
@@ -3809,12 +3974,12 @@ paths:
                   scopeId: '123'
                   unit: cm
                   rows:
-                  - sizeCode: S
-                    measurements:
-                      chest: 86
-                      waist: 68
-                      hip: 90
-                      length: 120
+                    - sizeCode: S
+                      measurements:
+                        chest: 86
+                        waist: 68
+                        hip: 90
+                        length: 120
                   version: 3
                 traceId: req-example-001
         '400':
@@ -3836,14 +4001,14 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
-      - name: chartId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
-          description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
-          example: '123'
+        - name: chartId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+            description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+            example: '123'
       requestBody:
         required: true
         content:
@@ -3855,18 +4020,18 @@ paths:
               name: Bảng số đo áo dài
     delete:
       tags:
-      - M02
+        - M02
       summary: Xóa bảng không còn liên kết
       operationId: m02_delete_admin_size_charts_chartId
       description: Xóa bảng không còn liên kết
       x-module: M02
       x-sequence-diagrams:
-      - SD-23
+        - SD-23
       x-use-cases:
-      - UC-A12
+        - UC-A12
       x-roles:
-      - ADMIN
-      - STAFF
+        - ADMIN
+        - STAFF
       responses:
         '204':
           description: Thao tác đã hoàn tất; không có response body.
@@ -3889,30 +4054,30 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
-      - name: chartId
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
-          description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
-          example: '123'
-      - $ref: '#/components/parameters/IfMatch'
+        - name: chartId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+            description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+            example: '123'
+        - $ref: '#/components/parameters/IfMatch'
   /admin/inventory:
     get:
       tags:
-      - M03
+        - M03
       summary: Tra cứu tồn theo SKU
       operationId: m03_get_admin_inventory
       description: Tra cứu tồn theo SKU
       x-module: M03
       x-sequence-diagrams:
-      - SD-18
+        - SD-18
       x-use-cases:
-      - UC-A06
+        - UC-A06
       x-roles:
-      - ADMIN
-      - STAFF
+        - ADMIN
+        - STAFF
       responses:
         '200':
           description: Xử lý thành công.
@@ -3936,14 +4101,14 @@ paths:
                       pagination:
                         $ref: '#/components/schemas/Pagination'
                     required:
-                    - items
-                    - pagination
+                      - items
+                      - pagination
                   traceId:
                     type: string
                     example: req-example-001
                 required:
-                - data
-                - traceId
+                  - data
+                  - traceId
               example:
                 data:
                   items: []
@@ -3971,67 +4136,76 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
-      - name: q
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: variantId
-        in: query
-        required: false
-        schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-          description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
-          example: '123'
-      - name: stockStatus
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - IN_STOCK
-          - OUT_OF_STOCK
-        description: Lọc tồn bán; bỏ trống để lấy tất cả.
-      - name: syncStatus
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - PENDING
-          - CONFIRMED
-          - NEEDS_RECONCILIATION
-        description: Lọc trạng thái đối chiếu; bỏ trống để lấy tất cả.
-      - name: lastConfirmedFrom
-        in: query
-        required: false
-        schema:
-          type: string
-          format: date
-        description: Ngày đối chiếu gần nhất bắt đầu, bao gồm ngày này (UTC).
-      - name: lastConfirmedTo
-        in: query
-        required: false
-        schema:
-          type: string
-          format: date
-        description: Ngày đối chiếu gần nhất kết thúc, bao gồm ngày này (UTC).
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          default: 1
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 20
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: variantId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]*$
+            description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
+            example: '123'
+        - name: stockStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - IN_STOCK
+              - OUT_OF_STOCK
+          description: Lọc tồn bán; bỏ trống để lấy tất cả.
+        - name: syncStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - CONFIRMED
+              - NEEDS_RECONCILIATION
+          description: Lọc trạng thái đối chiếu; bỏ trống để lấy tất cả.
+        - name: lastConfirmedFrom
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Ngày đối chiếu gần nhất bắt đầu, bao gồm ngày này (UTC).
+        - name: lastConfirmedTo
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Ngày đối chiếu gần nhất kết thúc, bao gồm ngày này (UTC).
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: productId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+            description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+            example: '123'
+          description: Lọc các biến thể của một sản phẩm.
   /admin/inventory/{variantId}/movements:
     get:
       tags:
@@ -7344,18 +7518,18 @@ paths:
   /admin/reviews:
     get:
       tags:
-      - M10
+        - M10
       summary: Danh sách kiểm duyệt
       operationId: m10_get_admin_reviews
       description: Danh sách kiểm duyệt
       x-module: M10
       x-sequence-diagrams:
-      - SD-12
+        - SD-12
       x-use-cases:
-      - UC-A05
+        - UC-A05
       x-roles:
-      - ADMIN
-      - STAFF
+        - ADMIN
+        - STAFF
       responses:
         '200':
           description: Xử lý thành công.
@@ -7379,14 +7553,14 @@ paths:
                       pagination:
                         $ref: '#/components/schemas/Pagination'
                     required:
-                    - items
-                    - pagination
+                      - items
+                      - pagination
                   traceId:
                     type: string
                     example: req-example-001
                 required:
-                - data
-                - traceId
+                  - data
+                  - traceId
               example:
                 data:
                   items: []
@@ -7414,21 +7588,45 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          default: 1
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 20
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+          description: Tìm tên khách hàng, nội dung, tên sản phẩm lúc đặt, SKU hoặc mã đơn.
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - APPROVED
+              - HIDDEN
+          description: Lọc trạng thái kiểm duyệt; HIDDEN bao gồm dữ liệu REJECTED cũ.
+        - name: rating
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[1-5]$
+          description: Lọc số sao từ 1 đến 5.
   /admin/reviews/{reviewId}:
     get:
       tags:
@@ -7764,6 +7962,7 @@ paths:
               fullName: Nguyễn An
               phone: '0901234567'
               email: khach@example.com
+              address: 12 Đường A, TP.HCM
               garmentType: Áo dài
               quantity: 1
               fitType: STRAIGHT
@@ -7772,6 +7971,7 @@ paths:
               referenceImageFileIds:
               - '101'
               - '102'
+              referenceImageKinds: [SAMPLE, FABRIC]
               measurements:
                 bustCm: 84
                 waistCm: 66
@@ -7958,6 +8158,202 @@ paths:
           pattern: ^[1-9][0-9]*$
           description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
           example: '123'
+  /me/tailoring-requests/payments/methods:
+    get:
+      tags: [M12]
+      x-module: M12
+      x-roles: [CUSTOMER]
+      operationId: m12_get_tailoring_payment_methods
+      summary: Phương thức thanh toán đặt may khả dụng
+      responses:
+        '200':
+          description: Các cổng đang hoạt động
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      MOMO: { type: boolean }
+                      VNPAY: { type: boolean }
+                      vnpayDemoUrl: { type: string, format: uri, nullable: true }
+  /me/tailoring-requests/{requestId}/vnpay-mock-confirm:
+    post:
+      tags: [M12]
+      x-module: M12
+      x-roles: [CUSTOMER]
+      operationId: m12_confirm_tailoring_vnpay_mock
+      summary: Xác nhận thanh toán đặt may giả lập
+      description: Chỉ dùng khi bật VNPay mock ngoài production. Máy chủ tính tiền theo báo giá, ghi lịch sử giả lập và thông báo cho quản trị viên.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^[1-9][0-9]*$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, plan]
+              properties:
+                version: { type: integer, minimum: 1 }
+                plan: { type: string, enum: [DEPOSIT, FULL] }
+      responses:
+        '201':
+          description: Đã ghi nhận giả lập
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      status: { type: string, enum: [DEPOSITED, PAID] }
+                      paidAmount: { type: integer }
+                      simulated: { type: boolean, enum: [true] }
+        '409':
+          description: Phiên hoặc báo giá không còn hợp lệ
+        '503':
+          description: Chế độ giả lập đã tắt
+  /me/tailoring-requests/{requestId}/payment-attempts:
+    post:
+      tags: [M12]
+      x-module: M12
+      x-roles: [CUSTOMER]
+      operationId: m12_create_tailoring_payment
+      summary: Tạo phiên đặt cọc 50% hoặc thanh toán toàn bộ số dư
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^[1-9][0-9]*$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, provider, plan]
+              properties:
+                version: { type: integer, minimum: 1 }
+                provider: { type: string, enum: [MOMO, VNPAY] }
+                plan: { type: string, enum: [DEPOSIT, FULL] }
+      responses:
+        '201':
+          description: Phiên thanh toán đặt may
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      amount: { type: integer }
+                      paymentUrl: { type: string, format: uri }
+                      expiresAt: { type: string, format: date-time }
+        '409':
+          description: Báo giá đã thay đổi hoặc có phiên khác đang xử lý
+  /tailoring/guide-videos:
+    get:
+      tags: [M12]
+      x-module: M12
+      security: []
+      operationId: m12_get_guide_videos
+      summary: Video hướng dẫn cách đo theo kiểu may
+      responses:
+        '200':
+          description: Video đang hiển thị
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      STRAIGHT: { $ref: '#/components/schemas/TailoringGuideVideo' }
+                      FITTED: { $ref: '#/components/schemas/TailoringGuideVideo' }
+  /admin/tailoring/guide-video:
+    put:
+      tags: [M12]
+      x-module: M12
+      x-roles: [ADMIN, STAFF]
+      operationId: m12_put_guide_video
+      summary: Thêm, thay hoặc gỡ video hướng dẫn cách đo
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fit, version, action]
+              properties:
+                fit: { type: string, enum: [STRAIGHT, FITTED] }
+                version: { type: string, example: '0' }
+                action: { type: string, enum: [upload, youtube, remove] }
+                file: { type: string, format: binary, description: MP4 tối đa 50 MB khi chọn upload }
+                youtubeId: { type: string, description: Mã video 11 ký tự khi chọn youtube }
+      responses:
+        '200':
+          description: Đã lưu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TailoringGuideVideo' }
+        '409':
+          description: Video đã thay đổi
+  /tailoring/price-sheet:
+    get:
+      tags: [M12]
+      operationId: m12_get_tailoring_price_sheet
+      security: []
+      summary: Xem bảng giá đặt may
+      responses:
+        '200':
+          description: Ảnh bảng giá hiện tại. Khi chưa cập nhật, URL trống và giao diện dùng ảnh mặc định.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TailoringPriceResponse'
+  /admin/tailoring/price-sheet:
+    put:
+      tags: [M12]
+      x-roles: [ADMIN, STAFF]
+      operationId: m12_put_admin_tailoring_price_sheet
+      summary: Cập nhật ảnh bảng giá đặt may
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, version]
+              properties:
+                file: { type: string, format: binary, description: Ảnh JPG hoặc PNG tối đa 5 MB. }
+                version: { type: string, pattern: '^[0-9]{1,10}$' }
+      responses:
+        '200':
+          description: Bảng giá đã cập nhật.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TailoringPriceResponse'
+        '400': { description: Dữ liệu không hợp lệ. }
+        '401': { description: Chưa đăng nhập. }
+        '403': { description: Không có quyền thay bảng giá. }
+        '409': { description: Phiên bản đã thay đổi. }
+        '413': { description: Tệp quá lớn. }
   /admin/tailoring-requests:
     get:
       tags:
@@ -8046,6 +8442,13 @@ paths:
           minimum: 1
           maximum: 100
           default: 20
+      - name: search
+        in: query
+        description: Tìm theo mã yêu cầu, tên, điện thoại hoặc mã đơn KiotViet.
+        schema: { type: string, maxLength: 150 }
+      - name: status
+        in: query
+        schema: { type: string, enum: [NEW, CONTACTED, QUOTED, DEPOSITED, PAID, COMPLETED, CANCELLED] }
   /admin/tailoring-requests/{requestId}:
     get:
       tags:
@@ -9645,18 +10048,18 @@ paths:
   /admin/memberships/history:
     get:
       tags:
-      - M09
+        - M09
       summary: Lịch sử tích lũy toàn hệ thống
       operationId: m09_get_admin_memberships_history
       description: Tìm kiếm và lọc lịch sử tích lũy của tất cả khách hàng theo phạm vi quyền.
       x-module: M09
       x-sequence-diagrams:
-      - SD-14
+        - SD-14
       x-use-cases:
-      - UC-A14
+        - UC-A14
       x-roles:
-      - ADMIN
-      - STAFF
+        - ADMIN
+        - STAFF
       responses:
         '200':
           description: Xử lý thành công.
@@ -9680,32 +10083,32 @@ paths:
                       pagination:
                         $ref: '#/components/schemas/Pagination'
                     required:
-                    - items
-                    - pagination
+                      - items
+                      - pagination
                   traceId:
                     type: string
                     example: req-example-001
                 required:
-                - data
-                - traceId
+                  - data
+                  - traceId
               example:
                 data:
                   items:
-                  - id: '123'
-                    accountId: '45'
-                    customerName: Nguyễn An
-                    email: an@example.com
-                    phone: 0901234567
-                    tier: VIP
-                    syncStatus: CONFIRMED
-                    type: ACCRUAL
-                    spentDelta: 500000
-                    balanceSpent: 20500000
-                    tierBefore: LOYAL
-                    tierAfter: VIP
-                    sourceInvoiceCode: HD-000123
-                    sourceChannel: ONLINE
-                    occurredAt: '2026-12-02T08:00:00Z'
+                    - id: '123'
+                      accountId: '45'
+                      customerName: Nguyễn An
+                      email: an@example.com
+                      phone: 901234567
+                      tier: VIP
+                      syncStatus: CONFIRMED
+                      type: ACCRUAL
+                      spentDelta: 500000
+                      balanceSpent: 20500000
+                      tierBefore: LOYAL
+                      tierAfter: VIP
+                      sourceInvoiceCode: HD-000123
+                      sourceChannel: ONLINE
+                      occurredAt: '2026-12-02T08:00:00Z'
                   pagination:
                     page: 1
                     limit: 20
@@ -9730,88 +10133,84 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
-      - name: q
-        in: query
-        required: false
-        description: Tìm kiếm không phân biệt hoa thường theo tên, email hoặc số điện thoại khách hàng.
-        schema:
-          type: string
-          minLength: 1
-          maxLength: 191
-          example: Nguyễn An
-      - name: tier
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - UNRANKED
-          - LOYAL
-          - VIP
-          - SUPER_VIP
-          example: VIP
-      - name: syncStatus
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - CONFIRMED
-          - PENDING
-          - NEEDS_VERIFICATION
-          example: CONFIRMED
-      - name: type
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - ACCRUAL
-          - RETURN_ADJUSTMENT
-          - TIER_CHANGE
-          - BIRTHDAY_USAGE
-          example: ACCRUAL
-      - name: from
-        in: query
-        required: false
-        description: Ngày phát sinh bắt đầu, bao gồm cả ngày này theo giờ Việt Nam (UTC+07:00).
-        schema:
-          type: string
-          format: date
-          example: '2026-12-01'
-      - name: to
-        in: query
-        required: false
-        description: Ngày phát sinh kết thúc, bao gồm cả ngày này theo giờ Việt Nam (UTC+07:00).
-        schema:
-          type: string
-          format: date
-          example: '2026-12-31'
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          default: 1
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 20
-      - name: sortOrder
-        in: query
-        required: false
-        description: Sắp xếp theo occurredAt.
-        schema:
-          type: string
-          enum:
-          - asc
-          - desc
-          default: desc
+        - name: q
+          in: query
+          required: false
+          description: Tìm kiếm không phân biệt hoa thường theo tên, email hoặc số điện thoại khách hàng.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 191
+            example: Nguyễn An
+        - name: tier
+          in: query
+          required: false
+          schema:
+            type: string
+            example: VIP
+            pattern: ^(UNRANKED|LOYAL|VIP|SUPER_VIP|TIER_[A-Z0-9_]{1,64})$
+        - name: syncStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - CONFIRMED
+              - PENDING
+              - NEEDS_VERIFICATION
+            example: CONFIRMED
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACCRUAL
+              - RETURN_ADJUSTMENT
+              - TIER_CHANGE
+              - BIRTHDAY_USAGE
+            example: ACCRUAL
+        - name: from
+          in: query
+          required: false
+          description: Ngày phát sinh bắt đầu, bao gồm cả ngày này theo giờ Việt Nam (UTC+07:00).
+          schema:
+            type: string
+            format: date
+            example: '2026-12-01'
+        - name: to
+          in: query
+          required: false
+          description: Ngày phát sinh kết thúc, bao gồm cả ngày này theo giờ Việt Nam (UTC+07:00).
+          schema:
+            type: string
+            format: date
+            example: '2026-12-31'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: sortOrder
+          in: query
+          required: false
+          description: Sắp xếp theo occurredAt.
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
   /admin/memberships/{accountId}/history:
     get:
       tags:
@@ -9911,17 +10310,17 @@ paths:
   /admin/membership-policy:
     get:
       tags:
-      - M09
+        - M09
       summary: Xem cấu hình chính sách hiện hành
       operationId: m09_get_admin_membership_policy
       description: Xem cấu hình chính sách hiện hành
       x-module: M09
       x-sequence-diagrams:
-      - SD-14
+        - SD-14
       x-use-cases:
-      - UC-A14
+        - UC-A14
       x-roles:
-      - ADMIN
+        - ADMIN
       responses:
         '200':
           description: Xử lý thành công.
@@ -9941,24 +10340,24 @@ paths:
                     type: string
                     example: req-example-001
                 required:
-                - data
-                - traceId
+                  - data
+                  - traceId
               example:
                 data:
                   version: 3
                   tiers:
-                  - tier: LOYAL
-                    threshold: 10000000
-                    regularDiscountPercent: 5
-                    birthdayDiscountPercent: 10
-                  - tier: VIP
-                    threshold: 20000000
-                    regularDiscountPercent: 10
-                    birthdayDiscountPercent: 15
-                  - tier: SUPER_VIP
-                    threshold: 30000000
-                    regularDiscountPercent: 15
-                    birthdayDiscountPercent: 20
+                    - tier: LOYAL
+                      threshold: 10000000
+                      regularDiscountPercent: 5
+                      birthdayDiscountPercent: 10
+                    - tier: VIP
+                      threshold: 20000000
+                      regularDiscountPercent: 10
+                      birthdayDiscountPercent: 15
+                    - tier: SUPER_VIP
+                      threshold: 30000000
+                      regularDiscountPercent: 15
+                      birthdayDiscountPercent: 20
                   inactivityDowngradeEnabled: true
                   inactivityDowngradeMonths: 6
                 traceId: req-example-001
@@ -9982,17 +10381,21 @@ paths:
           $ref: '#/components/responses/Error503'
     put:
       tags:
-      - M09
+        - M09
       summary: Lưu phiên bản chính sách được phép
       operationId: m09_put_admin_membership_policy
-      description: Giữ mốc 10/20/30 triệu, thường 5/10/15%, sinh nhật 10/15/20%. Sau 6 tháng không phát sinh doanh số mới, hạ đúng một bậc so với hạng tích lũy; không tính lại hóa đơn cũ.
+      description: >-
+        Lưu phiên bản mới với tên hạng, mốc tích lũy và phần trăm ưu đãi tùy chỉnh. Từ 3 đến 30 hạng duy nhất,
+        bắt buộc giữ LOYAL, VIP, SUPER_VIP và mốc tăng dần. Hạng bổ sung dùng mã TIER_[A-Z0-9_]{1,64}. Không xóa
+        hạng đang được hồ sơ khách hàng dùng làm hạng hiệu lực hoặc tích lũy. version phải khớp chính sách hiện
+        hành; reason bắt buộc. Không tính lại hóa đơn cũ.
       x-module: M09
       x-sequence-diagrams:
-      - SD-14
+        - SD-14
       x-use-cases:
-      - UC-A14
+        - UC-A14
       x-roles:
-      - ADMIN
+        - ADMIN
       responses:
         '200':
           description: Xử lý thành công.
@@ -10012,24 +10415,24 @@ paths:
                     type: string
                     example: req-example-001
                 required:
-                - data
-                - traceId
+                  - data
+                  - traceId
               example:
                 data:
                   version: 4
                   tiers:
-                  - tier: LOYAL
-                    threshold: 10000000
-                    regularDiscountPercent: 5
-                    birthdayDiscountPercent: 10
-                  - tier: VIP
-                    threshold: 20000000
-                    regularDiscountPercent: 10
-                    birthdayDiscountPercent: 15
-                  - tier: SUPER_VIP
-                    threshold: 30000000
-                    regularDiscountPercent: 15
-                    birthdayDiscountPercent: 20
+                    - tier: LOYAL
+                      threshold: 10000000
+                      regularDiscountPercent: 5
+                      birthdayDiscountPercent: 10
+                    - tier: VIP
+                      threshold: 20000000
+                      regularDiscountPercent: 10
+                      birthdayDiscountPercent: 15
+                    - tier: SUPER_VIP
+                      threshold: 30000000
+                      regularDiscountPercent: 15
+                      birthdayDiscountPercent: 20
                   inactivityDowngradeEnabled: true
                   inactivityDowngradeMonths: 6
                 traceId: req-example-001
@@ -10060,18 +10463,18 @@ paths:
             example:
               version: 3
               tiers:
-              - tier: LOYAL
-                threshold: 10000000
-                regularDiscountPercent: 5
-                birthdayDiscountPercent: 10
-              - tier: VIP
-                threshold: 20000000
-                regularDiscountPercent: 10
-                birthdayDiscountPercent: 15
-              - tier: SUPER_VIP
-                threshold: 30000000
-                regularDiscountPercent: 15
-                birthdayDiscountPercent: 20
+                - tier: LOYAL
+                  threshold: 10000000
+                  regularDiscountPercent: 5
+                  birthdayDiscountPercent: 10
+                - tier: VIP
+                  threshold: 20000000
+                  regularDiscountPercent: 10
+                  birthdayDiscountPercent: 15
+                - tier: SUPER_VIP
+                  threshold: 30000000
+                  regularDiscountPercent: 15
+                  birthdayDiscountPercent: 20
               reason: Lý do xử lý đã được xác minh
   /admin/in-app-notifications:
     get:
@@ -11229,6 +11632,508 @@ paths:
           format: date
           example: '2026-11-17'
         description: Ngày cuối kỳ, gồm cả ngày này; backend đổi thành [đầu from, đầu ngày sau to) theo Asia/Ho_Chi_Minh.
+  /membership-policy:
+    get:
+      tags:
+        - M09
+      summary: Chính sách thành viên đang áp dụng cho website
+      operationId: m09_get__membership_policy
+      description: Chính sách thành viên đang áp dụng cho website
+      x-module: M09
+      x-roles:
+        - PUBLIC
+      parameters: []
+      responses:
+        '200':
+          description: Xử lý thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PublicMembershipPolicy'
+                  traceId:
+                    type: string
+                required:
+                  - data
+                  - traceId
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security: []
+  /admin/inventory/products:
+    get:
+      tags:
+        - M03
+      summary: Tồn kho tổng hợp theo sản phẩm
+      operationId: m03_get__admin_inventory_products
+      description: >-
+        Tổng hợp số lượng, tác động chờ và đồng bộ trên toàn bộ biến thể; lọc ở cấp sản phẩm trước khi phân
+        trang. Tìm theo tên, mã gốc hoặc SKU.
+      x-module: M03
+      x-roles:
+        - ADMIN
+        - STAFF
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: stockStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - IN_STOCK
+              - OUT_OF_STOCK
+          description: Lọc tồn bán; bỏ trống để lấy tất cả.
+        - name: syncStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - CONFIRMED
+              - NEEDS_RECONCILIATION
+          description: Lọc trạng thái đối chiếu; bỏ trống để lấy tất cả.
+        - name: lastConfirmedFrom
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Ngày đối chiếu gần nhất bắt đầu, bao gồm ngày này (UTC).
+        - name: lastConfirmedTo
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Ngày đối chiếu gần nhất kết thúc, bao gồm ngày này (UTC).
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Xử lý thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/InventoryProduct'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+                    required:
+                      - items
+                      - pagination
+                  traceId:
+                    type: string
+                required:
+                  - data
+                  - traceId
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /admin/size-charts/options:
+    get:
+      tags:
+        - M02
+      summary: Danh sách bảng size để liên kết sản phẩm
+      operationId: m02_get__admin_size_charts_options
+      description: >-
+        Trả id và tên bảng size theo phân trang, gồm cả bảng dùng chung; không yêu cầu phạm vi chỉnh sửa độc
+        quyền.
+      x-module: M02
+      x-roles:
+        - ADMIN
+        - STAFF
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Xử lý thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+                              description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+                              example: '123'
+                            name:
+                              type: string
+                          required:
+                            - id
+                            - name
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+                    required:
+                      - items
+                      - pagination
+                  traceId:
+                    type: string
+                required:
+                  - data
+                  - traceId
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /admin/colors/{colorId}:
+    patch:
+      tags:
+        - M02
+      summary: Cập nhật màu chuẩn
+      operationId: m02_patch__admin_colors_colorId
+      description: >-
+        Cập nhật tên, HEX (null để bỏ màu) và hậu tố SKU. Không đổi hậu tố màu đã có biến thể; tên/hậu tố trùng
+        trả 409.
+      x-module: M02
+      x-roles:
+        - ADMIN
+      parameters:
+        - name: colorId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+            description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+            example: '123'
+      responses:
+        '200':
+          description: Xử lý thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Color'
+                  traceId:
+                    type: string
+                required:
+                  - data
+                  - traceId
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ColorPatch'
+    delete:
+      tags:
+        - M02
+      summary: Xóa màu chưa được sử dụng
+      operationId: m02_delete__admin_colors_colorId
+      description: Xóa màu chưa được sử dụng
+      x-module: M02
+      x-roles:
+        - ADMIN
+      parameters:
+        - name: colorId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+            description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+            example: '123'
+      responses:
+        '204':
+          description: Xóa thành công, không có response body.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /admin/sizes/{code}:
+    patch:
+      tags:
+        - M02
+      summary: Cập nhật tên size và hậu tố SKU
+      operationId: m02_patch__admin_sizes_code
+      description: Không thay đổi mã size. Các ràng buộc tham chiếu và hậu tố SKU được kiểm tra trước khi lưu.
+      x-module: M02
+      x-roles:
+        - ADMIN
+        - STAFF
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9]{1,10}$
+      responses:
+        '200':
+          description: Xử lý thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SizeOption'
+                  traceId:
+                    type: string
+                required:
+                  - data
+                  - traceId
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SizePatch'
+    delete:
+      tags:
+        - M02
+      summary: Xóa size chưa được sử dụng
+      operationId: m02_delete__admin_sizes_code
+      description: Xóa size chưa được sử dụng
+      x-module: M02
+      x-roles:
+        - ADMIN
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9]{1,10}$
+      responses:
+        '204':
+          description: Xóa thành công, không có response body.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /admin/memberships/{accountId}/history/details:
+    get:
+      tags:
+        - M09
+      summary: Chi tiết lịch sử tích lũy của khách hàng theo đơn hàng
+      operationId: m09_get_account_membership_history_details
+      x-roles:
+        - ADMIN
+        - STAFF
+      description: >-
+        Chỉ khách hàng CUSTOMER. Phân trang theo biến động, mới nhất trước. Không ghép đơn theo suy đoán: chỉ
+        lấy orderId liên kết và đúng chủ đơn. Giao dịch offline/điều chỉnh không có đơn online trả products
+        rỗng, orderedAt và productAmount null. Hạng sau giao dịch lấy từ ledger; không cộng dồn lại ở frontend.
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]*$
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Chi tiết tích lũy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AccountLoyaltyDetail'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+                    required:
+                      - items
+                      - pagination
+                  traceId:
+                    type: string
+                required:
+                  - data
+                  - traceId
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
 components:
   securitySchemes:
     BearerAuth:
@@ -11316,6 +12221,129 @@ components:
       description: Phiên bản resource đã đọc, dạng ETag có ngoặc kép; không khớp trả 409 VERSION_CONFLICT theo quy
         ước contract.
   schemas:
+    CareerPatch:
+      type: object
+      minProperties: 1
+      properties:
+        title: {type: string, minLength: 1, maxLength: 120}
+        note: {type: string, maxLength: 500}
+        phone: {type: string, pattern: '^\+?[0-9]{9,15}$'}
+        sortOrder: {type: integer, minimum: 1, maximum: 2147483647}
+        isActive: {type: boolean}
+        sections:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            type: object
+            required: [title, items]
+            properties:
+              title: {type: string, minLength: 1, maxLength: 80}
+              items:
+                type: array
+                minItems: 1
+                maxItems: 30
+                items: {type: string, minLength: 1, maxLength: 500}
+    CareerInput:
+      allOf:
+      - $ref: '#/components/schemas/CareerPatch'
+      - type: object
+        required: [title, note, phone, sortOrder, isActive, sections]
+    Career:
+      allOf:
+      - $ref: '#/components/schemas/CareerInput'
+      - type: object
+        required: [id, updatedAt]
+        properties:
+          id: {type: integer}
+          updatedAt: {type: string, format: date-time}
+    AccountLoyaltyProduct:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        colorName:
+          type: string
+        sizeCode:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        unitPrice:
+          type: integer
+        amount:
+          type: integer
+      required:
+        - id
+        - name
+        - colorName
+        - sizeCode
+        - quantity
+        - unitPrice
+        - amount
+    AccountLoyaltyDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - ACCRUAL
+            - RETURN_ADJUSTMENT
+            - TIER_CHANGE
+            - BIRTHDAY_USAGE
+        occurredAt:
+          type: string
+          format: date-time
+        orderId:
+          type: string
+          nullable: true
+        orderCode:
+          type: string
+          nullable: true
+        orderedAt:
+          type: string
+          format: date-time
+          nullable: true
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountLoyaltyProduct'
+        productAmount:
+          type: integer
+          nullable: true
+          description: >-
+            Tổng netAmount sản phẩm của đơn liên kết, sau giảm giá; không gồm phí vận chuyển. Null nếu không có
+            đơn online liên kết.
+        spentDelta:
+          type: integer
+          description: Số tiền thực tế cộng/trừ tích lũy; âm khi hoàn trả.
+        balanceSpent:
+          type: integer
+          description: Tổng tích lũy đã lưu sau biến động.
+        tierAfter:
+          type: string
+          nullable: true
+        tierName:
+          type: string
+          nullable: true
+          description: Tên hiển thị hiện hành của mã hạng sau biến động.
+      required:
+        - id
+        - type
+        - occurredAt
+        - orderId
+        - orderCode
+        - orderedAt
+        - products
+        - productAmount
+        - spentDelta
+        - balanceSpent
+        - tierAfter
+        - tierName
     Address:
       type: object
       properties:
@@ -11700,7 +12728,7 @@ components:
       properties:
         id:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
           description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
           example: '123'
         name:
@@ -11711,7 +12739,7 @@ components:
           example: ao-dai
         parentId:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
           description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
           example: '123'
           nullable: true
@@ -11724,12 +12752,19 @@ components:
           minimum: 1
           example: 3
           description: Phiên bản đã đọc; backend tăng khi cập nhật thành công.
+        sortOrder:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          description: Thứ tự hiển thị tăng dần.
+          example: 0
       required:
-      - id
-      - name
-      - slug
-      - isVisible
-      - version
+        - id
+        - name
+        - slug
+        - isVisible
+        - version
+        - sortOrder
     CategoryCreate:
       type: object
       properties:
@@ -11743,17 +12778,23 @@ components:
           example: ao-dai
         parentId:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
           description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
           example: '123'
           nullable: true
         isVisible:
           type: boolean
           example: true
+        sortOrder:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          description: Thứ tự hiển thị tăng dần.
+          example: 0
       required:
-      - name
-      - slug
-      - isVisible
+        - name
+        - slug
+        - isVisible
       additionalProperties: false
     CategoryPatch:
       type: object
@@ -11774,15 +12815,21 @@ components:
           example: ao-dai
         parentId:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
           description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
           example: '123'
           nullable: true
         isVisible:
           type: boolean
           example: true
+        sortOrder:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          description: Thứ tự hiển thị tăng dần.
+          example: 0
       required:
-      - version
+        - version
       additionalProperties: false
       minProperties: 2
     ColorCreateRequest:
@@ -11795,24 +12842,23 @@ components:
           example: Đỏ
         skuSuffix:
           type: string
-          pattern: '^[A-Za-z0-9]{1,10}$'
-          description: Hậu tố ASCII dùng để sinh SKU; backend chuẩn hóa thành chữ in hoa.
+          pattern: ^[A-Za-z0-9]{1,10}$
+          description: Mã SKU riêng của màu. Mặc định lấy tên màu in hoa không dấu, tối đa 10 ký tự, thêm số khi trùng.
           example: DO
         hex:
           type: string
-          pattern: '^#[0-9A-Fa-f]{6}$'
+          pattern: ^#[0-9A-Fa-f]{6}$
           description: Mã màu HEX tùy chọn để giao diện hiển thị mẫu màu.
           example: '#C62828'
       required:
-      - name
-      - skuSuffix
+        - name
       additionalProperties: false
     Color:
       type: object
       properties:
         id:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
           description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
           example: '123'
         name:
@@ -11820,22 +12866,23 @@ components:
           example: Đỏ
         skuSuffix:
           type: string
+          description: Mã SKU riêng của màu, độc lập với mã biến thể sản phẩm.
           example: DO
         hex:
           type: string
           nullable: true
-          pattern: '^#[0-9A-Fa-f]{6}$'
+          pattern: ^#[0-9A-Fa-f]{6}$
           example: '#C62828'
         groupId:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
           description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
           example: '123'
       required:
-      - id
-      - name
-      - skuSuffix
-      - groupId
+        - id
+        - name
+        - skuSuffix
+        - groupId
     SizeCreateRequest:
       type: object
       properties:
@@ -11856,12 +12903,11 @@ components:
           minLength: 1
           maxLength: 10
           pattern: '^[A-Za-z0-9]{1,10}$'
-          description: Hậu tố ghép vào SKU; backend chuẩn hóa thành chữ in hoa.
+          description: Hậu tố tạm mặc định là mã size.
           example: L
       required:
       - code
       - name
-      - skuSuffix
       additionalProperties: false
     SizeOption:
       type: object
@@ -12052,7 +13098,7 @@ components:
       properties:
         id:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
           description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
           example: '123'
         name:
@@ -12064,9 +13110,17 @@ components:
         baseCode:
           type: string
           example: AD10005
+        additionalSkus:
+          type: array
+          maxItems: 100
+          description: Các mã bổ sung sau mã gốc để chọn SKU cho ảnh.
+          items:
+            type: string
+            maxLength: 80
+          example: [VA05353]
         categoryId:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
           description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
           example: '123'
         price:
@@ -12112,9 +13166,9 @@ components:
         status:
           type: string
           enum:
-          - ACTIVE
-          - HIDDEN
-          - DISCONTINUED
+            - ACTIVE
+            - HIDDEN
+            - DISCONTINUED
           example: ACTIVE
         imageFileIds:
           type: array
@@ -12122,7 +13176,7 @@ components:
           description: Tương thích ngược; ảnh không được gắn với màu. Dùng images để gắn từng ảnh với màu.
           items:
             type: string
-            pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
             description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
             example: '123'
         images:
@@ -12138,9 +13192,9 @@ components:
         availability:
           type: string
           enum:
-          - AVAILABLE
-          - OUT_OF_STOCK
-          - UNAVAILABLE
+            - AVAILABLE
+            - OUT_OF_STOCK
+            - UNAVAILABLE
           example: AVAILABLE
         variants:
           type: array
@@ -12152,24 +13206,31 @@ components:
           minimum: 1
           example: 3
           description: Phiên bản đã đọc; backend tăng khi cập nhật thành công.
+        sizeChartId:
+          type: string
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+          description: ID bảng size riêng của sản phẩm; patch null để bỏ liên kết riêng và dùng bảng theo danh mục.
+          example: '123'
+          nullable: true
       required:
-      - id
-      - name
-      - slug
-      - baseCode
-      - categoryId
-      - price
-      - salePrice
-      - discountPercent
-      - isNew
-      - isBestSeller
-      - isWishlisted
-      - status
-      - imageFileIds
-      - images
-      - colors
-      - availability
-      - version
+        - id
+        - name
+        - slug
+        - baseCode
+        - categoryId
+        - price
+        - salePrice
+        - discountPercent
+        - isNew
+        - isBestSeller
+        - isWishlisted
+        - status
+        - imageFileIds
+        - images
+        - colors
+        - availability
+        - version
+        - sizeChartId
     RecentlyViewedRecordRequest:
       type: object
       properties:
@@ -12207,9 +13268,17 @@ components:
           type: string
           minLength: 1
           example: AD10005
+        additionalSkus:
+          type: array
+          maxItems: 100
+          description: Các mã bổ sung sau mã gốc để chọn SKU cho ảnh.
+          items:
+            type: string
+            maxLength: 80
+          example: [VA05353]
         categoryId:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
           description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
           example: '123'
         price:
@@ -12248,29 +13317,36 @@ components:
           description: Tương thích ngược; không gắn ảnh với màu. Không gửi cùng images.
           items:
             type: string
-            pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
             description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
             example: '123'
         images:
           type: array
-          description: Thứ tự ảnh trong danh sách quyết định thứ tự hiển thị. Mỗi màu tối đa 5 ảnh; không giới hạn tổng số ảnh.
+          description: >-
+            Thứ tự ảnh trong danh sách quyết định thứ tự hiển thị. Mỗi màu tối đa 5 ảnh; không giới hạn tổng số
+            ảnh.
           items:
             $ref: '#/components/schemas/ProductImageInput'
         status:
           type: string
           enum:
-          - ACTIVE
-          - HIDDEN
-          - DISCONTINUED
+            - ACTIVE
+            - HIDDEN
+            - DISCONTINUED
           example: ACTIVE
           description: STAFF được chọn ACTIVE khi tạo để sản phẩm hiển thị ngay trên website.
+        sizeChartId:
+          type: string
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+          description: ID bảng size riêng của sản phẩm; patch null để bỏ liên kết riêng và dùng bảng theo danh mục.
+          example: '123'
       required:
-      - name
-      - slug
-      - baseCode
-      - categoryId
-      - price
-      - status
+        - name
+        - slug
+        - baseCode
+        - categoryId
+        - price
+        - status
       additionalProperties: false
     ProductPatch:
       type: object
@@ -12293,9 +13369,17 @@ components:
           type: string
           minLength: 1
           example: AD10005
+        additionalSkus:
+          type: array
+          maxItems: 100
+          description: Các mã bổ sung sau mã gốc để chọn SKU cho ảnh.
+          items:
+            type: string
+            maxLength: 80
+          example: [VA05353]
         categoryId:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
           description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
           example: '123'
         price:
@@ -12331,7 +13415,7 @@ components:
           description: Tương thích ngược; thay toàn bộ ảnh nhưng không gắn ảnh với màu. Không gửi cùng images.
           items:
             type: string
-            pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+            pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
             description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
             example: '123'
         images:
@@ -12342,17 +13426,32 @@ components:
         status:
           type: string
           enum:
-          - ACTIVE
-          - HIDDEN
-          - DISCONTINUED
+            - ACTIVE
+            - HIDDEN
+            - DISCONTINUED
           example: ACTIVE
+        sizeChartId:
+          type: string
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+          description: ID bảng size riêng của sản phẩm; patch null để bỏ liên kết riêng và dùng bảng theo danh mục.
+          example: '123'
+          nullable: true
       required:
-      - version
+        - version
       additionalProperties: false
       minProperties: 2
     ProductImageInput:
       type: object
       properties:
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: SKU nhập hoặc chọn cho màu của ảnh. Gửi cùng sizeCode. Tồn kho chỉ được xác nhận từ KiotViet.
+        sizeCode:
+          type: string
+          pattern: '^[A-Za-z0-9]{1,10}$'
+          description: Size của biến thể khi gắn SKU cho ảnh.
         fileId:
           type: string
           pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
@@ -12370,6 +13469,12 @@ components:
     ProductImage:
       type: object
       properties:
+        sku:
+          type: string
+          description: SKU của biến thể được chọn trong trang quản trị.
+        sizeCode:
+          type: string
+          description: Size của biến thể được chọn trong trang quản trị.
         fileId:
           type: string
           pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
@@ -12473,23 +13578,30 @@ components:
         availability:
           type: string
           enum:
-          - AVAILABLE
-          - OUT_OF_STOCK
-          - UNAVAILABLE
+            - AVAILABLE
+            - OUT_OF_STOCK
+            - UNAVAILABLE
           example: AVAILABLE
+        sizeChartId:
+          type: string
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+          description: ID bảng size riêng của sản phẩm; patch null để bỏ liên kết riêng và dùng bảng theo danh mục.
+          example: '123'
+          nullable: true
       required:
-      - id
-      - name
-      - slug
-      - price
-      - salePrice
-      - discountPercent
-      - isNew
-      - isBestSeller
-      - isWishlisted
-      - images
-      - colors
-      - availability
+        - id
+        - name
+        - slug
+        - price
+        - salePrice
+        - discountPercent
+        - isNew
+        - isBestSeller
+        - isWishlisted
+        - images
+        - colors
+        - availability
+        - sizeChartId
     VariantCreate:
       type: object
       properties:
@@ -12506,7 +13618,7 @@ components:
       - colorId
       - sizeCode
       additionalProperties: false
-      description: SKU được backend tạo từ mã gốc và hậu tố màu/size chuẩn, không nhận SKU tự đặt từ client.
+      description: Hệ thống cấp SKU tạm khi tạo biến thể và tự cập nhật theo SKU KiotViet khi liên kết thành công.
     VariantPatch:
       type: object
       properties:
@@ -12557,7 +13669,7 @@ components:
       properties:
         id:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
           description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
           example: '123'
         name:
@@ -12566,18 +13678,19 @@ components:
         scopeType:
           type: string
           enum:
-          - PRODUCT
-          - GROUP
+            - PRODUCT
+            - GROUP
           example: PRODUCT
         scopeId:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
-          description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+          description: Null nếu bảng chưa liên kết sản phẩm/danh mục; bảng này vẫn đọc và chỉnh sửa được.
           example: '123'
+          nullable: true
         unit:
           type: string
           enum:
-          - cm
+            - cm
           example: cm
         rows:
           type: array
@@ -12593,14 +13706,18 @@ components:
           minimum: 1
           example: 3
           description: Phiên bản đã đọc; backend tăng khi cập nhật thành công.
+        sharedScope:
+          type: boolean
+          description: Có giá trị true khi bảng đang dùng chung nhiều sản phẩm/danh mục; có thể vắng khi chỉ có một liên kết.
+          example: true
       required:
-      - id
-      - name
-      - scopeType
-      - scopeId
-      - unit
-      - rows
-      - version
+        - id
+        - name
+        - scopeType
+        - scopeId
+        - unit
+        - rows
+        - version
     SizeChartCreate:
       type: object
       properties:
@@ -12610,18 +13727,20 @@ components:
         scopeType:
           type: string
           enum:
-          - PRODUCT
-          - GROUP
+            - PRODUCT
+            - GROUP
           example: PRODUCT
         scopeId:
           type: string
-          pattern: '^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$'
-          description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+          description: >-
+            Bắt buộc với GROUP. Có thể bỏ qua với PRODUCT để tạo bảng trước sản phẩm, liên kết sau qua
+            sizeChartId.
           example: '123'
         unit:
           type: string
           enum:
-          - cm
+            - cm
           example: cm
         rows:
           type: array
@@ -12632,11 +13751,10 @@ components:
           type: string
           example: Đối chiếu số đo cơ thể.
       required:
-      - name
-      - scopeType
-      - scopeId
-      - unit
-      - rows
+        - name
+        - scopeType
+        - unit
+        - rows
       additionalProperties: false
     SizeChartPatch:
       type: object
@@ -13223,9 +14341,8 @@ components:
           minimum: 0
           example: 30000
           description: >-
-            Phí giao hàng: 25.000đ cho các quận trung tâm TP.HCM gần cửa hàng
-            Quận 6; 30.000đ cho khu vực còn lại. Miễn phí khi tiền hàng sau
-            giảm giá lớn hơn 1.000.000đ.
+            Phí giao hàng: 25.000đ cho các quận trung tâm TP.HCM gần cửa hàng Quận 6; 30.000đ cho khu vực còn lại.
+            Miễn phí khi tiền hàng sau giảm giá lớn hơn 1.000.000đ.
         totalAmount:
           type: integer
           format: int64
@@ -13234,15 +14351,15 @@ components:
         currency:
           type: string
           enum:
-          - VND
+            - VND
           example: VND
         promotionType:
           type: string
           enum:
-          - NONE
-          - VOUCHER
-          - MEMBER
-          - BIRTHDAY
+            - NONE
+            - VOUCHER
+            - MEMBER
+            - BIRTHDAY
           example: MEMBER
         promotionPercent:
           type: number
@@ -13251,26 +14368,22 @@ components:
           example: 10
         membershipTier:
           type: string
-          enum:
-          - UNRANKED
-          - LOYAL
-          - VIP
-          - SUPER_VIP
           example: VIP
+          pattern: ^(UNRANKED|LOYAL|VIP|SUPER_VIP|TIER_[A-Z0-9_]{1,64})$
         requiresVerification:
           type: boolean
           example: false
       required:
-      - id
-      - checkoutContextId
-      - items
-      - subtotal
-      - discountAmount
-      - shippingFee
-      - totalAmount
-      - currency
-      - promotionType
-      - requiresVerification
+        - id
+        - checkoutContextId
+        - items
+        - subtotal
+        - discountAmount
+        - shippingFee
+        - totalAmount
+        - currency
+        - promotionType
+        - requiresVerification
     OrderCreate:
       type: object
       properties:
@@ -14353,27 +15466,40 @@ components:
           exclusiveMinimum: true
           minimum: 0
           nullable: true
-          description: Dài quần, chỉ dùng cho form ôm.
+          description: Dài quần cho form ôm hoặc may quần.
           example: 95
+        legOpeningWidthCm:
+          type: number
+          format: float
+          exclusiveMinimum: true
+          minimum: 0
+          description: Độ rộng ống (cm), chỉ dùng khi may quần.
+          example: 22.5
         heightCm:
           type: number
+          nullable: true
           format: float
           exclusiveMinimum: true
           minimum: 0
           example: 160
         weightKg:
           type: number
+          nullable: true
           format: float
           exclusiveMinimum: true
           minimum: 0
           example: 50
-      required:
-      - heightCm
-      - weightKg
+      anyOf:
+      - maxProperties: 0
+      - required: [heightCm, weightKg]
+      - required: [waistCm, legOpeningWidthCm, pantsLengthCm]
       additionalProperties: false
     TailoringReferenceImage:
       type: object
       properties:
+        kind:
+          type: string
+          enum: [SAMPLE, FABRIC]
         fileId:
           type: string
           pattern: ^[1-9][0-9]*$
@@ -14396,6 +15522,10 @@ components:
     TailoringCreate:
       type: object
       properties:
+        address:
+          type: string
+          minLength: 1
+          maxLength: 500
         fullName:
           type: string
           minLength: 1
@@ -14418,7 +15548,8 @@ components:
           enum:
           - FITTED
           - STRAIGHT
-          description: FITTED là form ôm; STRAIGHT là form suông.
+          - PANTS
+          description: PANTS chỉ nhận vòng eo, độ rộng ống và dài quần. FITTED cần đủ 13 số đo. STRAIGHT nhận size hoặc đủ vòng ngực, vòng eo, chiều cao và cân nặng.
           example: STRAIGHT
         size:
           type: string
@@ -14429,7 +15560,7 @@ components:
           - L
           - XL
           - XXL
-          description: Bắt buộc với form suông; không dùng với form ôm.
+          description: Chỉ dùng cho form suông khi may theo size. Gửi measurements rỗng khi chọn size.
           example: M
         fabricSource:
           type: string
@@ -14442,10 +15573,19 @@ components:
           type: string
           format: email
           example: khach@example.com
+        referenceImageKinds:
+          type: array
+          description: Theo đúng thứ tự của referenceImageFileIds. Cần từ 1 đến 5 ảnh mẫu (SAMPLE) và từ 1 đến 5 ảnh vải (FABRIC).
+          minItems: 2
+          maxItems: 10
+          items:
+            type: string
+            enum: [SAMPLE, FABRIC]
         referenceImageFileIds:
           type: array
           description: ID ảnh đã tải qua POST /uploads với purpose TAILORING_REFERENCE; backend kiểm tra quyền sở hữu và trạng thái tệp.
-          maxItems: 3
+          minItems: 2
+          maxItems: 10
           uniqueItems: true
           items:
             type: string
@@ -14466,8 +15606,27 @@ components:
       - quantity
       - fitType
       - fabricSource
+      - address
+      - referenceImageFileIds
+      - referenceImageKinds
       - measurements
       additionalProperties: false
+    TailoringGuideVideo:
+      type: object
+      properties:
+        source: { type: string, nullable: true, description: Mã YouTube hoặc đường dẫn MP4 }
+        version: { type: integer, minimum: 0 }
+    TailoringPriceResponse:
+      type: object
+      required: [data, traceId]
+      properties:
+        traceId: { type: string }
+        data:
+          type: object
+          required: [url, version]
+          properties:
+            url: { type: string, nullable: true }
+            version: { type: integer, minimum: 0 }
     Tailoring:
       type: object
       properties:
@@ -14506,6 +15665,7 @@ components:
           enum:
           - FITTED
           - STRAIGHT
+          - PANTS
           example: STRAIGHT
         size:
           type: string
@@ -14529,9 +15689,13 @@ components:
           example: khach@example.com
         measurements:
           $ref: '#/components/schemas/TailoringMeasurements'
+        address:
+          type: string
+          nullable: true
+          maxLength: 500
         referenceImages:
           type: array
-          maxItems: 3
+          maxItems: 10
           items:
             $ref: '#/components/schemas/TailoringReferenceImage'
         note:
@@ -14545,9 +15709,15 @@ components:
           - NEW
           - CONTACTED
           - QUOTED
+          - DEPOSITED
+          - PAID
           - COMPLETED
           - CANCELLED
           example: NEW
+        quoteAmount: { type: integer, nullable: true, minimum: 1, maximum: 999999999999 }
+        expectedCompletionDate: { type: string, format: date, nullable: true }
+        paidAmount: { type: integer, minimum: 0 }
+        simulated: { type: boolean, description: Khoản thanh toán đặt may là giao dịch giả lập. }
         consultationContent:
           type: string
           nullable: true
@@ -14628,9 +15798,13 @@ components:
           - NEW
           - CONTACTED
           - QUOTED
+          - DEPOSITED
+          - PAID
           - CANCELLED
           example: CONTACTED
           description: Bỏ trường này để giữ nguyên trạng thái hiện tại.
+        quoteAmount: { type: integer, minimum: 1, maximum: 999999999999 }
+        expectedCompletionDate: { type: string, format: date, nullable: true, description: Ngày dự kiến hoàn thành. Gửi null để xóa ngày. }
         consultationContent:
           type: string
           minLength: 1
@@ -14643,7 +15817,10 @@ components:
           example: Giá dự kiến 2.500.000đ.
       required:
       - version
-      - consultationContent
+      anyOf:
+      - required: [consultationContent]
+      - required: [quoteAmount]
+      - required: [expectedCompletionDate]
       additionalProperties: false
       description: Hoàn tất chỉ qua liên kết đơn KiotViet đã xác minh, không cập nhật trực tiếp COMPLETED.
     TailoringHistoryItem:
@@ -14663,6 +15840,7 @@ components:
           - REQUEST_CREATED
           - CONSULTATION_UPDATED
           - QUOTE_RECORDED
+          - QUOTE_ADJUSTED
           - KIOT_ORDER_LINKED
           - CANCELLED
           example: CONSULTATION_UPDATED
@@ -14672,6 +15850,8 @@ components:
           - NEW
           - CONTACTED
           - QUOTED
+          - DEPOSITED
+          - PAID
           - COMPLETED
           - CANCELLED
           example: CONTACTED
@@ -14735,12 +15915,8 @@ components:
       properties:
         tier:
           type: string
-          enum:
-          - UNRANKED
-          - LOYAL
-          - VIP
-          - SUPER_VIP
           example: LOYAL
+          pattern: ^(UNRANKED|LOYAL|VIP|SUPER_VIP|TIER_[A-Z0-9_]{1,64})$
         accumulatedRevenue:
           type: integer
           format: int64
@@ -14761,17 +15937,17 @@ components:
         syncStatus:
           type: string
           enum:
-          - CONFIRMED
-          - PENDING
-          - NEEDS_VERIFICATION
+            - CONFIRMED
+            - PENDING
+            - NEEDS_VERIFICATION
           example: CONFIRMED
         birthdayUseStatus:
           type: string
           enum:
-          - NOT_USED
-          - RESERVED
-          - USED
-          - PENDING_VERIFICATION
+            - NOT_USED
+            - RESERVED
+            - USED
+            - PENDING_VERIFICATION
           example: NOT_USED
         lastQualifiedTransactionAt:
           type: string
@@ -14779,11 +15955,11 @@ components:
           example: '2026-11-17T07:00:00Z'
           nullable: true
       required:
-      - tier
-      - accumulatedRevenue
-      - regularDiscountPercent
-      - birthdayDiscountPercent
-      - syncStatus
+        - tier
+        - accumulatedRevenue
+        - regularDiscountPercent
+        - birthdayDiscountPercent
+        - syncStatus
     MembershipHistory:
       type: object
       properties:
@@ -14846,29 +16022,25 @@ components:
         phone:
           type: string
           nullable: true
-          example: 0901234567
+          example: 901234567
         tier:
           type: string
-          enum:
-          - UNRANKED
-          - LOYAL
-          - VIP
-          - SUPER_VIP
           example: VIP
+          pattern: ^(UNRANKED|LOYAL|VIP|SUPER_VIP|TIER_[A-Z0-9_]{1,64})$
         syncStatus:
           type: string
           enum:
-          - CONFIRMED
-          - PENDING
-          - NEEDS_VERIFICATION
+            - CONFIRMED
+            - PENDING
+            - NEEDS_VERIFICATION
           example: CONFIRMED
         type:
           type: string
           enum:
-          - ACCRUAL
-          - RETURN_ADJUSTMENT
-          - TIER_CHANGE
-          - BIRTHDAY_USAGE
+            - ACCRUAL
+            - RETURN_ADJUSTMENT
+            - TIER_CHANGE
+            - BIRTHDAY_USAGE
           example: ACCRUAL
         spentDelta:
           type: integer
@@ -14884,22 +16056,14 @@ components:
           description: Tổng doanh số tích lũy sau biến động, bằng VND nguyên.
         tierBefore:
           type: string
-          enum:
-          - UNRANKED
-          - LOYAL
-          - VIP
-          - SUPER_VIP
           nullable: true
           example: LOYAL
+          pattern: ^(UNRANKED|LOYAL|VIP|SUPER_VIP|TIER_[A-Z0-9_]{1,64})$
         tierAfter:
           type: string
-          enum:
-          - UNRANKED
-          - LOYAL
-          - VIP
-          - SUPER_VIP
           nullable: true
           example: VIP
+          pattern: ^(UNRANKED|LOYAL|VIP|SUPER_VIP|TIER_[A-Z0-9_]{1,64})$
         sourceInvoiceCode:
           type: string
           nullable: true
@@ -14907,8 +16071,8 @@ components:
         sourceChannel:
           type: string
           enum:
-          - ONLINE
-          - OFFLINE
+            - ONLINE
+            - OFFLINE
           nullable: true
           example: ONLINE
         occurredAt:
@@ -14916,46 +16080,52 @@ components:
           format: date-time
           example: '2026-12-02T08:00:00Z'
       required:
-      - id
-      - accountId
-      - customerName
-      - tier
-      - syncStatus
-      - type
-      - spentDelta
-      - balanceSpent
-      - occurredAt
+        - id
+        - accountId
+        - customerName
+        - tier
+        - syncStatus
+        - type
+        - spentDelta
+        - balanceSpent
+        - occurredAt
     MembershipTierRule:
       type: object
       properties:
         tier:
           type: string
-          enum:
-          - LOYAL
-          - VIP
-          - SUPER_VIP
-          example: LOYAL
+          pattern: ^(LOYAL|VIP|SUPER_VIP|TIER_[A-Z0-9_]{1,64})$
+          example: TIER_DIAMOND
         threshold:
           type: integer
           format: int64
           minimum: 0
           example: 350000
           description: VND nguyên, không dùng số thực.
+          maximum: 99999999999999
         regularDiscountPercent:
           type: number
           minimum: 0
           maximum: 100
           example: 5
+          multipleOf: 0.01
         birthdayDiscountPercent:
           type: number
           minimum: 0
           maximum: 100
           example: 10
+          multipleOf: 0.01
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Tên hiển thị; trim trước khi lưu. Không thay đổi mã hạng.
+          example: Khách hàng Diamond
       required:
-      - tier
-      - threshold
-      - regularDiscountPercent
-      - birthdayDiscountPercent
+        - tier
+        - threshold
+        - regularDiscountPercent
+        - birthdayDiscountPercent
     MembershipPolicy:
       type: object
       properties:
@@ -14970,20 +16140,21 @@ components:
           items:
             $ref: '#/components/schemas/MembershipTierRule'
           minItems: 3
-          maxItems: 3
+          maxItems: 30
           example:
-          - tier: LOYAL
-            threshold: 10000000
-            regularDiscountPercent: 5
-            birthdayDiscountPercent: 10
-          - tier: VIP
-            threshold: 20000000
-            regularDiscountPercent: 10
-            birthdayDiscountPercent: 15
-          - tier: SUPER_VIP
-            threshold: 30000000
-            regularDiscountPercent: 15
-            birthdayDiscountPercent: 20
+            - tier: LOYAL
+              threshold: 10000000
+              regularDiscountPercent: 5
+              birthdayDiscountPercent: 10
+            - tier: VIP
+              threshold: 20000000
+              regularDiscountPercent: 10
+              birthdayDiscountPercent: 15
+            - tier: SUPER_VIP
+              threshold: 30000000
+              regularDiscountPercent: 15
+              birthdayDiscountPercent: 20
+          description: Từ 3 đến 30 hạng, mã duy nhất; giữ LOYAL, VIP, SUPER_VIP; thứ tự mốc tích lũy tăng dần.
         birthdayWindowDaysBefore:
           type: integer
           format: int64
@@ -15005,20 +16176,20 @@ components:
         inactivityDowngradeEnabled:
           type: boolean
           enum:
-          - true
+            - true
           example: true
         inactivityDowngradeMonths:
           type: integer
           format: int32
           enum:
-          - 6
+            - 6
           example: 6
           description: Số tháng không phát sinh doanh số mới trước khi hạ đúng một bậc.
       required:
-      - version
-      - tiers
-      - inactivityDowngradeEnabled
-      - inactivityDowngradeMonths
+        - version
+        - tiers
+        - inactivityDowngradeEnabled
+        - inactivityDowngradeMonths
     MembershipPolicyUpdate:
       type: object
       properties:
@@ -15033,31 +16204,36 @@ components:
           items:
             $ref: '#/components/schemas/MembershipTierRule'
           minItems: 3
-          maxItems: 3
+          maxItems: 30
           example:
-          - tier: LOYAL
-            threshold: 10000000
-            regularDiscountPercent: 5
-            birthdayDiscountPercent: 10
-          - tier: VIP
-            threshold: 20000000
-            regularDiscountPercent: 10
-            birthdayDiscountPercent: 15
-          - tier: SUPER_VIP
-            threshold: 30000000
-            regularDiscountPercent: 15
-            birthdayDiscountPercent: 20
+            - tier: LOYAL
+              threshold: 10000000
+              regularDiscountPercent: 5
+              birthdayDiscountPercent: 10
+            - tier: VIP
+              threshold: 20000000
+              regularDiscountPercent: 10
+              birthdayDiscountPercent: 15
+            - tier: SUPER_VIP
+              threshold: 30000000
+              regularDiscountPercent: 15
+              birthdayDiscountPercent: 20
+          description: Từ 3 đến 30 hạng, mã duy nhất; giữ LOYAL, VIP, SUPER_VIP; thứ tự mốc tích lũy tăng dần.
         reason:
           type: string
           minLength: 1
           maxLength: 2000
           example: Lý do xử lý đã được xác minh
       required:
-      - version
-      - tiers
-      - reason
+        - version
+        - tiers
+        - reason
       additionalProperties: false
-      description: Cấu hình khớp chính sách hiện hành; quy tắc hạ một bậc sau 6 tháng không có doanh số mới được áp dụng tự động.
+      description: >-
+        Lưu phiên bản mới với tên hạng, mốc tích lũy và phần trăm ưu đãi tùy chỉnh. Từ 3 đến 30 hạng duy nhất, bắt
+        buộc giữ LOYAL, VIP, SUPER_VIP và mốc tăng dần. Hạng bổ sung dùng mã TIER_[A-Z0-9_]{1,64}. Không xóa hạng
+        đang được hồ sơ khách hàng dùng làm hạng hiệu lực hoặc tích lũy. version phải khớp chính sách hiện hành;
+        reason bắt buộc. Không tính lại hóa đơn cũ.
     ReturnLineRequest:
       type: object
       properties:
@@ -16718,8 +17894,9 @@ components:
       enum:
       - HOME_HERO
       - HOME_AO_DAI
-      - HOME_GALLERY
-      description: Vị trí hiển thị banner trên trang chủ.
+      - HOME_COLLECTION
+      - ABOUT
+      description: Vị trí hiển thị banner trên trang chủ hoặc trang Giới thiệu.
       example: HOME_HERO
     Banner:
       type: object
@@ -17393,7 +18570,248 @@ components:
       - minPrice
       - maxPrice
       - maxDiscountPercent
+    PublicMembershipPolicy:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+          example: 3
+          description: Phiên bản đã đọc; backend tăng khi cập nhật thành công.
+        tiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/MembershipTierRule'
+          minItems: 3
+          maxItems: 30
+          example:
+            - tier: LOYAL
+              threshold: 10000000
+              regularDiscountPercent: 5
+              birthdayDiscountPercent: 10
+            - tier: VIP
+              threshold: 20000000
+              regularDiscountPercent: 10
+              birthdayDiscountPercent: 15
+            - tier: SUPER_VIP
+              threshold: 30000000
+              regularDiscountPercent: 15
+              birthdayDiscountPercent: 20
+          description: Từ 3 đến 30 hạng, mã duy nhất; giữ LOYAL, VIP, SUPER_VIP; thứ tự mốc tích lũy tăng dần.
+        inactivityDowngradeEnabled:
+          type: boolean
+        inactivityDowngradeMonths:
+          type: integer
+          minimum: 1
+        birthdayWindowDaysBefore:
+          type: integer
+          minimum: 0
+        birthdayWindowDaysAfter:
+          type: integer
+          minimum: 0
+        unrankedBirthdayThreshold:
+          type: integer
+          minimum: 0
+        unrankedBirthdayDiscountPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+      required:
+        - version
+        - tiers
+        - inactivityDowngradeEnabled
+        - inactivityDowngradeMonths
+        - birthdayWindowDaysBefore
+        - birthdayWindowDaysAfter
+        - unrankedBirthdayThreshold
+        - unrankedBirthdayDiscountPercent
+    InventoryProduct:
+      type: object
+      properties:
+        productId:
+          type: string
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+          description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+          example: '123'
+        productName:
+          type: string
+        baseCode:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+        availableQuantity:
+          type: integer
+          minimum: 0
+        pendingEffectCount:
+          type: integer
+          minimum: 0
+        syncStatus:
+          type: string
+          enum:
+            - CONFIRMED
+            - PENDING
+            - NEEDS_RECONCILIATION
+          example: CONFIRMED
+        lastConfirmedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - productId
+        - productName
+        - baseCode
+        - imageUrl
+        - availableQuantity
+        - pendingEffectCount
+        - syncStatus
+        - lastConfirmedAt
+    AdminProductVariant:
+      type: object
+      properties:
+        manualSku:
+          type: boolean
+          description: Biến thể có SKU do người quản trị nhập. Khi chưa liên kết, chỉ tra cứu đúng mã này.
+        id:
+          type: string
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+          description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+          example: '123'
+        version:
+          type: integer
+          minimum: 1
+        colorId:
+          type: string
+          pattern: ^(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])$
+          description: ID nội bộ dạng chuỗi Int32 trong phạm vi 1–2147483647.
+          example: '123'
+        colorName:
+          type: string
+        colorHex:
+          type: string
+          nullable: true
+        sizeCode:
+          type: string
+        sizeName:
+          type: string
+        sku:
+          type: string
+        price:
+          type: integer
+          nullable: true
+        isActive:
+          type: boolean
+        quantity:
+          type: integer
+          minimum: 0
+        sourceQuantity:
+          type: integer
+          minimum: 0
+          nullable: true
+          readOnly: true
+          description: Tồn kho tại chi nhánh KiotViet được cấu hình. Null khi chưa có dữ liệu nguồn.
+        syncStatus:
+          type: string
+          enum:
+            - CONFIRMED
+            - PENDING
+            - NEEDS_RECONCILIATION
+          example: CONFIRMED
+      required:
+        - id
+        - version
+        - colorId
+        - colorName
+        - colorHex
+        - sizeCode
+        - sizeName
+        - sku
+        - price
+        - isActive
+        - quantity
+        - sourceQuantity
+        - syncStatus
+    AdminProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/Product'
+        - type: object
+          properties:
+            variants:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminProductVariant'
+          required:
+            - variants
+    ColorPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        skuSuffix:
+          type: string
+          pattern: ^[A-Za-z0-9]{1,10}$
+        hex:
+          type: string
+          nullable: true
+          pattern: ^#[0-9A-Fa-f]{6}$
+    SizePatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        skuSuffix:
+          type: string
+          pattern: ^[A-Za-z0-9]{1,10}$
+    AdminProductListItem:
+      allOf:
+        - $ref: '#/components/schemas/Product'
+        - type: object
+          properties:
+            categoryName:
+              type: string
+            inventoryTotal:
+              type: integer
+              minimum: 0
+            sizes:
+              type: array
+              items:
+                type: string
+          required:
+            - categoryName
+            - inventoryTotal
+            - sizes
   responses:
+    CareerList:
+      description: Danh sách tin tuyển dụng
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              traceId: {type: string}
+              data:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Career'
+    CareerResult:
+      description: Tin tuyển dụng đã lưu
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              traceId: {type: string}
+              data:
+                $ref: '#/components/schemas/Career'
     Error400:
       description: Dữ liệu đầu vào không hợp lệ.
       content:

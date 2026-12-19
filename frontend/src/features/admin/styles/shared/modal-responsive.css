@@ -1,0 +1,14 @@
+@media (max-width: 560px) {
+  .admin-category-modal-backdrop {
+    padding: 12px;
+  }
+  .admin-category-modal {
+    max-height: calc(100dvh - 24px);
+  }
+  .admin-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-modal-footer > button {
+    flex: 1;
+  }
+}

@@ -105,9 +105,11 @@ const db = {
     findMany: jest.fn(
       async ({
         where,
+        include,
         skip = 0,
         take = 20,
       }: {
+        include?: { _count: { select: { products: boolean } } };
         where?: {
           isActive?: boolean;
         };
@@ -128,7 +130,10 @@ const db = {
 
         return items
           .slice(skip, skip + take)
-          .map((row) => ({ ...row }));
+          .map((row) => ({
+            ...row,
+            ...(include?._count.select.products && { _count: { products: row.id === 3 ? 2 : 0 } }),
+          }));
       },
     ),
 
@@ -568,6 +573,7 @@ describe('BE-02 Categories HTTP E2E', () => {
       expect(
         result.body.data.items,
       ).toHaveLength(3);
+      expect(result.body.data.items[0]).not.toHaveProperty('productCount');
 
       expect(result.body).toMatchObject({
         data: {
@@ -635,6 +641,10 @@ describe('BE-02 Categories HTTP E2E', () => {
       expect(
         result.body.data.items,
       ).toHaveLength(3);
+      expect(result.body.data.items).toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: '3', productCount: 2 }),
+        expect.objectContaining({ id: '4', productCount: 0 }),
+      ]));
     },
   );
 

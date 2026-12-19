@@ -1,0 +1,111 @@
+@layer components {
+  .admin-banner-cropper {
+    display: grid;
+    width: 100%;
+    gap: 12px;
+    padding: 10px;
+    background: #fafafa;
+  }
+  .admin-banner-crop-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 12 / 5;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #e9eaec;
+    cursor: grab;
+    touch-action: none;
+  }
+  .admin-banner-crop-frame:focus-visible {
+    outline: 2px solid #b31f29;
+    outline-offset: 2px;
+  }
+  .admin-banner-crop-frame--dragging {
+    cursor: grabbing;
+  }
+  .admin-banner-crop-frame > img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    max-width: none;
+    object-fit: initial;
+    pointer-events: none;
+    user-select: none;
+    transform-origin: center;
+    will-change: transform;
+  }
+  .admin-banner-crop-guide {
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 70%);
+    pointer-events: none;
+  }
+  .admin-banner-crop-guide::before,
+  .admin-banner-crop-guide::after {
+    content: "";
+    position: absolute;
+    border: solid rgb(255 255 255 / 52%);
+  }
+  .admin-banner-crop-guide::before { inset: 0 33.333%; border-width: 0 1px; }
+  .admin-banner-crop-guide::after { inset: 33.333% 0; border-width: 1px 0; }
+  .admin-banner-crop-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .admin-banner-crop-controls > span {
+    color: #6b7280;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .admin-banner-crop-controls > label {
+    display: flex;
+    min-width: 180px;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    color: #4b5563;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .admin-banner-crop-controls input[type="range"] {
+    min-width: 100px;
+    flex: 1;
+    accent-color: #b31f29;
+    cursor: pointer;
+  }
+  .admin-banner-crop-nudge {
+    display: inline-flex;
+    overflow: hidden;
+    border: 1px solid #d8d8d8;
+    border-radius: 6px;
+  }
+  .admin-banner-crop-nudge button,
+  .admin-banner-crop-reset {
+    min-width: 32px;
+    min-height: 32px;
+    border: 0;
+    background: #fff;
+    color: #3f3f46;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .admin-banner-crop-nudge button + button {
+    border-left: 1px solid #e4e4e7;
+  }
+  .admin-banner-crop-nudge button:focus-visible,
+  .admin-banner-crop-reset:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 2px solid #b31f29;
+    outline-offset: -2px;
+  }
+  .admin-banner-crop-reset {
+    border: 1px solid #d8d8d8;
+    border-radius: 6px;
+    padding: 0 12px;
+  }
+}

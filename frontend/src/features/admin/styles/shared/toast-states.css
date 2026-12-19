@@ -1,0 +1,13 @@
+@media (prefers-reduced-motion: reduce) {
+  .admin-success-toast-progress {
+    animation: none;
+  }
+}
+
+@layer components {
+  .admin-toast--error { border-left-color: #c32632; }
+  .admin-toast--error .admin-success-toast-icon { color: #c32632; }
+  .admin-toast--error > button:focus-visible { outline-color: #c32632; }
+  .admin-toast-retry { margin-top: 8px; font-size: 11px; text-decoration: underline; cursor: pointer; }
+  .admin-success-toast-content { overflow-wrap: anywhere; }
+}

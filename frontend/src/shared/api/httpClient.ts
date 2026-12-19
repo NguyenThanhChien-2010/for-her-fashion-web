@@ -1,10 +1,5 @@
-import axios from "axios";
+import * as session from "@/features/auth/model/auth.session";
 import { env } from "@/shared/config/env";
+import { createHttpClients } from "./createHttpClients";
 
-export const httpClient = axios.create({
-  baseURL: env.apiBaseUrl,
-  headers: {
-    Accept: "application/json",
-  },
-  timeout: 15_000,
-});
+export const { httpClient } = createHttpClients(env.apiBaseUrl, session);

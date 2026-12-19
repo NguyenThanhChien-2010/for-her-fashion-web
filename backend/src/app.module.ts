@@ -26,6 +26,7 @@ import { MembershipModule } from "./modules/membership/membership.module";
 import { PrismaModule } from "./modules/prisma/prisma.module";
 import { UploadsModule } from "./modules/uploads/uploads.module";
 import { BannersModule } from "./modules/banners/banners.module";
+import { CareersModule } from "./modules/careers/careers.module";
 import { VouchersModule } from "./modules/vouchers/vouchers.module";
 import { OrdersModule } from "./modules/orders/orders.module";
 import { KiotVietModule } from "./modules/kiotviet/kiotviet.module";
@@ -143,6 +144,7 @@ import { TailoringModule } from "./modules/tailoring/tailoring.module";
 
     // M15: Homepage banners
     BannersModule,
+    CareersModule,
   ],
 
   controllers: [AppController],

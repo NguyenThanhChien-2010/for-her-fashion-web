@@ -1,3 +1,4 @@
+import { PublicMembershipPolicyController } from './public-membership-policy.controller';
 import { Module } from '@nestjs/common';
 
 import { PrismaModule } from '../prisma/prisma.module';
@@ -11,7 +12,7 @@ import { MembershipInactivityService } from './inactivity/membership-inactivity.
 
 @Module({
   imports: [PrismaModule],
-  controllers: [MembershipController, AdminMembershipController],
+  controllers: [MembershipController, AdminMembershipController, PublicMembershipPolicyController],
   providers: [
     MembershipService,
     MembershipPolicyService,

@@ -13,7 +13,6 @@ import {
   lockMemberProfile,
   lowerMembershipTier,
   membershipInactivityCutoff,
-  membershipTiers,
   tierCode,
   tierNames,
 } from '../membership.rules';
@@ -136,13 +135,15 @@ export class MembershipInactivityService
     if (!lastRevenue || lastRevenue.occurredAt.getTime() > cutoff.getTime()) {
       return false;
     }
+    const policy = await this.policies.getCurrent(tx);
+    const tierOrder = ["UNRANKED", ...policy.tiers.map((tier) => tier.tier)];
     const originalTier = tierCode(profile.accumulatedTier?.name);
     const effectiveTier = tierCode(profile.tier?.name);
-    const downgradedTier = lowerMembershipTier(originalTier);
+    const downgradedTier = lowerMembershipTier(originalTier, tierOrder);
     if (
       !downgradedTier ||
-      membershipTiers.indexOf(effectiveTier) <=
-        membershipTiers.indexOf(downgradedTier)
+      tierOrder.indexOf(effectiveTier) <=
+        tierOrder.indexOf(downgradedTier)
     ) {
       return false;
     }
@@ -210,7 +211,7 @@ export class MembershipInactivityService
   ): Promise<number | null> {
     if (tier === 'UNRANKED') return null;
     const row = await tx.membershipTier.findFirst({
-      where: { name: { in: tierNames[tier] } },
+      where: { name: { in: tierNames[tier] ?? [tier] } },
       orderBy: { id: 'asc' },
       select: { id: true },
     });

@@ -4,22 +4,25 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-} from '@nestjs/common';
-import { Banner, Prisma, UserRole } from '@prisma/client';
-import { apiErrorPayload, ErrorCode } from '../../common/errors/api-error';
+} from "@nestjs/common";
+import { Banner, Prisma, UserRole } from "@prisma/client";
+import { apiErrorPayload, ErrorCode } from "../../common/errors/api-error";
 import {
   hashIdempotencyRequest,
   IdempotencyService,
-} from '../../common/services/idempotency.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { BannerPositionValue } from './banner.constants';
-import { BannerCreateDto } from './dto/banner-create.dto';
-import { BannerPatchDto } from './dto/banner-patch.dto';
-import { AdminBannerQueryDto, PublicBannerQueryDto } from './dto/banner-query.dto';
-import { BannerResponseDto } from './dto/banner-response.dto';
+} from "../../common/services/idempotency.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { BannerPositionValue } from "./banner.constants";
+import { BannerCreateDto } from "./dto/banner-create.dto";
+import { BannerPatchDto } from "./dto/banner-patch.dto";
+import {
+  AdminBannerQueryDto,
+  PublicBannerQueryDto,
+} from "./dto/banner-query.dto";
+import { BannerResponseDto } from "./dto/banner-response.dto";
 
 type BannerWithFile = Banner & { file: { storageKey: string } };
-type FileLookupClient = Pick<Prisma.TransactionClient, 'file'>;
+type FileLookupClient = Pick<Prisma.TransactionClient, "file">;
 
 export interface BannerRequester {
   id: string | number;
@@ -49,7 +52,7 @@ export class BannersService {
         ...(query.position ? { position: query.position } : {}),
       },
       include: bannerInclude,
-      orderBy: [{ position: 'asc' }, { sortOrder: 'asc' }, { id: 'asc' }],
+      orderBy: [{ position: "asc" }, { sortOrder: "asc" }, { id: "asc" }],
     });
 
     return banners.map((banner) => this.toResponse(banner));
@@ -69,7 +72,7 @@ export class BannersService {
         include: bannerInclude,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: [{ position: 'asc' }, { sortOrder: 'asc' }, { id: 'asc' }],
+        orderBy: [{ position: "asc" }, { sortOrder: "asc" }, { id: "asc" }],
       }),
       this.prisma.banner.count({ where }),
     ]);
@@ -104,7 +107,7 @@ export class BannersService {
       const result = await this.idempotency.execute(
         String(requester.id),
         idempotencyKey,
-        'admin.banners.create',
+        "admin.banners.create",
         async (tx) => {
           await this.assertBannerFile(tx, fileId);
           const banner = await tx.banner.create({
@@ -116,14 +119,17 @@ export class BannersService {
           await tx.auditLog.create({
             data: {
               actorId,
-              action: 'BANNER_CREATE',
-              entityType: 'Banner',
+              action: "BANNER_CREATE",
+              entityType: "Banner",
               entityId: String(banner.id),
               after: response as unknown as Prisma.JsonObject,
             },
           });
 
-          return { statusCode: 201, data: response as unknown as Prisma.JsonObject };
+          return {
+            statusCode: 201,
+            data: response as unknown as Prisma.JsonObject,
+          };
         },
         hashIdempotencyRequest({ ...normalized, fileId }),
       );
@@ -165,13 +171,26 @@ export class BannersService {
           data,
           include: bannerInclude,
         });
+        if (updated.position !== existing.position) {
+          const remaining = await tx.banner.findMany({
+            where: { position: existing.position },
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+            select: { id: true, sortOrder: true },
+          });
+          for (const [index, row] of remaining.entries()) {
+            if (row.sortOrder === index) continue;
+            await tx.banner.update({ where: { id: row.id }, data: { sortOrder: index } });
+            await tx.auditLog.create({ data: { actorId, action: "BANNER_REORDER", entityType: "Banner",
+              entityId: String(row.id), before: { sortOrder: row.sortOrder }, after: { sortOrder: index } } });
+          }
+        }
         const response = this.toResponse(updated);
 
         await tx.auditLog.create({
           data: {
             actorId,
-            action: 'BANNER_UPDATE',
-            entityType: 'Banner',
+            action: "BANNER_UPDATE",
+            entityType: "Banner",
             entityId: String(id),
             before: this.toResponse(existing) as unknown as Prisma.JsonObject,
             after: response as unknown as Prisma.JsonObject,
@@ -202,8 +221,8 @@ export class BannersService {
       await tx.auditLog.create({
         data: {
           actorId,
-          action: 'BANNER_DELETE',
-          entityType: 'Banner',
+          action: "BANNER_DELETE",
+          entityType: "Banner",
           entityId: String(id),
           before: this.toResponse(banner) as unknown as Prisma.JsonObject,
           after: { deleted: true },
@@ -212,53 +231,79 @@ export class BannersService {
     });
   }
 
-  private normalizeCreate(dto: BannerCreateDto): Omit<Prisma.BannerUncheckedCreateInput, 'fileId'> {
+  private normalizeCreate(
+    dto: BannerCreateDto,
+  ): Omit<Prisma.BannerUncheckedCreateInput, "fileId"> {
     return {
       buttonText: this.normalizeNullable(dto.buttonText),
       linkUrl: this.normalizeNullable(dto.linkUrl),
       position: dto.position,
       sortOrder: dto.sortOrder ?? 0,
       isActive: dto.isActive ?? true,
+      cropX: dto.cropX ?? 0.5,
+      cropY: dto.cropY ?? 0.5,
+      cropZoom: dto.cropZoom ?? 1,
     };
   }
 
-  private normalizePatch(dto: BannerPatchDto): Prisma.BannerUncheckedUpdateInput {
+  private normalizePatch(
+    dto: BannerPatchDto,
+  ): Prisma.BannerUncheckedUpdateInput {
     const data: Prisma.BannerUncheckedUpdateInput = {};
-    if (dto.buttonText !== undefined) data.buttonText = this.normalizeNullable(dto.buttonText);
-    if (dto.linkUrl !== undefined) data.linkUrl = this.normalizeNullable(dto.linkUrl);
+    if (dto.buttonText !== undefined)
+      data.buttonText = this.normalizeNullable(dto.buttonText);
+    if (dto.linkUrl !== undefined)
+      data.linkUrl = this.normalizeNullable(dto.linkUrl);
     if (dto.position !== undefined) data.position = dto.position;
     if (dto.sortOrder !== undefined) data.sortOrder = dto.sortOrder;
     if (dto.isActive !== undefined) data.isActive = dto.isActive;
+    if (dto.cropX !== undefined) data.cropX = dto.cropX;
+    if (dto.cropY !== undefined) data.cropY = dto.cropY;
+    if (dto.cropZoom !== undefined) data.cropZoom = dto.cropZoom;
     return data;
   }
 
   private assertPatchHasChanges(dto: BannerPatchDto): void {
     const fields: Array<keyof BannerPatchDto> = [
-      'fileId',
-      'buttonText',
-      'linkUrl',
-      'position',
-      'sortOrder',
-      'isActive',
+      "fileId",
+      "buttonText",
+      "linkUrl",
+      "position",
+      "sortOrder",
+      "isActive",
+      "cropX",
+      "cropY",
+      "cropZoom",
     ];
     if (!fields.some((field) => dto[field] !== undefined)) {
       throw new BadRequestException(
-        apiErrorPayload(ErrorCode.VALIDATION_ERROR, 'Cần có ít nhất một trường cập nhật.'),
+        apiErrorPayload(
+          ErrorCode.VALIDATION_ERROR,
+          "Cần có ít nhất một trường cập nhật.",
+        ),
       );
     }
   }
 
-  private async assertBannerFile(client: FileLookupClient, fileId: number): Promise<void> {
+  private async assertBannerFile(
+    client: FileLookupClient,
+    fileId: number,
+  ): Promise<void> {
     const file = await client.file.findUnique({
       where: { id: fileId },
       select: { purpose: true },
     });
     if (!file) {
-      throw new NotFoundException(apiErrorPayload(ErrorCode.NOT_FOUND, 'Tệp ảnh không tồn tại.'));
+      throw new NotFoundException(
+        apiErrorPayload(ErrorCode.NOT_FOUND, "Tệp ảnh không tồn tại."),
+      );
     }
-    if (file.purpose !== 'BANNER') {
+    if (file.purpose !== "BANNER") {
       throw new ConflictException(
-        apiErrorPayload(ErrorCode.CONFLICT, 'Tệp phải được tải lên với purpose BANNER.'),
+        apiErrorPayload(
+          ErrorCode.CONFLICT,
+          "Tệp phải được tải lên với purpose BANNER.",
+        ),
       );
     }
   }
@@ -267,12 +312,17 @@ export class BannersService {
     return {
       id: String(banner.id),
       fileId: String(banner.fileId),
-      imageUrl: `/uploads/${banner.file.storageKey}`,
+      imageUrl: banner.file.storageKey.startsWith("assets/about/")
+        ? `/${banner.file.storageKey}`
+        : `/uploads/${banner.file.storageKey}`,
       buttonText: banner.buttonText,
       linkUrl: banner.linkUrl,
       position: banner.position as BannerPositionValue,
       sortOrder: banner.sortOrder,
       isActive: banner.isActive,
+      cropX: banner.cropX,
+      cropY: banner.cropY,
+      cropZoom: banner.cropZoom,
       createdAt: banner.createdAt.toISOString(),
       updatedAt: banner.updatedAt.toISOString(),
     };
@@ -286,43 +336,66 @@ export class BannersService {
 
   private parseId(value: string): number {
     if (!/^[1-9][0-9]*$/.test(value)) {
-      throw new BadRequestException(apiErrorPayload(ErrorCode.VALIDATION_ERROR, 'ID không hợp lệ.'));
+      throw new BadRequestException(
+        apiErrorPayload(ErrorCode.VALIDATION_ERROR, "ID không hợp lệ."),
+      );
     }
     const id = Number(value);
     if (!Number.isSafeInteger(id) || id > 2147483647) {
-      throw new BadRequestException(apiErrorPayload(ErrorCode.VALIDATION_ERROR, 'ID vượt phạm vi cho phép.'));
+      throw new BadRequestException(
+        apiErrorPayload(
+          ErrorCode.VALIDATION_ERROR,
+          "ID vượt phạm vi cho phép.",
+        ),
+      );
     }
     return id;
   }
 
   private assertManager(requester: BannerRequester): void {
-    if (requester.role !== UserRole.ADMIN && requester.role !== UserRole.STAFF) {
+    if (
+      requester.role !== UserRole.ADMIN &&
+      requester.role !== UserRole.STAFF
+    ) {
       throw new ForbiddenException(
-        apiErrorPayload(ErrorCode.FORBIDDEN, 'Bạn không có quyền quản lý banner.'),
+        apiErrorPayload(
+          ErrorCode.FORBIDDEN,
+          "Bạn không có quyền quản lý banner.",
+        ),
       );
     }
   }
 
   private assertAdmin(requester: BannerRequester): void {
     if (requester.role !== UserRole.ADMIN) {
-      throw new ForbiddenException(apiErrorPayload(ErrorCode.FORBIDDEN, 'Chỉ ADMIN được xóa banner.'));
+      throw new ForbiddenException(
+        apiErrorPayload(ErrorCode.FORBIDDEN, "Chỉ ADMIN được xóa banner."),
+      );
     }
   }
 
   private notFound(): never {
-    throw new NotFoundException(apiErrorPayload(ErrorCode.NOT_FOUND, 'Banner không tồn tại.'));
+    throw new NotFoundException(
+      apiErrorPayload(ErrorCode.NOT_FOUND, "Banner không tồn tại."),
+    );
   }
 
   private handleDatabaseError(error: unknown): void {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return;
-    if (error.code === 'P2003') {
+    if (error.code === "P2003") {
       throw new ConflictException(
-        apiErrorPayload(ErrorCode.CONFLICT, 'Tệp banner không hợp lệ hoặc đang được tham chiếu.'),
+        apiErrorPayload(
+          ErrorCode.CONFLICT,
+          "Tệp banner không hợp lệ hoặc đang được tham chiếu.",
+        ),
       );
     }
-    if (error.code === 'P2034') {
+    if (error.code === "P2034") {
       throw new ConflictException(
-        apiErrorPayload(ErrorCode.CONFLICT, 'Có cập nhật đồng thời. Vui lòng thử lại.'),
+        apiErrorPayload(
+          ErrorCode.CONFLICT,
+          "Có cập nhật đồng thời. Vui lòng thử lại.",
+        ),
       );
     }
   }

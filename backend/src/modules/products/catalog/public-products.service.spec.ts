@@ -28,6 +28,7 @@ describe('BE-02 PublicProductsService', () => {
     slug: 'ao-so-mi-cong-khai',
     baseCode: 'ASM-PUBLIC-003',
     categoryId: 4,
+    sizeChartId: null,
     description: 'Sản phẩm đang bán',
     productDetails: 'Chi tiết sản phẩm đang bán',
     price: new Prisma.Decimal(350000),
@@ -47,6 +48,9 @@ describe('BE-02 PublicProductsService', () => {
     ],
     variants: [
       {
+        id: 31,
+        sku: 'ASM-PUBLIC-003-M',
+        sizeCode: 'M',
         colorId: 1,
         color: { id: 1, name: 'Đỏ', hex: '#C62828' },
         inventory: { quantity: 8, syncStatus: SyncState.CONFIRMED },
@@ -82,6 +86,21 @@ describe('BE-02 PublicProductsService', () => {
   // PART 1 - PUBLIC PRODUCT DETAIL
   // ==========================================
 
+  it('DETAIL: giữ mã và màu của biến thể hết hàng', async () => {
+    const product = makeProduct();
+    prisma.product.findFirst.mockResolvedValueOnce({
+      ...product, baseCode: 'VA05352', additionalSkus: ['VA05353'],
+      variants: [product.variants[0], {
+        ...product.variants[0], id: 32, sku: 'VA05353', colorId: 2,
+        color: { id: 2, name: 'Đen', hex: '#000000' },
+        inventory: { quantity: 0, syncStatus: SyncState.CONFIRMED },
+      }],
+    });
+    const result = await service.findOne('3');
+    expect(result.additionalSkus).toEqual(['VA05353']);
+    expect(result.colors).toMatchObject([{ available: true }, { name: 'Đen', available: false }]);
+  });
+
   it('DETAIL: lấy sản phẩm ACTIVE thành công', async () => {
     const result = await service.findOne('3');
 
@@ -91,6 +110,7 @@ describe('BE-02 PublicProductsService', () => {
       slug: 'ao-so-mi-cong-khai',
       baseCode: 'ASM-PUBLIC-003',
       categoryId: '4',
+      sizeChartId: null,
       description: 'Sản phẩm đang bán',
       productDetails: 'Chi tiết sản phẩm đang bán',
       price: 350000,
@@ -114,6 +134,15 @@ describe('BE-02 PublicProductsService', () => {
           id: '1',
           name: 'Đỏ',
           hex: '#C62828',
+          available: true,
+        },
+      ],
+      variants: [
+        {
+          id: '31',
+          sku: 'ASM-PUBLIC-003-M',
+          sizeCode: 'M',
+          colorId: '1',
           available: true,
         },
       ],
@@ -193,6 +222,9 @@ describe('BE-02 PublicProductsService', () => {
       items: [
         {
           id: '3',
+          baseCode: 'ASM-PUBLIC-003',
+          categoryId: '4',
+          sizeChartId: null,
           name: 'Áo sơ mi công khai',
           slug: 'ao-so-mi-cong-khai',
           price: 350000,
@@ -214,6 +246,15 @@ describe('BE-02 PublicProductsService', () => {
               id: '1',
               name: 'Đỏ',
               hex: '#C62828',
+              available: true,
+            },
+          ],
+          variants: [
+            {
+              id: '31',
+              sku: 'ASM-PUBLIC-003-M',
+              sizeCode: 'M',
+              colorId: '1',
               available: true,
             },
           ],

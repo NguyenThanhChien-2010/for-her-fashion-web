@@ -431,7 +431,7 @@ describe('BE-02 SizeChartsService - PATCH', () => {
     expect(tx.category.updateMany).toHaveBeenCalledWith({
       where: {
         id: 5,
-        sizeChartId: null,
+        OR: [{ sizeChartId: null }, { sizeChartId: 3 }],
       },
       data: {
         sizeChartId: 3,
@@ -567,5 +567,28 @@ describe('BE-02 SizeChartsService - PATCH', () => {
     expect(tx.product.updateMany).not.toHaveBeenCalled();
     expect(tx.category.updateMany).not.toHaveBeenCalled();
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+  it('updates shared chart measurements without detaching products or categories', async () => {
+    const shared = { ...currentChart, products: [{ id: 3 }, { id: 4 }], categories: [{ id: 5 }] };
+    tx.sizeChart.findUnique.mockReset()
+      .mockResolvedValueOnce(shared)
+      .mockResolvedValueOnce({ ...updatedChart, products: shared.products, categories: shared.categories });
+    await expect(service.patch('3', { version: 1, scopeType: 'GROUP', scopeId: '5', rows: validRows }))
+      .resolves.toMatchObject({ sharedScope: true, scopeType: 'GROUP', scopeId: '5' });
+    expect(tx.product.updateMany).not.toHaveBeenCalled();
+    expect(tx.category.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('allows changing a shared category scope while preserving linked products', async () => {
+    const shared = { ...currentChart, products: [{ id: 3 }, { id: 4 }], categories: [{ id: 5 }] };
+    tx.sizeChart.findUnique.mockReset().mockResolvedValueOnce(shared)
+      .mockResolvedValueOnce({ ...updatedChart, products: shared.products, categories: [{ id: 6 }] });
+    tx.category.findUnique.mockResolvedValue({ id: 6, sizeChartId: null });
+    await expect(service.patch('3', { version: 1, scopeType: 'GROUP', scopeId: '6', rows: validRows }))
+      .resolves.toMatchObject({ sharedScope: true, scopeType: 'GROUP', scopeId: '6' });
+    expect(tx.product.updateMany).not.toHaveBeenCalled();
+    expect(tx.category.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 5, sizeChartId: 3 }, data: { sizeChartId: null },
+    }));
   });
 });

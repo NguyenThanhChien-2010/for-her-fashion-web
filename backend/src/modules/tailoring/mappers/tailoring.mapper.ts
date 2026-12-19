@@ -3,6 +3,7 @@ import { Prisma, TailoringStatus } from "@prisma/client";
 import {
   TAILORING_FABRIC_SOURCES,
   TAILORING_FIT_TYPES,
+  PANTS_MEASUREMENTS,
   TAILORING_SIZES,
   type TailoringFabricSource,
   type TailoringFitType,
@@ -21,16 +22,20 @@ export interface TailoringMeasurements {
   waistLengthCm: number | null;
   garmentLengthCm: number | null;
   pantsLengthCm: number | null;
-  heightCm: number;
-  weightKg: number;
+  legOpeningWidthCm?: number | null;
+  heightCm: number | null;
+  weightKg: number | null;
 }
 
 export interface TailoringDetails {
+  expectedCompletionDate?: string | null;
   fitType: TailoringFitType;
   size: TailoringSize | null;
   fabricSource: TailoringFabricSource;
+  address?: string | null;
   measurements: TailoringMeasurements;
   referenceImageFileIds: number[];
+  referenceImageKinds?: ("SAMPLE" | "FABRIC")[];
   consultationContent: string | null;
   quoteResult: string | null;
 }
@@ -42,6 +47,7 @@ export interface TailoringFile {
 }
 
 export interface TailoringRecord {
+  payments?: readonly { id: number }[];
   id: number;
   code: string;
   userId: number;
@@ -56,6 +62,8 @@ export interface TailoringRecord {
   createdAt: Date;
   kiotOrderCode: string | null;
   kiotLinkVerifiedAt: Date | null;
+  quoteAmount?: Prisma.Decimal | null;
+  paidAmount?: Prisma.Decimal;
   version: number;
 }
 
@@ -63,6 +71,8 @@ export type TailoringHistoryAction =
   | "REQUEST_CREATED"
   | "CONSULTATION_UPDATED"
   | "QUOTE_RECORDED"
+  | "QUOTE_ADJUSTED"
+  | "PAYMENT_RECEIVED"
   | "KIOT_ORDER_LINKED"
   | "CANCELLED";
 
@@ -77,8 +87,9 @@ export interface TailoringHistorySnapshot {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+// Earlier requests serialized nested Prisma.JsonNull values as the string "JsonNull".
 const nullableString = (value: unknown): string | null =>
-  typeof value === "string" ? value : null;
+  typeof value === "string" && value !== "JsonNull" ? value : null;
 
 const positiveNumber = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) && value > 0
@@ -98,7 +109,7 @@ function enumValue<T extends string>(
 }
 
 function nullableSize(value: unknown): TailoringSize | null {
-  if (value === undefined || value === null || value === Prisma.JsonNull) {
+  if (value === undefined || value === null || value === Prisma.JsonNull || value === "JsonNull") {
     return null;
   }
   if (
@@ -110,6 +121,14 @@ function nullableSize(value: unknown): TailoringSize | null {
   throw new TypeError("Tailoring size is invalid.");
 }
 
+export function parseConsultation(value: Prisma.JsonValue | null) {
+  const source = isObject(value) ? value : {};
+  return {
+    consultationContent: nullableString(source.consultationContent),
+    quoteResult: nullableString(source.quoteResult),
+  };
+}
+
 export function parseTailoringDetails(
   value: Prisma.JsonValue | null,
 ): TailoringDetails {
@@ -119,7 +138,13 @@ export function parseTailoringDetails(
     : {};
   const heightCm = positiveNumber(rawMeasurements.heightCm);
   const weightKg = positiveNumber(rawMeasurements.weightKg);
-  if (heightCm === null || weightKg === null) {
+  const fitType = enumValue(source.fitType, TAILORING_FIT_TYPES, "FITTED");
+  const size = nullableSize(source.size);
+  const bySize = fitType === "STRAIGHT" && size !== null && Object.values(rawMeasurements).every(value => value == null);
+  const invalid = fitType === "PANTS"
+    ? PANTS_MEASUREMENTS.some(key => positiveNumber(rawMeasurements[key]) === null)
+    : !bySize && (heightCm === null || weightKg === null);
+  if (invalid) {
     throw new TypeError("Tailoring measurements are missing or invalid.");
   }
   const rawFileIds = Array.isArray(source.referenceImageFileIds)
@@ -128,10 +153,11 @@ export function parseTailoringDetails(
   const referenceImageFileIds = rawFileIds.filter(
     (id): id is number => Number.isSafeInteger(id) && Number(id) > 0,
   );
+  const kinds = source.referenceImageKinds;
   return {
     // Defaults keep requests created before this contract extension readable.
-    fitType: enumValue(source.fitType, TAILORING_FIT_TYPES, "FITTED"),
-    size: nullableSize(source.size),
+    fitType,
+    size,
     fabricSource: enumValue(
       source.fabricSource,
       TAILORING_FABRIC_SOURCES,
@@ -149,12 +175,18 @@ export function parseTailoringDetails(
       waistLengthCm: positiveNumber(rawMeasurements.waistLengthCm),
       garmentLengthCm: positiveNumber(rawMeasurements.garmentLengthCm),
       pantsLengthCm: positiveNumber(rawMeasurements.pantsLengthCm),
+      ...(fitType === "PANTS" && { legOpeningWidthCm: positiveNumber(rawMeasurements.legOpeningWidthCm) }),
       heightCm,
       weightKg,
     },
     referenceImageFileIds,
-    consultationContent: nullableString(source.consultationContent),
-    quoteResult: nullableString(source.quoteResult),
+    ...(Array.isArray(kinds) && kinds.length === rawFileIds.length &&
+      kinds.length === referenceImageFileIds.length &&
+      kinds.every((kind): kind is "SAMPLE" | "FABRIC" => kind === "SAMPLE" || kind === "FABRIC")
+      ? { referenceImageKinds: kinds } : {}),
+    ...parseConsultation(value),
+    expectedCompletionDate: nullableString(source.expectedCompletionDate),
+    address: nullableString(source.address),
   };
 }
 
@@ -163,12 +195,15 @@ export function toTailoringDetailsJson(
 ): Prisma.InputJsonObject {
   return {
     fitType: details.fitType,
-    size: details.size ?? Prisma.JsonNull,
+    size: details.size,
     fabricSource: details.fabricSource,
+    address: details.address ?? null,
     measurements: details.measurements,
     referenceImageFileIds: details.referenceImageFileIds,
-    consultationContent: details.consultationContent ?? Prisma.JsonNull,
-    quoteResult: details.quoteResult ?? Prisma.JsonNull,
+    ...(details.referenceImageKinds && { referenceImageKinds: details.referenceImageKinds }),
+    consultationContent: details.consultationContent,
+    quoteResult: details.quoteResult,
+    expectedCompletionDate: details.expectedCompletionDate ?? null,
   } as unknown as Prisma.InputJsonObject;
 }
 
@@ -184,18 +219,20 @@ export function mapTailoring(
     fullName: request.fullName,
     phone: request.phone,
     email: request.email ?? "",
+    address: details.address ?? null,
     garmentType: request.garmentType,
     quantity: request.quantity,
     fitType: details.fitType,
     size: details.size,
     fabricSource: details.fabricSource,
     measurements: details.measurements,
-    referenceImages: details.referenceImageFileIds.flatMap((fileId) => {
+    referenceImages: details.referenceImageFileIds.flatMap((fileId, index) => {
       const file = files.get(fileId);
       return file
         ? [
             {
               fileId: String(file.id),
+              ...(details.referenceImageKinds && { kind: details.referenceImageKinds[index] }),
               mimeType: file.mimeType,
               url: `/uploads/${file.storageKey}`,
             },
@@ -204,6 +241,10 @@ export function mapTailoring(
     }),
     note: request.description || null,
     status: request.status,
+    quoteAmount: request.quoteAmount?.toNumber() ?? null,
+    expectedCompletionDate: details.expectedCompletionDate ?? null,
+    paidAmount: request.paidAmount?.toNumber() ?? 0,
+    simulated: !!request.payments?.length,
     consultationContent: details.consultationContent,
     quoteResult: details.quoteResult,
     createdAt: request.createdAt.toISOString(),
@@ -233,6 +274,8 @@ export function parseHistorySnapshot(
     "REQUEST_CREATED",
     "CONSULTATION_UPDATED",
     "QUOTE_RECORDED",
+    "QUOTE_ADJUSTED",
+    "PAYMENT_RECEIVED",
     "KIOT_ORDER_LINKED",
     "CANCELLED",
   ];

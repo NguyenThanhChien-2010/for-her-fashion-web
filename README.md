@@ -15,6 +15,15 @@ Monorepo của hệ thống For Her Fashion, gồm backend NestJS, khu vực fro
 
 ## Chạy backend local
 
+**Prisma baseline 20261218000000.** Database trống dùng `prisma migrate deploy` như bên dưới.
+Với database đã có dữ liệu từ lịch sử cũ, hãy sao lưu và kiểm tra đủ 25 migration
+đến `20261218170000_tailoring_payments` trước khi khởi động backend mới.
+Nếu còn thiếu, dùng bản code cũ để áp dụng các migration còn lại trước.
+Sau khi xác minh schema trùng với baseline, chạy
+`npx prisma migrate resolve --applied 20261218000000_baseline` trong `backend`
+trên đúng database đó để tránh chạy lại SQL khởi tạo. Database local đã đồng bộ
+với baseline thì bỏ qua bước này. Giữ nguyên file baseline và tạo migration mới cho các thay đổi tiếp theo.
+
 Khởi động MySQL từ repository root:
 
 ```bash

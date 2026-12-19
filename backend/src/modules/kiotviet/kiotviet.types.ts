@@ -14,6 +14,7 @@ export interface KiotVietPage<T> {
   total: number;
   pageSize: number;
   data: T[];
+  removeId?: number[];
 }
 
 export interface KiotVietBranch {
@@ -84,7 +85,27 @@ export interface KiotVietProduct {
   id: number;
   code: string;
   name: string;
-  inventories?: Array<{ branchId: number; onHand: number }>;
+  fullName?: string;
+  description?: string;
+  categoryId?: number;
+  categoryName?: string;
+  allowsSale?: boolean;
+  hasVariants?: boolean;
+  masterProductId?: number | null;
+  basePrice?: number;
+  modifiedDate?: string;
+  attributes?: Array<{
+    productId?: number;
+    attributeName: string;
+    attributeValue: string;
+  }>;
+  images?: Array<{ Image?: string; image?: string }> | string[];
+  inventories?: Array<{
+    branchId: number;
+    branchName?: string;
+    onHand?: number | null;
+    reserved?: number | null;
+  }>;
   saleTax?: {
     taxId: number;
     value?: number;

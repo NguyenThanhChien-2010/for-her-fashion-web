@@ -1,32 +1,25 @@
-
 import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
-} from '@nestjs/common';
-import {
-  Prisma,
-  ProductStatus,
-  UserRole,
-} from '@prisma/client';
+} from "@nestjs/common";
+import { Prisma, ProductStatus, UserRole } from "@prisma/client";
 
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from "../../prisma/prisma.service";
 import {
   hashIdempotencyRequest,
   IdempotencyService,
-} from '../../../common/services/idempotency.service';
-import {
-  apiErrorPayload,
-  ErrorCode,
-} from '../../../common/errors/api-error';
+} from "../../../common/services/idempotency.service";
+import { apiErrorPayload, ErrorCode } from "../../../common/errors/api-error";
 
-import { ProductCreateDto } from './dto/product-create.dto';
-import { ProductPatchDto } from './dto/product-patch.dto';
-import { ProductImageDto } from './dto/product-image.dto';
-import { toPublicProductResponse } from './public-product.mapper';
-import { buildPublicProductInclude } from './public-product.query';
+import { ProductCreateDto } from "./dto/product-create.dto";
+import { ProductPatchDto } from "./dto/product-patch.dto";
+import { ProductImageDto } from "./dto/product-image.dto";
+import { saveImageVariants, type ProductImageInput } from "./image-variant";
+import { toPublicProductResponse } from "./public-product.mapper";
+import { buildPublicProductInclude } from "./public-product.query";
 
 export interface ProductRequester {
   id: number | string;
@@ -34,11 +27,13 @@ export interface ProductRequester {
 }
 
 export interface ProductResponse {
+  additionalSkus?: string[];
   id: string;
   name: string;
   slug: string;
   baseCode: string;
   categoryId: string;
+  sizeChartId: string | null;
   price: number;
   salePrice: number;
   discountPercent: number;
@@ -51,11 +46,34 @@ export interface ProductResponse {
   imageFileIds: string[];
   images: ProductImageResponse[];
   colors: ProductColorResponse[];
-  availability: 'AVAILABLE' | 'OUT_OF_STOCK' | 'UNAVAILABLE';
+  availability: "AVAILABLE" | "OUT_OF_STOCK" | "UNAVAILABLE";
   version: number;
 }
 
+export interface AdminProductVariantResponse {
+  manualSku: boolean;
+  id: string;
+  version: number;
+  colorId: string;
+  colorName: string;
+  colorHex: string | null;
+  sizeCode: string;
+  sizeName: string;
+  sku: string;
+  price: number | null;
+  isActive: boolean;
+  quantity: number;
+  sourceQuantity: number | null;
+  syncStatus: string;
+}
+
+export interface AdminProductDetailResponse extends ProductResponse {
+  variants: AdminProductVariantResponse[];
+}
+
 export interface ProductImageResponse {
+  sku?: string;
+  sizeCode?: string;
   fileId: string;
   colorId: string | null;
   sortOrder: number;
@@ -70,7 +88,7 @@ export interface ProductColorResponse {
 }
 
 export interface PaginatedProducts {
-  items: ProductResponse[];
+  items: AdminProductListItem[];
   pagination: {
     page: number;
     limit: number;
@@ -78,15 +96,22 @@ export interface PaginatedProducts {
   };
 }
 
+export interface AdminProductListItem extends ProductResponse {
+  categoryName: string;
+  inventoryTotal: number;
+  sizes: string[];
+}
+
+export interface AdminProductListFilters {
+  search?: string;
+  categoryId?: string;
+  status?: string;
+  stock?: string;
+}
+
 type ProductWithRelations = Prisma.ProductGetPayload<{
   include: ReturnType<typeof buildPublicProductInclude>;
 }>;
-
-interface ProductImageInput {
-  fileId: number;
-  colorId: number | null;
-  sortOrder: number;
-}
 
 @Injectable()
 export class ProductsService {
@@ -102,15 +127,11 @@ export class ProductsService {
   }
 
   private conflict(message: string): ConflictException {
-    return new ConflictException(
-      apiErrorPayload(ErrorCode.CONFLICT, message),
-    );
+    return new ConflictException(apiErrorPayload(ErrorCode.CONFLICT, message));
   }
 
   private notFound(message: string): NotFoundException {
-    return new NotFoundException(
-      apiErrorPayload(ErrorCode.NOT_FOUND, message),
-    );
+    return new NotFoundException(apiErrorPayload(ErrorCode.NOT_FOUND, message));
   }
 
   private forbidden(message: string): ForbiddenException {
@@ -121,56 +142,65 @@ export class ProductsService {
 
   private parseId(value: string): number {
     if (!/^[1-9][0-9]*$/.test(value)) {
-      throw this.badRequest('ID không hợp lệ.');
+      throw this.badRequest("ID không hợp lệ.");
     }
 
     const id = Number(value);
 
     if (!Number.isSafeInteger(id) || id > 2147483647) {
-      throw this.badRequest('ID vượt quá phạm vi hỗ trợ.');
+      throw this.badRequest("ID vượt quá phạm vi hỗ trợ.");
     }
 
     return id;
   }
 
   private parseIfMatch(ifMatch: string | undefined): number {
-    if (typeof ifMatch !== 'string') {
-      throw this.badRequest('Thiếu header If-Match.');
+    if (typeof ifMatch !== "string") {
+      throw this.badRequest("Thiếu header If-Match.");
     }
 
     const match = /^"([1-9][0-9]*)"$/.exec(ifMatch.trim());
 
     if (!match) {
-      throw this.badRequest(
-        'If-Match phải ở dạng "1", "2", ...',
-      );
+      throw this.badRequest('If-Match phải ở dạng "1", "2", ...');
     }
 
     return this.parseId(match[1]);
   }
 
-  private toResponse(product: ProductWithRelations): ProductResponse {
-    return toPublicProductResponse(product);
+  private toResponse(
+    product: ProductWithRelations,
+    imageVariants: Array<{ colorId: number; sizeCode: string; sku: string }> = product.variants,
+  ): ProductResponse {
+    const response = toPublicProductResponse(product);
+    return {
+      ...response,
+      images: response.images.map((image, index) => {
+        const { colorId, sizeCode } = product.images[index];
+        const variant = sizeCode && imageVariants.find(
+          (v) => v.colorId === colorId && v.sizeCode === sizeCode,
+        );
+        return variant ? { ...image, sizeCode: variant.sizeCode, sku: variant.sku } : image;
+      }),
+    };
   }
 
   private assertAdmin(requester: ProductRequester): void {
     if (requester.role !== UserRole.ADMIN) {
-      throw this.forbidden(
-        'Chỉ ADMIN được thực hiện thao tác này.',
-      );
+      throw this.forbidden("Chỉ ADMIN được thực hiện thao tác này.");
     }
   }
 
-  private assertManagementRole(
-    requester: ProductRequester,
-  ): void {
+  private normalizeSkus(values: string[]) {
+    return [...new Set(values.map(value => value.trim().toUpperCase()).filter(Boolean))];
+  }
+
+  private assertManagementRole(requester: ProductRequester): void {
     if (
       requester.role !== UserRole.ADMIN &&
       requester.role !== UserRole.STAFF
     ) {
-      throw this.forbidden(
-        'Bạn không có quyền quản lý sản phẩm.',
-      );
+      throw this.forbidden("Bạn không có quyền quản lý sản phẩm.");
     }
   }
 
@@ -185,23 +215,22 @@ export class ProductsService {
     }
 
     const allowed = new Set([
-      'version',
-      'name',
-      'categoryId',
-      'discountPercent',
-      'description',
-      'productDetails',
-      'imageFileIds',
-      'images',
-      'isNew',
-      'isBestSeller',
-      'status',
+      "version",
+      "name",
+      "categoryId",
+      "sizeChartId",
+      "discountPercent",
+      "description",
+      "productDetails",
+      "imageFileIds",
+      "images",
+      "isNew",
+      "isBestSeller",
+      "status",
     ]);
 
-    if (dto.status === 'ACTIVE') {
-      throw this.forbidden(
-        'STAFF không được kích hoạt sản phẩm.',
-      );
+    if (dto.status === "ACTIVE") {
+      throw this.forbidden("STAFF không được kích hoạt sản phẩm.");
     }
 
     // Chỉ kiểm tra trường có giá trị thực sự.
@@ -211,9 +240,7 @@ export class ProductsService {
       }
 
       if (!allowed.has(key)) {
-        throw this.forbidden(
-          `STAFF không có quyền cập nhật trường ${key}.`,
-        );
+        throw this.forbidden(`STAFF không có quyền cập nhật trường ${key}.`);
       }
     }
   }
@@ -227,20 +254,18 @@ export class ProductsService {
     }
 
     if (new Set(fileIds).size !== fileIds.length) {
-      throw this.badRequest('Danh sách ảnh bị trùng.');
+      throw this.badRequest("Danh sách ảnh bị trùng.");
     }
 
     const count = await tx.file.count({
       where: {
         id: { in: fileIds },
-        purpose: 'PRODUCT',
+        purpose: "PRODUCT",
       },
     });
 
     if (count !== fileIds.length) {
-      throw this.badRequest(
-        'Một hoặc nhiều file ảnh không tồn tại.',
-      );
+      throw this.badRequest("Một hoặc nhiều file ảnh không tồn tại.");
     }
   }
 
@@ -254,7 +279,7 @@ export class ProductsService {
   ): ProductImageInput[] | undefined {
     if (images !== undefined && imageFileIds !== undefined) {
       throw this.badRequest(
-        'Chỉ gửi images hoặc imageFileIds, không gửi đồng thời cả hai.',
+        "Chỉ gửi images hoặc imageFileIds, không gửi đồng thời cả hai.",
       );
     }
 
@@ -262,17 +287,17 @@ export class ProductsService {
       images?.map((image, sortOrder) => ({
         fileId: this.parseId(image.fileId),
         colorId: this.parseId(image.colorId),
+        ...(image.sku !== undefined && { sku: image.sku.trim().toUpperCase() }),
+        ...(image.sizeCode !== undefined && { sizeCode: image.sizeCode.trim().toUpperCase() }),
         sortOrder,
       })) ??
       (imageFileIds === undefined
         ? undefined
-        : this.parseFileIds(imageFileIds).map(
-            (fileId, sortOrder) => ({
-              fileId,
-              colorId: null,
-              sortOrder,
-            }),
-          ));
+        : this.parseFileIds(imageFileIds).map((fileId, sortOrder) => ({
+            fileId,
+            colorId: null,
+            sortOrder,
+          })));
 
     if (parsedImages !== undefined) {
       const imagesPerColor = new Map<number, number>();
@@ -286,9 +311,7 @@ export class ProductsService {
         imagesPerColor.set(image.colorId, count);
 
         if (count > 5) {
-          throw this.badRequest(
-            'Mỗi màu chỉ được gắn tối đa 5 ảnh.',
-          );
+          throw this.badRequest("Mỗi màu chỉ được gắn tối đa 5 ảnh.");
         }
       }
     }
@@ -322,28 +345,24 @@ export class ProductsService {
     });
 
     if (count !== colorIds.length) {
-      throw this.notFound('Một hoặc nhiều màu ảnh không tồn tại.');
+      throw this.notFound("Một hoặc nhiều màu ảnh không tồn tại.");
     }
   }
 
   private handlePrismaError(error: unknown): never {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
+      if (error.code === "P2002") {
         throw this.conflict(
-          'Slug, mã sản phẩm hoặc dữ liệu duy nhất đã tồn tại.',
+          "Slug, mã sản phẩm hoặc dữ liệu duy nhất đã tồn tại.",
         );
       }
 
-      if (error.code === 'P2003') {
-        throw this.conflict(
-          'Dữ liệu đang được tham chiếu bởi bảng khác.',
-        );
+      if (error.code === "P2003") {
+        throw this.conflict("Dữ liệu đang được tham chiếu bởi bảng khác.");
       }
 
-      if (error.code === 'P2034') {
-        throw this.conflict(
-          'Giao dịch xung đột, vui lòng tải lại và thử lại.',
-        );
+      if (error.code === "P2034") {
+        throw this.conflict("Giao dịch xung đột, vui lòng tải lại và thử lại.");
       }
     }
 
@@ -357,6 +376,7 @@ export class ProductsService {
   async listAdmin(
     page = 1,
     limit = 20,
+    filters: AdminProductListFilters = {},
   ): Promise<PaginatedProducts> {
     if (
       !Number.isInteger(page) ||
@@ -365,24 +385,90 @@ export class ProductsService {
       limit < 1 ||
       limit > 100
     ) {
-      throw this.badRequest('Phân trang không hợp lệ.');
+      throw this.badRequest("Phân trang không hợp lệ.");
     }
+
+    const search = filters.search?.trim();
+    const categoryId =
+      filters.categoryId === undefined
+        ? undefined
+        : this.parseId(filters.categoryId);
+    const status = filters.status?.trim();
+    if (
+      status !== undefined &&
+      !Object.values(ProductStatus).includes(status as ProductStatus)
+    ) {
+      throw this.badRequest("Trạng thái sản phẩm không hợp lệ.");
+    }
+    const stock = filters.stock?.trim();
+    if (
+      stock !== undefined &&
+      stock !== "IN_STOCK" &&
+      stock !== "OUT_OF_STOCK"
+    ) {
+      throw this.badRequest("Bộ lọc tồn kho không hợp lệ.");
+    }
+
+    const where: Prisma.ProductWhereInput = {
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search } },
+              { baseCode: { contains: search } },
+              { variants: { some: { sku: { contains: search } } } },
+            ],
+          }
+        : {}),
+      ...(categoryId === undefined ? {} : { categoryId }),
+      ...(status === undefined ? {} : { status: status as ProductStatus }),
+      ...(stock === "IN_STOCK"
+        ? {
+            variants: {
+              some: {
+                isActive: true,
+                inventory: { is: { quantity: { gt: 0 }, syncStatus: "CONFIRMED" } },
+              },
+            },
+          }
+        : stock === "OUT_OF_STOCK"
+          ? {
+              NOT: {
+                variants: {
+                  some: {
+                    isActive: true,
+                    inventory: { is: { quantity: { gt: 0 }, syncStatus: "CONFIRMED" } },
+                  },
+                },
+              },
+            }
+          : {}),
+    };
 
     const [items, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
+        where,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: [
-          { createdAt: 'desc' },
-          { id: 'desc' },
-        ],
-        include: buildPublicProductInclude(),
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        include: {
+          ...buildPublicProductInclude(),
+          category: { select: { name: true } },
+        },
       }),
-      this.prisma.product.count(),
+      this.prisma.product.count({ where }),
     ]);
 
     return {
-      items: items.map((item) => this.toResponse(item)),
+      items: items.map((item) => ({
+        ...this.toResponse(item),
+        categoryName: item.category.name,
+        inventoryTotal: item.variants.reduce(
+          (totalQuantity, variant) =>
+            totalQuantity + (variant.inventory?.syncStatus === "CONFIRMED" ? Math.max(0, variant.inventory.quantity) : 0),
+          0,
+        ),
+        sizes: [...new Set(item.variants.map((variant) => variant.sizeCode))],
+      })),
       pagination: {
         page,
         limit,
@@ -390,6 +476,63 @@ export class ProductsService {
       },
     };
   }
+
+  async findAdminOne(productId: string): Promise<AdminProductDetailResponse> {
+    const id = this.parseId(productId);
+
+    const [product, variants] = await this.prisma.$transaction([
+      this.prisma.product.findUnique({
+        where: { id },
+        include: buildPublicProductInclude(),
+      }),
+      this.prisma.productVariant.findMany({
+        where: { productId: id },
+        orderBy: [
+          { colorId: "asc" },
+          { size: { sortOrder: "asc" } },
+          { id: "asc" },
+        ],
+        select: {
+          id: true,
+          version: true,
+          colorId: true,
+          sizeCode: true,
+          sku: true,
+          manualSku: true,
+          price: true,
+          isActive: true,
+          color: { select: { name: true, hex: true } },
+          size: { select: { name: true } },
+          inventory: { select: { quantity: true, sourceQuantity: true, syncStatus: true } },
+        },
+      }),
+    ]);
+
+    if (!product) {
+      throw this.notFound("Sản phẩm không tồn tại.");
+    }
+
+    return {
+      ...this.toResponse(product, variants),
+      variants: variants.map((variant) => ({
+        id: String(variant.id),
+        version: variant.version,
+        colorId: String(variant.colorId),
+        colorName: variant.color.name,
+        colorHex: variant.color.hex,
+        sizeCode: variant.sizeCode,
+        sizeName: variant.size.name,
+        sku: variant.sku,
+        manualSku: variant.manualSku,
+        price: variant.price === null ? null : Number(variant.price),
+        isActive: variant.isActive,
+        quantity: variant.inventory?.quantity ?? 0,
+        sourceQuantity: variant.inventory?.sourceQuantity ?? null,
+        syncStatus: variant.inventory?.syncStatus ?? "PENDING",
+      })),
+    };
+  }
+
 
   // ==========================================
   // POST /api/v1/admin/products
@@ -405,14 +548,15 @@ export class ProductsService {
     const name = dto.name.trim();
     const slug = dto.slug.trim();
     const baseCode = dto.baseCode.trim();
+    const additionalSkus = dto.additionalSkus && this.normalizeSkus(dto.additionalSkus);
 
     if (!name || !slug || !baseCode) {
-      throw this.badRequest(
-        'Tên, slug và mã sản phẩm không được để trống.',
-      );
+      throw this.badRequest("Tên, slug và mã sản phẩm không được để trống.");
     }
 
     const categoryId = this.parseId(dto.categoryId);
+    const sizeChartId =
+      dto.sizeChartId === undefined ? null : this.parseId(dto.sizeChartId);
     const actorId = this.parseId(String(requester.id));
     const productImages =
       this.parseProductImages(dto.images, dto.imageFileIds) ?? [];
@@ -421,7 +565,7 @@ export class ProductsService {
       const result = await this.idempotency.execute(
         String(requester.id),
         idempotencyKey,
-        'admin.products.create',
+        "admin.products.create",
         async (tx) => {
           const category = await tx.category.findUnique({
             where: { id: categoryId },
@@ -429,7 +573,15 @@ export class ProductsService {
           });
 
           if (!category) {
-            throw this.notFound('Danh mục không tồn tại.');
+            throw this.notFound("Danh mục không tồn tại.");
+          }
+
+          if (sizeChartId !== null) {
+            const sizeChart = await tx.sizeChart.findUnique({
+              where: { id: sizeChartId },
+              select: { id: true },
+            });
+            if (!sizeChart) throw this.notFound("Bảng size không tồn tại.");
           }
 
           await this.validateProductImages(tx, productImages);
@@ -438,13 +590,19 @@ export class ProductsService {
             where: {
               OR: [{ slug }, { baseCode }],
             },
-            select: { id: true },
+            select: { id: true, name: true, slug: true, baseCode: true },
           });
 
           if (existing) {
-            throw this.conflict(
-              'Slug hoặc mã sản phẩm đã tồn tại.',
-            );
+            const sameCode = existing.baseCode.toUpperCase() === baseCode.toUpperCase();
+            const sameSlug = existing.slug.toLowerCase() === slug.toLowerCase();
+            const field = sameCode && sameSlug ? `Mã ${baseCode} và đường dẫn`
+              : sameCode ? `Mã ${baseCode}` : `Đường dẫn /products/${slug}`;
+            throw new ConflictException(apiErrorPayload(
+              ErrorCode.CONFLICT,
+              `${field} đã được dùng cho “${existing.name}”.`,
+              [{ field: "existingProductId", message: String(existing.id) }],
+            ));
           }
 
           const created = await tx.product.create({
@@ -452,7 +610,9 @@ export class ProductsService {
               name,
               slug,
               baseCode,
+              ...(additionalSkus && { additionalSkus }),
               categoryId,
+              sizeChartId,
               price: new Prisma.Decimal(dto.price),
               discountPercent: dto.discountPercent ?? 0,
               isNew: dto.isNew ?? false,
@@ -464,6 +624,7 @@ export class ProductsService {
                 create: productImages.map((image) => ({
                   fileId: image.fileId,
                   colorId: image.colorId,
+                  sizeCode: image.sizeCode,
                   sortOrder: image.sortOrder,
                 })),
               },
@@ -471,13 +632,16 @@ export class ProductsService {
             include: buildPublicProductInclude(),
           });
 
-          const response = this.toResponse(created);
+          await saveImageVariants(tx, created.id, productImages, actorId);
+          const response = this.toResponse(productImages.some(image => image.sku)
+            ? await tx.product.findUniqueOrThrow({ where: { id: created.id }, include: buildPublicProductInclude() })
+            : created);
 
           await tx.auditLog.create({
             data: {
               actorId,
-              action: 'PRODUCT_CREATE',
-              entityType: 'Product',
+              action: "PRODUCT_CREATE",
+              entityType: "Product",
               entityId: String(created.id),
               after: response as unknown as Prisma.JsonObject,
             },
@@ -492,7 +656,9 @@ export class ProductsService {
           name,
           slug,
           baseCode,
+          ...(additionalSkus && { additionalSkus }),
           categoryId,
+          sizeChartId,
           price: dto.price,
           discountPercent: dto.discountPercent ?? 0,
           isNew: dto.isNew ?? false,
@@ -501,9 +667,7 @@ export class ProductsService {
           productDetails: dto.productDetails ?? null,
           ...(dto.images === undefined
             ? {
-                imageFileIds: productImages.map(
-                  (image) => image.fileId,
-                ),
+                imageFileIds: productImages.map((image) => image.fileId),
               }
             : { images: productImages }),
           status: dto.status,
@@ -532,18 +696,15 @@ export class ProductsService {
       dto.version < 1 ||
       dto.version > 2147483647
     ) {
-      throw this.badRequest('Version không hợp lệ.');
+      throw this.badRequest("Version không hợp lệ.");
     }
 
     const changes = Object.entries(dto).filter(
-      ([key, value]) =>
-        key !== 'version' && value !== undefined,
+      ([key, value]) => key !== "version" && value !== undefined,
     );
 
     if (changes.length === 0) {
-      throw this.badRequest(
-        'Phải có ít nhất một trường cần cập nhật.',
-      );
+      throw this.badRequest("Phải có ít nhất một trường cần cập nhật.");
     }
 
     const id = this.parseId(productId);
@@ -555,9 +716,7 @@ export class ProductsService {
 
     if (dto.name !== undefined) {
       if (!dto.name.trim()) {
-        throw this.badRequest(
-          'Tên sản phẩm không được để trống.',
-        );
+        throw this.badRequest("Tên sản phẩm không được để trống.");
       }
 
       data.name = dto.name.trim();
@@ -565,9 +724,7 @@ export class ProductsService {
 
     if (dto.slug !== undefined) {
       if (!dto.slug.trim()) {
-        throw this.badRequest(
-          'Slug không được để trống.',
-        );
+        throw this.badRequest("Slug không được để trống.");
       }
 
       data.slug = dto.slug.trim();
@@ -575,16 +732,22 @@ export class ProductsService {
 
     if (dto.baseCode !== undefined) {
       if (!dto.baseCode.trim()) {
-        throw this.badRequest(
-          'Mã sản phẩm không được để trống.',
-        );
+        throw this.badRequest("Mã sản phẩm không được để trống.");
       }
 
       data.baseCode = dto.baseCode.trim();
     }
+    if (dto.additionalSkus !== undefined) {
+      data.additionalSkus = this.normalizeSkus(dto.additionalSkus);
+    }
 
     if (dto.categoryId !== undefined) {
       data.categoryId = this.parseId(dto.categoryId);
+    }
+
+    if (dto.sizeChartId !== undefined) {
+      data.sizeChartId =
+        dto.sizeChartId === null ? null : this.parseId(dto.sizeChartId);
     }
 
     if (dto.price !== undefined) {
@@ -615,15 +778,12 @@ export class ProductsService {
       data.status = ProductStatus[dto.status];
     }
 
-    const productImages = this.parseProductImages(
-      dto.images,
-      dto.imageFileIds,
-    );
+    const productImages = this.parseProductImages(dto.images, dto.imageFileIds);
 
     try {
       return await this.prisma.$transaction(async (tx) => {
         // Serialize baseCode changes with variant creation.
-        if (dto.baseCode !== undefined) {
+        if (dto.baseCode !== undefined || productImages?.some(image => image.sku)) {
           await tx.$queryRaw`
             SELECT id
             FROM products
@@ -638,13 +798,11 @@ export class ProductsService {
         });
 
         if (!current) {
-          throw this.notFound('Sản phẩm không tồn tại.');
+          throw this.notFound("Sản phẩm không tồn tại.");
         }
 
         if (current.version !== dto.version) {
-          throw this.conflict(
-            'Sản phẩm đã được cập nhật bởi yêu cầu khác.',
-          );
+          throw this.conflict("Sản phẩm đã được cập nhật bởi yêu cầu khác.");
         }
 
         // Không đổi baseCode nếu đã tồn tại SKU.
@@ -658,7 +816,7 @@ export class ProductsService {
 
           if (variantCount > 0) {
             throw this.conflict(
-              'Không thể đổi mã gốc khi sản phẩm đã có biến thể.',
+              "Không thể đổi mã gốc khi sản phẩm đã có biến thể.",
             );
           }
         }
@@ -672,8 +830,16 @@ export class ProductsService {
           });
 
           if (!category) {
-            throw this.notFound('Danh mục không tồn tại.');
+            throw this.notFound("Danh mục không tồn tại.");
           }
+        }
+
+        if (dto.sizeChartId !== undefined && dto.sizeChartId !== null) {
+          const sizeChart = await tx.sizeChart.findUnique({
+            where: { id: this.parseId(dto.sizeChartId) },
+            select: { id: true },
+          });
+          if (!sizeChart) throw this.notFound("Bảng size không tồn tại.");
         }
 
         if (productImages !== undefined) {
@@ -690,11 +856,12 @@ export class ProductsService {
 
         if (updatedCount.count !== 1) {
           throw this.conflict(
-            'Version đã thay đổi. Vui lòng tải lại sản phẩm.',
+            "Version đã thay đổi. Vui lòng tải lại sản phẩm.",
           );
         }
 
         if (productImages !== undefined) {
+          await saveImageVariants(tx, id, productImages, actorId);
           await tx.productImage.deleteMany({
             where: { productId: id },
           });
@@ -705,6 +872,7 @@ export class ProductsService {
                 productId: id,
                 fileId: image.fileId,
                 colorId: image.colorId,
+                sizeCode: image.sizeCode,
                 sortOrder: image.sortOrder,
               })),
             });
@@ -722,8 +890,8 @@ export class ProductsService {
         await tx.auditLog.create({
           data: {
             actorId,
-            action: 'PRODUCT_UPDATE',
-            entityType: 'Product',
+            action: "PRODUCT_UPDATE",
+            entityType: "Product",
             entityId: String(id),
             before: before as unknown as Prisma.JsonObject,
             after: after as unknown as Prisma.JsonObject,
@@ -772,54 +940,49 @@ export class ProductsService {
           });
 
           if (!product) {
-            throw this.notFound(
-              'Sản phẩm không tồn tại.',
-            );
+            throw this.notFound("Sản phẩm không tồn tại.");
           }
 
           // Kiểm tra version trước khi xóa.
           if (product.version !== expectedVersion) {
-            throw this.conflict(
-              'Phiên bản sản phẩm không khớp.',
-            );
+            throw this.conflict("Phiên bản sản phẩm không khớp.");
           }
 
-          // Chặn xóa khi còn dữ liệu liên kết.
-          // Tránh cascade xóa biến thể hoặc hình ảnh.
-          if (
-            product._count.variants > 0 ||
-            product._count.images > 0 ||
-            product._count.wishlist > 0 ||
-            product._count.reviews > 0 ||
-            product.ratingStats !== null ||
-            product.sizeChartId !== null
-          ) {
-            throw this.conflict(
-              'Không thể xóa sản phẩm còn biến thể, ảnh, bảng số đo hoặc tham chiếu khác. Hãy chuyển sang HIDDEN hoặc DISCONTINUED.',
-            );
+          // Historical order lines must remain valid after catalog maintenance.
+          const variantWhere = { variant: { productId: id } };
+          const orderCount = await tx.orderItem.count({ where: variantWhere });
+          if (orderCount > 0) {
+            throw this.conflict("Sản phẩm đã có trong đơn hàng nên không thể xóa vĩnh viễn. Có thể chuyển sang Ngừng kinh doanh.");
           }
+
+          await tx.cartItem.deleteMany({ where: variantWhere });
+          await tx.buyNowSession.deleteMany({ where: variantWhere });
+          await tx.pendingInventoryEffect.deleteMany({ where: variantWhere });
+          await tx.inventoryAdjustment.deleteMany({ where: variantWhere });
+          await tx.inventoryMovement.deleteMany({ where: variantWhere });
+          await tx.inventory.deleteMany({ where: variantWhere });
+          await tx.review.deleteMany({ where: { productId: id } });
+          // Product-owned variants, image links, wishlist, recently viewed and ratings
+          // are removed by the schema's cascade. Shared files and size charts stay intact.
 
           // Xóa có điều kiện version.
           const deleted = await tx.product.deleteMany({
             where: {
               id,
               version: expectedVersion,
-              sizeChartId: null,
             },
           });
 
           if (deleted.count !== 1) {
-            throw this.conflict(
-              'Sản phẩm đã bị thay đổi hoặc xóa.',
-            );
+            throw this.conflict("Sản phẩm đã bị thay đổi hoặc xóa.");
           }
 
           // Ghi nhật ký xóa trong cùng transaction.
           await tx.auditLog.create({
             data: {
               actorId,
-              action: 'PRODUCT_DELETE',
-              entityType: 'Product',
+              action: "PRODUCT_DELETE",
+              entityType: "Product",
               entityId: String(id),
               before: {
                 name: product.name,
@@ -832,13 +995,13 @@ export class ProductsService {
               },
               after: {
                 deleted: true,
+                permanent: true,
               },
             },
           });
         },
         {
-          isolationLevel:
-            Prisma.TransactionIsolationLevel.Serializable,
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
         },
       );
     } catch (error) {

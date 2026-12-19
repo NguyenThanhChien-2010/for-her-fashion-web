@@ -307,14 +307,14 @@ describe('M06 Persistent Database Guard', () => {
     },
   );
 
-  it('GUARD-15 accepts all nine completed migrations', async () => {
+  it('GUARD-15 accepts the completed baseline migration', async () => {
     const s = setup();
 
     s.prisma.$queryRaw
       .mockReset()
       .mockResolvedValue(migrationRows());
 
-    expect(M06_TEST_MIGRATIONS).toHaveLength(9);
+    expect(M06_TEST_MIGRATIONS).toEqual(['20261218000000_baseline']);
 
     await expect(
       assertM06TestMigrationHistory(s.client),
@@ -323,8 +323,7 @@ describe('M06 Persistent Database Guard', () => {
 
   it.each([
     0,
-    8,
-    10,
+    2,
   ])(
     'GUARD-16 rejects migration count %s',
     async (count) => {

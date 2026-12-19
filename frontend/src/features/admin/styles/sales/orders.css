@@ -1,0 +1,394 @@
+@layer components {
+  .orders-toggle {
+    display: none;
+  }
+  .orders-page {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .orders-page h1 {
+    font-size: clamp(24px, 3cqi, 36px);
+  }
+  .orders-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    border: 1px solid #d6d6d6;
+    background: white;
+    border-radius: 7px;
+    padding: 8px 15px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color 0.18s,
+      color 0.18s;
+  }
+  .orders-button:hover {
+    background: #292929;
+    color: white;
+    border-color: #292929;
+  }
+  .orders-button:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .orders-page :is(a, button):focus-visible {
+    outline: 2px solid #b31f29;
+    outline-offset: 2px;
+  }
+  .orders-panel,
+  .orders-filters {
+    background: white;
+    border: 1px solid #dedede;
+    border-radius: 11px;
+  }
+  .orders-filters {
+    display: grid;
+    gap: 12px;
+    --order-filter-columns: minmax(158px, 1fr) minmax(180px, 1fr)
+      minmax(160px, 1fr) minmax(120px, 0.8fr) auto;
+    grid-template-columns: minmax(0, 2fr) var(--order-filter-columns);
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+  .orders-filters .admin-custom-select-trigger {
+    height: 44px;
+  }
+  .orders-filters:not(.tailoring-filters) .admin-custom-select-trigger {
+    gap: 6px;
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
+  .orders-filters:not(.tailoring-filters) .admin-custom-select-trigger > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .orders-filters .accounts-search {
+    min-width: 0;
+  }
+
+  .orders-dates {
+    display: flex;
+    gap: 10px;
+  }
+  .orders-dates > .orders-button:hover {
+    background: #b31f29;
+    border-color: #b31f29;
+    color: #fff;
+  }
+  .orders-dates .inventory-date-button {
+    white-space: nowrap;
+  }
+  .orders-dates .inventory-date-panel {
+    left: auto;
+    right: 0;
+  }
+  .orders-dates
+    .inventory-date-button:is(
+      :hover,
+      [aria-expanded="true"],
+      [data-filtered="true"]
+    ) {
+    background: #292929;
+    border-color: #292929;
+    color: white;
+  }
+  .orders-dates .inventory-date-panel small {
+    margin: 0;
+    font-size: 11px;
+  }
+  .orders-dates .inventory-date-panel {
+    max-height: calc(100dvh - 90px);
+    overflow: auto;
+  }
+  .orders-panel h2 {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 16px;
+    border-bottom: 1px solid #ececec;
+    padding: 18px 20px;
+  }
+  .orders-count {
+    border-radius: 30px;
+    padding: 6px 12px;
+    background: #f4f4f4;
+    font-size: 12px;
+  }
+  .orders-scroll {
+    border-radius: 0 0 11px 11px;
+    overflow-x: auto;
+  }
+  .orders-scroll table {
+    width: 100%;
+    text-align: left;
+    font-size: 12px;
+  }
+  .orders-scroll th {
+    background: #f8f8f8;
+    text-transform: uppercase;
+    color: #555;
+    font-size: 11px;
+    padding: 14px;
+  }
+  .orders-scroll td {
+    padding: 17px 14px;
+    border-top: 1px solid #eee;
+  }
+  .orders-scroll tr:hover {
+    background: #fcfcfc;
+  }
+  .orders-scroll :is(td, th):last-child {
+    text-align: center;
+  }
+  .orders-scroll td:nth-child(2) {
+    max-width: 220px;
+  }
+  .orders-scroll .orders-button {
+    min-height: 36px;
+  }
+  .orders-page small {
+    display: block;
+    color: #686868;
+    font-size: 12px;
+    margin-top: 5px;
+  }
+  .orders-state {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 50px 16px;
+    color: #686868;
+    text-align: center;
+  }
+  .orders-state strong {
+    color: #292929;
+    font-size: 15px;
+  }
+  .orders-state svg {
+    margin-bottom: 6px;
+    color: #969696;
+  }
+  .orders-panel .accounts-footer {
+    padding: 14px 20px;
+    border-top: 1px solid #eee;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .orders-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    line-height: 1.5;
+    background: #fff6dc;
+    color: #855200;
+    border-radius: 20px;
+    padding: 6px 10px;
+    font-weight: 600;
+  }
+  .orders-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+  .orders-badge:is(
+    [data-status="CONFIRMED"],
+    [data-status="PREPARING"],
+    [data-status="SHIPPING"]
+  ) {
+    background: #eaf3ff;
+    color: #235a97;
+  }
+  .orders-badge[data-status="DELIVERED"] {
+    background: #e4faef;
+    color: #087245;
+  }
+  .orders-badge:is(
+    [data-status="CANCELLED"],
+    [data-status="DELIVERY_UNSUCCESSFUL"]
+  ) {
+    background: #ffeded;
+    color: #ad202d;
+  }
+  .orders-page :is([data-sync="CONFIRMED"], [data-payment="PAID"]) {
+    color: #087245;
+  }
+  .orders-page [data-sync="PENDING"] {
+    color: #855200;
+  }
+  .orders-page
+    :is(
+      [data-sync="NEEDS_RECONCILIATION"],
+      [data-payment="NEEDS_RECONCILIATION"]
+    ) {
+    color: #b31f29;
+  }
+  .orders-layout {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: minmax(0, 1.7fr) minmax(340px, 1fr);
+  }
+  .orders-layout > div {
+    display: grid;
+    gap: 20px;
+    align-content: start;
+    min-width: 0;
+  }
+  .orders-layout dl,
+  .orders-items,
+  .orders-events {
+    padding: 18px 20px;
+    display: grid;
+    gap: 14px;
+  }
+  .orders-layout dl > div {
+    display: grid;
+    grid-template-columns: 36% 1fr;
+    gap: 10px;
+  }
+  .orders-layout dt {
+    color: #686868;
+  }
+  .orders-layout dd {
+    white-space: pre-line;
+  }
+  .orders-items li {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: 60px minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .orders-items img {
+    width: 60px;
+    aspect-ratio: 3/4;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #f6f6f6;
+  }
+  .orders-items li > div:last-child,
+  .orders-totals dd {
+    text-align: right;
+  }
+  .orders-totals {
+    border-top: 1px solid #eee;
+  }
+  .orders-totals > div:last-child {
+    border-top: 1px dashed #ddd;
+    padding-top: 14px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .orders-totals > div:last-child dt {
+    color: #222;
+  }
+  .orders-events {
+    gap: 0;
+  }
+  .orders-events li {
+    position: relative;
+    margin-left: 5px;
+    padding: 0 0 22px 18px;
+    border-left: 1px solid #ddd;
+  }
+  .orders-events li:last-child {
+    border-color: transparent;
+    padding-bottom: 0;
+  }
+  .orders-events li::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: -5px;
+    width: 9px;
+    height: 9px;
+    background: #ccc;
+    border-radius: 50%;
+  }
+  .orders-events li:last-child::before {
+    background: #b31f29;
+  }
+  @container workspace (width < 1100px) {
+    .orders-filters {
+      grid-template-columns: var(--order-filter-columns);
+    }
+    .orders-filters .accounts-search {
+      grid-column: 1/-1;
+    }
+  }
+  @container workspace (width < 920px) {
+    .orders-dates {
+      grid-column: 1 / -1;
+    }
+    .orders-dates .inventory-date-panel {
+      left: 0;
+      right: auto;
+    }
+    .orders-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .orders-filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container workspace (width < 520px) {
+    .orders-toggle {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px;
+      min-height: 38px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .orders-toggle span {
+      font-size: 18px;
+    }
+    .orders-filters[data-expanded="false"] .admin-custom-select {
+      display: none;
+    }
+    .orders-filters {
+      padding: 12px;
+      gap: 10px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .orders-page .accounts-heading {
+      gap: 12px;
+    }
+    .orders-items li {
+      grid-template-columns: 54px minmax(0, 1fr);
+    }
+    .orders-items li > div:last-child {
+      grid-column: 2;
+      text-align: left;
+    }
+    .orders-layout dl,
+    .orders-items,
+    .orders-events,
+    .orders-panel h2 {
+      padding: 16px 14px;
+    }
+    .orders-panel .accounts-footer {
+      justify-content: center;
+    }
+
+    .orders-dates > * {
+      flex: 1;
+    }
+    .orders-dates .inventory-date-button {
+      width: 100%;
+    }
+  }
+}

@@ -28,6 +28,8 @@ import { CategoryQueryDto } from '../dto/category-query.dto';
 // ==========================================
 
 export interface CategoryResponse {
+  productCount?: number;
+  sortOrder?: number;
   id: string;
   name: string;
   slug: string;
@@ -80,7 +82,7 @@ export class CategoriesService {
   async listAdmin(
     query: CategoryQueryDto,
   ): Promise<PaginatedCategories> {
-    return this.findCategories(query, {});
+    return this.findCategories(query, {}, true);
   }
 
   // ========================================
@@ -169,6 +171,7 @@ export class CategoriesService {
               slug,
               parentId,
               isActive: dto.isVisible,
+              ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
             },
           });
 
@@ -203,6 +206,7 @@ export class CategoriesService {
           slug,
           parentId,
           isVisible: dto.isVisible,
+          sortOrder: dto.sortOrder ?? 0,
         }),
       );
 
@@ -235,7 +239,8 @@ export class CategoriesService {
       dto.name !== undefined ||
       dto.slug !== undefined ||
       dto.parentId !== undefined ||
-      dto.isVisible !== undefined;
+      dto.isVisible !== undefined ||
+      dto.sortOrder !== undefined;
 
     if (!hasChanges) {
       throw new BadRequestException(
@@ -302,6 +307,9 @@ export class CategoriesService {
     // Cập nhật trạng thái hiển thị.
     if (dto.isVisible !== undefined) {
       data.isActive = dto.isVisible;
+    }
+    if (dto.sortOrder !== undefined) {
+      data.sortOrder = dto.sortOrder;
     }
 
     // ======================================
@@ -429,6 +437,7 @@ export class CategoriesService {
                     ? null
                     : String(existing.parentId),
                 isVisible: existing.isActive,
+                sortOrder: existing.sortOrder,
                 version: existing.version,
               },
               after: {
@@ -436,6 +445,7 @@ export class CategoriesService {
                 slug: response.slug,
                 parentId: response.parentId,
                 isVisible: response.isVisible,
+                sortOrder: category.sortOrder,
                 version: response.version,
               },
             },
@@ -588,6 +598,7 @@ export class CategoriesService {
   private async findCategories(
     query: CategoryQueryDto,
     where: Prisma.CategoryWhereInput,
+    admin = false,
   ): Promise<PaginatedCategories> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
@@ -602,29 +613,32 @@ export class CategoriesService {
       );
     }
 
-    const [categories, total] = await Promise.all([
-      this.prisma.category.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: [
-          {
-            sortOrder: 'asc',
-          },
-          {
-            id: 'asc',
-          },
-        ],
-      }),
+    const args = {
+      where,
+      skip,
+      take: limit,
+      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    } satisfies Prisma.CategoryFindManyArgs;
+    const [items, total] = await Promise.all([
+      admin
+        ? this.prisma.category.findMany({
+            ...args,
+            include: { _count: { select: { products: true } } },
+          }).then(rows => rows.map(category => ({
+            ...this.toCategoryResponse(category),
+            productCount: category._count.products,
+            sortOrder: category.sortOrder,
+          })))
+        : this.prisma.category.findMany(args).then(rows =>
+            rows.map(category => this.toCategoryResponse(category)),
+          ),
       this.prisma.category.count({
         where,
       }),
     ]);
 
     return {
-      items: categories.map((category) =>
-        this.toCategoryResponse(category),
-      ),
+      items,
       pagination: {
         page,
         limit,

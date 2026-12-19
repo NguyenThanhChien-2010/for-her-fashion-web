@@ -34,7 +34,7 @@ import {
   ReviewDeleteDto,
   ReviewModerationDto,
 } from "../dto/admin-review.dto";
-import { ReviewPaginationQueryDto } from "../dto/review-list-query.dto";
+import { AdminReviewListQueryDto } from "../dto/review-list-query.dto";
 import { ReviewResponseDto } from "../dto/review-response.dto";
 import { AdminReviewsService } from "../services/admin-reviews.service";
 
@@ -52,7 +52,7 @@ export class AdminReviewsController {
     operationId: "m10_get_admin_reviews",
   })
   @ApiSuccessResponse(200, AdminReviewListDto)
-  list(@Query() query: ReviewPaginationQueryDto) {
+  list(@Query() query: AdminReviewListQueryDto) {
     return this.reviews.list(query);
   }
 

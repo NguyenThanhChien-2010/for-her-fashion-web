@@ -1,0 +1,235 @@
+@layer components {
+  .orders-layout dl.tailoring-payment-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .orders-layout dl.tailoring-payment-summary > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    overflow-wrap: anywhere;
+  }
+  .tailoring-payment-summary dd { font-weight: 700; }
+  .orders-layout dl.tailoring-info-grid {
+    grid-template-columns: repeat(auto-fit, minmax(clamp(45%, 300px, 100%), 1fr));
+    column-gap: 24px;
+    align-items: center;
+  }
+  .orders-layout dl.tailoring-info-grid > div {
+    grid-template-columns: 85px minmax(0, 1fr);
+    align-items: center;
+    overflow-wrap: anywhere;
+  }
+  .tailoring-price-dialog {
+    margin: auto;
+    width: min(780px, 94vw);
+    max-height: 92dvh;
+    border: 0;
+    padding: 0;
+    border-radius: 14px;
+    background: white;
+    color: #222;
+    box-shadow: 0 18px 64px #161a2530;
+    font-size: 13px;
+  }
+  .tailoring-price-dialog::backdrop { background: #13192570; }
+  .tailoring-price-dialog :is(header, footer), .tailoring-price-file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .tailoring-price-dialog :is(header, footer) { padding: 16px 22px; }
+  .tailoring-price-dialog header { border-bottom: 1px solid #eee; }
+  .tailoring-price-dialog h2 { font-size: 18px; font-weight: 700; }
+  .tailoring-price-dialog footer { border-top: 1px solid #eee; }
+  .tailoring-price-body { display: grid; gap: 14px; padding: 20px 22px; }
+  .tailoring-price-preview {
+    background: #f7f7f7;
+    border: 1px solid #e8e8e8;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .tailoring-price-preview img { width: 100%; max-height: 52dvh; object-fit: contain; }
+  .tailoring-admin .tailoring-filters {
+    grid-template-columns: minmax(220px, 1fr) minmax(175px, 230px) auto auto;
+  }
+  .tailoring-admin .tailoring-primary {
+    color: white;
+    background: #b31f29;
+    border-color: #b31f29;
+  }
+  .tailoring-admin .tailoring-primary:hover:not(:disabled) {
+    background: #931921;
+    border-color: #931921;
+  }
+  .tailoring-admin .orders-scroll table { min-width: 910px; }
+  .tailoring-admin .orders-scroll :is(td, th) { text-align: left; }
+  .tailoring-admin .orders-scroll :is(td, th):last-child { text-align: center; }
+  .tailoring-admin .orders-badge { white-space: nowrap; }
+  .tailoring-admin .orders-badge[data-status="CONTACTED"] { background: #eaf3ff; color: #235a97; }
+  .tailoring-admin .orders-badge[data-status="QUOTED"] { background: #f3edff; color: #6f3ba6; }
+  .tailoring-admin .orders-badge[data-status="PAID"],
+  .tailoring-admin .orders-badge[data-status="DEPOSITED"] { background: #dff5f7; color: #075e6b; }
+  .tailoring-admin .orders-badge[data-status="COMPLETED"] { background: #e4faef; color: #087245; }
+  .tailoring-admin .tailoring-code { color: #000; font-weight: 700; }
+  .tailoring-admin :is(.tailoring-code, dl a):hover { text-decoration: underline; }
+  .tailoring-admin .tailoring-measurements {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: 8px;
+  }
+  .tailoring-admin .tailoring-measurements > div {
+    grid-template-columns: 1fr auto;
+    background: #f7f8fa;
+    border-radius: 6px;
+    padding: 11px;
+  }
+  .tailoring-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 32px;
+    margin: 0 20px;
+    padding: 16px 0 20px;
+    border-top: 1px solid #eee;
+  }
+  .tailoring-gallery h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .tailoring-gallery h3 span {
+    padding: 2px 7px;
+    border-radius: 12px;
+    background: #f2f2f2;
+    color: #555;
+    font-size: 11px;
+  }
+  .tailoring-gallery section > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tailoring-gallery a {
+    width: clamp(96px, 11cqw, 136px);
+    aspect-ratio: 3 / 4;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #f5f5f5;
+    cursor: zoom-in;
+  }
+  .tailoring-gallery a:is(:hover, :focus-visible) {
+    outline: 2px solid #b31f29;
+    outline-offset: 2px;
+  }
+  .tailoring-gallery img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tailoring-quote-form { container-type: inline-size; }
+  .tailoring-editor {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    min-width: 0;
+    padding: 18px 20px;
+    border: 0;
+  }
+  .tailoring-editor label { display: grid; gap: 8px; font-size: 12px; }
+  .tailoring-quote-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .tailoring-quote-row > :is(div, label) {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @container (min-width: 430px) {
+    .tailoring-quote-row {
+      grid-template-columns: 1.2fr 1fr minmax(136px, 1.05fr);
+      gap: 10px;
+    }
+    .tailoring-quote-row :is(.admin-custom-select-trigger, input) {
+      height: 44px;
+      padding-inline: 8px;
+      gap: 4px;
+    }
+    .tailoring-quote-row .admin-custom-select-trigger > span {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+  .tailoring-editor :is(input, select, textarea) {
+    font: inherit;
+    width: 100%;
+    min-width: 0;
+    padding: 11px;
+    border-radius: 7px;
+    border: 1px solid #d8d8d8;
+    background: #fff;
+    resize: vertical;
+    line-height: 1.6;
+  }
+  .tailoring-editor :is(input, select, textarea):focus {
+    outline: 2px solid #b31f291a;
+    border-color: #b31f29;
+  }
+  .tailoring-editor :disabled { cursor: not-allowed; }
+  .tailoring-error {
+    border: 1px solid #f4d2d6;
+    border-radius: 8px;
+    padding: 14px;
+    background: #fff6f7;
+    color: #a21a26;
+    display: grid;
+    gap: 10px;
+  }
+  .orders-panel .tailoring-history-title {
+    border-bottom: 0;
+    font-weight: 700;
+  }
+  .tailoring-history { padding: 0 20px 20px; }
+  .tailoring-history li {
+    position: relative;
+    padding-left: 26px;
+    overflow-wrap: anywhere;
+  }
+  .tailoring-history li:not(:last-child) { padding-bottom: 24px; }
+  .tailoring-history li::before,
+  .tailoring-history li::after {
+    content: "";
+    position: absolute;
+  }
+  .tailoring-history li::before {
+    top: 9px;
+    left: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #efb4b8;
+  }
+  .tailoring-history li[aria-current="step"]::before {
+    background: #b31f29;
+  }
+  .tailoring-history li::after {
+    top: 24px;
+    bottom: -4px;
+    left: 4px;
+    width: 2px;
+    background: #e1e1e1;
+  }
+  .tailoring-history time { color: #707070; line-height: 28px; white-space: nowrap; }
+  .tailoring-history p { margin-top: 7px; white-space: pre-wrap; line-height: 1.6; }
+  @container workspace (width < 800px) {
+    .tailoring-admin .tailoring-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tailoring-admin .tailoring-filters .accounts-search { grid-column: 1/-1; }
+    .tailoring-admin .tailoring-filters .admin-custom-select { grid-column: 1/-1; }
+  }
+}

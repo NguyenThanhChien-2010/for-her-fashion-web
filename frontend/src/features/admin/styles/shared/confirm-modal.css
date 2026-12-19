@@ -1,0 +1,5 @@
+@layer components {
+  .admin-confirm-modal .admin-modal-footer {
+    margin-top: 22px;
+  }
+}

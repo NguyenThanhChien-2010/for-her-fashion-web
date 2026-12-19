@@ -2,6 +2,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
+  IsInt,
+  Max,
+  Min,
   IsNotEmpty,
   IsString,
   Matches,
@@ -12,6 +15,13 @@ import {
 import { POSITIVE_INT32_ID_PATTERN } from '../../../common/validators/positive-int32-id';
 
 export class CategoryCreateDto {
+  @ApiPropertyOptional({ minimum: 0, maximum: 2147483647 })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  sortOrder?: number;
+
   @ApiProperty({ example: 'Áo dài', maxLength: 150 })
   @IsString()
   @IsNotEmpty()

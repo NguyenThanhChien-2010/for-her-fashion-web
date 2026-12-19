@@ -11,6 +11,7 @@ import { KiotVietOrderService } from "./orders/kiotviet-order.service";
 import { KiotVietOutboxService } from "./sync/kiotviet-outbox.service";
 import { KiotVietSyncLogService } from "./sync/kiotviet-sync-log.service";
 import { KiotVietWorkerService } from "./sync/kiotviet-worker.service";
+import { KiotVietInventorySyncService } from "./sync/kiotviet-inventory-sync.service";
 
 @Module({
   imports: [
@@ -25,12 +26,9 @@ import { KiotVietWorkerService } from "./sync/kiotviet-worker.service";
     KiotVietSyncLogService,
     KiotVietOutboxService,
     KiotVietWorkerService,
+    KiotVietInventorySyncService,
     KiotVietSyncJobsService,
   ],
-  exports: [
-    KiotVietCatalogModule,
-    KiotVietOrderService,
-    KiotVietOutboxService,
-  ],
+  exports: [KiotVietCatalogModule, KiotVietOrderService, KiotVietOutboxService],
 })
 export class KiotVietModule {}

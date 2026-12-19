@@ -9,6 +9,8 @@ import { MomoIpnDto, MomoPaymentChannel } from "../dto/momo-payment.dto";
 import { MomoSignatureService } from "./momo-signature.service";
 
 export interface CreateMomoPaymentInput {
+  readonly redirectUrl?: string;
+  readonly expiryMinutes?: number;
   readonly amount: number;
   readonly channel: MomoPaymentChannel;
   readonly orderId: string;
@@ -54,6 +56,7 @@ export class MomoGatewayClient {
     input: Readonly<CreateMomoPaymentInput>,
   ): Promise<CreateMomoPaymentResult> {
     const config = this.configuration();
+    const redirectUrl = input.redirectUrl ?? config.redirectUrl;
     const requestType =
       input.channel === MomoPaymentChannel.ATM ? "payWithATM" : "captureWallet";
     const extraData = "";
@@ -65,7 +68,7 @@ export class MomoGatewayClient {
       `orderId=${input.orderId}`,
       `orderInfo=${config.orderInfo}`,
       `partnerCode=${config.partnerCode}`,
-      `redirectUrl=${config.redirectUrl}`,
+      `redirectUrl=${redirectUrl}`,
       `requestId=${input.requestId}`,
       `requestType=${requestType}`,
     ].join("&");
@@ -77,7 +80,8 @@ export class MomoGatewayClient {
       amount: String(input.amount),
       orderId: input.orderId,
       orderInfo: config.orderInfo,
-      redirectUrl: config.redirectUrl,
+      redirectUrl,
+      ...(input.expiryMinutes && { orderExpireTime: input.expiryMinutes }),
       ipnUrl: config.ipnUrl,
       lang: "vi",
       extraData,

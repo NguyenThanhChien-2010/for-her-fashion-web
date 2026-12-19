@@ -20,8 +20,6 @@ import { POSITIVE_INT32_ID_PATTERN } from '../../../common/validators/positive-i
 import {
   historyTypes,
   maxMembershipThreshold,
-  membershipTiers,
-  rankedTiers,
   syncStatuses,
 } from '../membership.rules';
 import type {
@@ -64,7 +62,7 @@ export class AdminMembershipHistoryQueryDto extends MembershipPageDto {
   q?: string;
 
   @IsOptional()
-  @IsIn(membershipTiers)
+  @Matches(/^(UNRANKED|LOYAL|VIP|SUPER_VIP|TIER_[A-Z0-9_]{1,64})$/)
   tier?: MembershipTierCode;
 
   @IsOptional()
@@ -91,8 +89,14 @@ export class AdminMembershipHistoryQueryDto extends MembershipPageDto {
 }
 
 class MembershipTierRuleDto implements MembershipTierRule {
-  @IsIn(rankedTiers)
-  tier!: (typeof rankedTiers)[number];
+  @IsOptional()
+  @Transform(trimString)
+  @IsString()
+  @Length(1, 100)
+  displayName?: string;
+
+  @Matches(/^(LOYAL|VIP|SUPER_VIP|TIER_[A-Z0-9_]{1,64})$/)
+  tier!: string;
 
   @IsInt()
   @Min(0)
@@ -118,7 +122,7 @@ export class MembershipPolicyUpdateDto {
 
   @IsArray()
   @ArrayMinSize(3)
-  @ArrayMaxSize(3)
+  @ArrayMaxSize(30)
   @ValidateNested({ each: true })
   @Type(() => MembershipTierRuleDto)
   tiers!: MembershipTierRuleDto[];

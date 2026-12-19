@@ -2,11 +2,14 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   ArrayUnique,
   IsArray,
+  IsDefined,
   IsEmail,
   IsIn,
   IsInt,
+  IsISO8601,
   IsNumber,
   IsOptional,
   IsString,
@@ -15,6 +18,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from "class-validator";
 import { TailoringStatus } from "@prisma/client";
@@ -34,7 +38,7 @@ const trim = ({ value }: { value: unknown }): unknown =>
 
 export class TailoringMeasurementsDto {
   @ApiPropertyOptional({
-    description: "Vòng 1/ngực (cm). Bắt buộc với cả form ôm và suông.",
+    description: "Vòng ngực (cm) khi may theo số đo với form ôm hoặc suông.",
     minimum: 0,
     exclusiveMinimum: true,
     nullable: true,
@@ -45,7 +49,7 @@ export class TailoringMeasurementsDto {
   bustCm?: number | null;
 
   @ApiPropertyOptional({
-    description: "Vòng 2/eo (cm). Bắt buộc với cả form ôm và suông.",
+    description: "Vòng eo (cm) khi may theo số đo.",
     minimum: 0,
     exclusiveMinimum: true,
     nullable: true,
@@ -103,21 +107,29 @@ export class TailoringMeasurementsDto {
   @Min(Number.EPSILON)
   garmentLengthCm?: number | null;
 
-  @ApiPropertyOptional({ description: "Dài quần (cm), chỉ form ôm." })
+  @ApiPropertyOptional({ description: "Dài quần (cm), dùng cho form ôm và may quần." })
   @IsOptional()
   @IsNumber({ allowInfinity: false, allowNaN: false })
   @Min(Number.EPSILON)
   pantsLengthCm?: number | null;
 
-  @ApiProperty({ minimum: 0, exclusiveMinimum: true, example: 160 })
+  @ApiPropertyOptional({ description: "Độ rộng ống (cm), chỉ dùng khi may quần." })
+  @IsOptional()
   @IsNumber({ allowInfinity: false, allowNaN: false })
   @Min(Number.EPSILON)
-  heightCm!: number;
+  legOpeningWidthCm?: number | null;
 
-  @ApiProperty({ minimum: 0, exclusiveMinimum: true, example: 50 })
+  @ApiPropertyOptional({ minimum: 0, exclusiveMinimum: true, example: 160 })
+  @IsOptional()
   @IsNumber({ allowInfinity: false, allowNaN: false })
   @Min(Number.EPSILON)
-  weightKg!: number;
+  heightCm?: number | null;
+
+  @ApiPropertyOptional({ minimum: 0, exclusiveMinimum: true, example: 50 })
+  @IsOptional()
+  @IsNumber({ allowInfinity: false, allowNaN: false })
+  @Min(Number.EPSILON)
+  weightKg?: number | null;
 }
 
 export class TailoringCreateDto {
@@ -140,6 +152,13 @@ export class TailoringCreateDto {
   @MaxLength(191)
   email!: string;
 
+  @ApiProperty({ minLength: 1, maxLength: 500 })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(500)
+  address!: string;
+
   @ApiProperty({ example: "Áo dài", maxLength: 150 })
   @Transform(trim)
   @IsString()
@@ -154,7 +173,7 @@ export class TailoringCreateDto {
 
   @ApiProperty({
     enum: TAILORING_FIT_TYPES,
-    description: "FITTED: form ôm; STRAIGHT: form suông.",
+    description: "FITTED là form ôm, STRAIGHT là form suông, PANTS là may quần.",
   })
   @IsIn(TAILORING_FIT_TYPES)
   fitType!: TailoringFitType;
@@ -162,7 +181,7 @@ export class TailoringCreateDto {
   @ApiPropertyOptional({
     enum: TAILORING_SIZES,
     nullable: true,
-    description: "Bắt buộc với form suông; không dùng với form ôm.",
+    description: "Chỉ dùng cho form suông khi may theo size. Gửi measurements rỗng khi chọn size.",
   })
   @IsOptional()
   @IsIn(TAILORING_SIZES)
@@ -176,18 +195,26 @@ export class TailoringCreateDto {
   fabricSource!: TailoringFabricSource;
 
   @ApiProperty({ type: TailoringMeasurementsDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => TailoringMeasurementsDto)
   measurements!: TailoringMeasurementsDto;
 
-  @ApiPropertyOptional({ type: [String], maxItems: 3 })
-  @IsOptional()
+  @ApiProperty({ type: [String], minItems: 2, maxItems: 10 })
   @IsArray()
-  @ArrayMaxSize(3)
+  @ArrayMinSize(2)
+  @ArrayMaxSize(10)
   @ArrayUnique()
   @IsString({ each: true })
   @Matches(POSITIVE_INT32_ID_PATTERN, { each: true })
-  referenceImageFileIds?: string[];
+  referenceImageFileIds!: string[];
+
+  @ApiProperty({ enum: ["SAMPLE", "FABRIC"], isArray: true, minItems: 2, maxItems: 10, description: "Từ 1 đến 5 ảnh mỗi loại." })
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(10)
+  @IsIn(["SAMPLE", "FABRIC"], { each: true })
+  referenceImageKinds!: ("SAMPLE" | "FABRIC")[];
 
   @ApiPropertyOptional({ nullable: true, maxLength: 2000 })
   @IsOptional()
@@ -214,6 +241,20 @@ export class TailoringListQueryDto {
   limit = 20;
 }
 
+export class AdminTailoringListQueryDto extends TailoringListQueryDto {
+  @ApiPropertyOptional({ maxLength: 150 })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(150)
+  search?: string;
+
+  @ApiPropertyOptional({ enum: TailoringStatus })
+  @IsOptional()
+  @IsIn(Object.values(TailoringStatus))
+  status?: TailoringStatus;
+}
+
 export class TailoringRequestParamsDto {
   @ApiProperty({ pattern: POSITIVE_INT32_ID_PATTERN.source, example: "123" })
   @IsString()
@@ -225,10 +266,25 @@ const EDITABLE_STATUSES = [
   TailoringStatus.NEW,
   TailoringStatus.CONTACTED,
   TailoringStatus.QUOTED,
+  TailoringStatus.DEPOSITED,
+  TailoringStatus.PAID,
   TailoringStatus.CANCELLED,
 ] as const;
 
 export class TailoringUpdateDto {
+  @ApiPropertyOptional({ type: String, format: "date", nullable: true })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true })
+  expectedCompletionDate?: string | null;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 999999999999 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(999999999999)
+  quoteAmount?: number;
+
   @ApiProperty({ minimum: 1 })
   @IsInt()
   @Min(1)
@@ -239,12 +295,13 @@ export class TailoringUpdateDto {
   @IsIn(EDITABLE_STATUSES)
   status?: TailoringStatus;
 
-  @ApiProperty({ minLength: 1, maxLength: 2000 })
+  @ApiPropertyOptional({ minLength: 1, maxLength: 2000 })
+  @ValidateIf((dto: TailoringUpdateDto, value) => value !== undefined || (!dto.quoteAmount && dto.expectedCompletionDate === undefined))
   @Transform(trim)
   @IsString()
   @MinLength(1)
   @MaxLength(2000)
-  consultationContent!: string;
+  consultationContent?: string;
 
   @ApiPropertyOptional({ nullable: true, maxLength: 2000 })
   @IsOptional()

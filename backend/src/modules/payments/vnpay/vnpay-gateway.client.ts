@@ -4,6 +4,7 @@ import { ConfigService } from "@nestjs/config";
 import { VnpaySignatureService } from "./vnpay-signature.service";
 
 export interface CreateVnpayPaymentInput {
+  readonly redirectUrl?: string;
   readonly amount: number;
   readonly bankCode?: string;
   readonly expiresAt: Date;
@@ -55,7 +56,7 @@ export class VnpayGatewayClient {
       vnp_Locale: input.locale,
       vnp_OrderInfo: config.orderInfo,
       vnp_OrderType: "other",
-      vnp_ReturnUrl: config.returnUrl,
+      vnp_ReturnUrl: input.redirectUrl ?? config.returnUrl,
       vnp_TmnCode: config.tmnCode,
       vnp_TxnRef: input.txnRef,
       vnp_Version: "2.1.0",
@@ -87,7 +88,7 @@ export class VnpayGatewayClient {
     };
   }
 
-  private isMockEnabled(): boolean {
+  isMockEnabled(): boolean {
     return (
       this.config.get<string>("NODE_ENV", "development") !== "production" &&
       this.config.get<boolean>("VNPAY_MOCK_ENABLED", false)

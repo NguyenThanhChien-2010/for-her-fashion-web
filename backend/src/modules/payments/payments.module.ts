@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { TailoringPaymentController } from "./tailoring-payment.controller";
+import { TailoringPaymentService } from "./tailoring-payment.service";
 
 import { OrdersModule } from "../orders/orders.module";
 import { CustomerPaymentsController } from "./customer-payments.controller";
@@ -14,11 +16,13 @@ import { VnpaySignatureService } from "./vnpay/vnpay-signature.service";
 @Module({
   imports: [OrdersModule],
   controllers: [
+    TailoringPaymentController,
     CustomerPaymentsController,
     MomoIpnController,
     VnpayCallbackController,
   ],
   providers: [
+    TailoringPaymentService,
     MomoSignatureService,
     MomoGatewayClient,
     MomoPaymentService,

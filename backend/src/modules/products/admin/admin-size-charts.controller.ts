@@ -90,6 +90,15 @@ export class AdminSizeChartsController {
   // GET /api/v1/admin/size-charts/:chartId
   // ==========================================
 
+  @Get('options')
+  @ApiOperation({ summary: 'Danh sách bảng số đo để gán cho sản phẩm' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number, maximum: 100 })
+  @ApiOkResponse({ description: 'ID, tên bảng số đo và thông tin phân trang.' })
+  listOptions(@Query('page') page?: string, @Query('limit') limit?: string) {
+    return this.service.listOptions(page, limit);
+  }
+
   @Get(':chartId')
   @ApiOperation({
     summary: 'Chi tiết bảng số đo',
