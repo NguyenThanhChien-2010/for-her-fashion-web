@@ -52,4 +52,10 @@ Tạo `backend/.env` từ `backend/.env.example`, sau đó chạy tại reposito
 docker compose up --build
 ```
 
+Backend chạy bằng tài khoản `node`. Nếu volume `backend_uploads` được tạo bởi phiên bản chạy bằng `root`, hãy chuyển quyền sở hữu thư mục một lần trước khi khởi động bản mới. Lệnh này giữ nguyên các tệp bên trong.
+
+```bash
+docker compose run --rm --no-deps --user root backend chown node:node /app/backend/uploads
+```
+
 Không commit `backend/.env` hoặc thông tin bí mật lên Git.
