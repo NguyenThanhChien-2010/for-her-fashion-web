@@ -171,7 +171,7 @@ export function ProductReviews({ productId, productName, variantIds }: {
                 </div>
               </fieldset>
               <label className="block text-sm font-semibold" htmlFor={`review-comment-${productId}`}>
-                Nhận xét
+                <span>Nhận xét</span>
                 <textarea disabled={createReview.isPending}
                   id={`review-comment-${productId}`}
                   value={comment}

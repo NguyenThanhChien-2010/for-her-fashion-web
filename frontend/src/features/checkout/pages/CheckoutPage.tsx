@@ -317,7 +317,7 @@ function CheckoutForm({context, customer, addresses = []}: Readonly<{
                 : !quote && <p className="text-[0.68rem] text-neutral-400">{pricing.isPending ? "Đang tính tổng tiền…" : "Chọn Tính tổng tiền để kiểm tra ưu đãi và phí vận chuyển."}</p>}
               {quote && <label className="mt-[7px] flex cursor-pointer items-start gap-3 text-xs leading-5">
                 <input type="checkbox" required disabled={busy} checked={confirmed} onChange={event => setConfirmed(event.target.checked)} className="mt-0.5 size-4 accent-neutral-900" />
-                Tôi xác nhận thông tin nhận hàng và số tiền thanh toán.
+                <span>Tôi xác nhận thông tin nhận hàng và số tiền thanh toán.</span>
               </label>}
               <div className="mt-5 grid grid-cols-2 items-stretch gap-2 text-center text-xs font-bold uppercase">
                 <Link to="/cart" className="flex min-h-12 min-w-0 items-center justify-center rounded-bl-xl rounded-tr-xl border border-neutral-900 bg-white px-2 py-2 text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white">Quay lại giỏ hàng</Link>

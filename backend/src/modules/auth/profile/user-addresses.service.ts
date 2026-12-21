@@ -37,7 +37,7 @@ export class UserAddressesService {
     return addresses.map((address) => ({ ...address, id: String(address.id) }));
   }
 
-  async change(userId: number, change: AddressChange) {
+  change(userId: number, change: AddressChange) {
     return this.prisma.$transaction(async (tx) => {
       // Serialize changes even when this customer has no addresses yet.
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;

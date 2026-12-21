@@ -131,7 +131,7 @@ function SiteHeader() {
 
       {searchOpen && <form action="/products" role="search" className="flex gap-3 border-b border-neutral-200 p-3 xl:hidden">
         <input type="search" maxLength={100} name="q" aria-label="Tìm kiếm sản phẩm" placeholder="Tìm kiếm sản phẩm..." className="min-w-0 flex-1 rounded-md border border-neutral-300 px-3 text-sm" />
-        <button className="rounded-md bg-neutral-900 px-4 py-3 text-sm text-white">Tìm</button>
+        <button type="submit" className="rounded-md bg-neutral-900 px-4 py-3 text-sm text-white">Tìm</button>
       </form>}
       {menuOpen && (
         <nav className="border-t border-neutral-200 bg-white px-5 py-3 lg:hidden" aria-label="Điều hướng di động">

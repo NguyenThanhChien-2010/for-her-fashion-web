@@ -53,7 +53,7 @@ function makeReviewRecord({ data }: ReviewCreateCall) {
       sku: 'AD-DO-M',
       colorName: 'Đỏ',
       sizeCode: 'M',
-      order: { id: 51, code: 'FH-51', status: 'DELIVERED' },
+      order: { id: 51, code: 'FH-51', status: 'DELIVERED', kiotvietLink: null },
     },
     images: data.images.create.map(({ fileId }) => ({
       fileId,
@@ -217,7 +217,7 @@ describe('M10 customer reviews (HTTP)', () => {
         customerId: '7',
         customerName: 'Khách thử nghiệm',
         orderId: '51',
-        orderCode: 'FH-51',
+        orderCode: 'Chờ đồng bộ',
         orderStatus: 'DELIVERED',
         orderItemId: '41',
         variantId: '31',

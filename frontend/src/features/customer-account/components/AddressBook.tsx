@@ -109,7 +109,7 @@ export function AddressForm({ current, mustBeDefault, pending, onCancel, onSave 
         </label>
         <label className="flex items-center gap-2 font-normal sm:col-span-2">
           <input type="checkbox" name="isDefault" className="size-4 accent-neutral-900" defaultChecked={mustBeDefault} disabled={mustBeDefault} />
-          Đặt làm địa chỉ mặc định
+          <span>Đặt làm địa chỉ mặc định</span>
         </label>
         <div className="flex items-center justify-end gap-5 sm:col-span-2">
           <button type="button" onClick={onCancel}>Hủy</button>

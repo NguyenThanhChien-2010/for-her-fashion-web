@@ -165,7 +165,7 @@ export function ProductFilters({ categoryId }: Readonly<{categoryId?: string}>) 
           </label>
         ))}
       </Group>
-      <button className="mt-4 h-11 w-full cursor-pointer rounded bg-neutral-800 text-xs font-bold uppercase text-white transition-colors hover:bg-black">Áp dụng</button>
+      <button type="submit" className="mt-4 h-11 w-full cursor-pointer rounded bg-neutral-800 text-xs font-bold uppercase text-white transition-colors hover:bg-black">Áp dụng</button>
     </form>
   </aside>;
 }

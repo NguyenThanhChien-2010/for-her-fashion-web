@@ -23,24 +23,27 @@ export function AccountMenu({ active }: Readonly<{ active: AccountSection }>) {
   const ActiveIcon = links.find(link => link.key === active)?.icon ?? UserIcon;
   useEffect(() => {
     if (!open) return;
-    function closeOutside(event: PointerEvent) {
+    function closeOutside(event: PointerEvent | FocusEvent) {
       if (event.target instanceof Node && !menu.current?.contains(event.target)) setOpen(false);
     }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }
     document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
   }, [open]);
 
   return (
-    <nav ref={menu} aria-labelledby="account-menu-title" className="relative min-w-0 rounded-bl-[20px] rounded-tr-[20px] border border-neutral-200 bg-white p-2 lg:p-3"
-      onBlur={event => {
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }}
-      onKeyDown={event => {
-        if (open && event.key === "Escape") {
-          setOpen(false);
-          trigger.current?.focus();
-        }
-      }}>
+    <nav ref={menu} aria-labelledby="account-menu-title" className="relative min-w-0 rounded-bl-[20px] rounded-tr-[20px] border border-neutral-200 bg-white p-2 lg:p-3">
       <h2 id="account-menu-title" className="max-lg:sr-only mb-3 border-b border-neutral-200 pt-2 pb-3 text-center text-base font-bold">
         Quản Lý Tài Khoản
       </h2>
