@@ -102,7 +102,7 @@ export function AdminAccountsPage() {
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [dateOpen]);
-  const list = useQuery({ queryKey: ["admin", "accounts", "list", query, auth?.role], queryFn: () => fetchAccounts(query), placeholderData: keepPreviousData });
+  const list = useQuery({ queryKey: ["admin", "accounts", "list", query, auth?.role], queryFn: () => fetchAccounts(query), refetchInterval: q => q.state.data?.items.some(item => item.kiotSyncPending) ? 6000 : q.state.data?.items.some(item => item.kiotSynced) ? 15000 : false, placeholderData: keepPreviousData });
   const total = list.data?.pagination.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / LIMIT));
   const filtered = Boolean(search || query.role || query.status || query.createdFrom || query.createdTo);
@@ -145,12 +145,19 @@ export function AdminAccountsPage() {
     {notice && !editor && <AdminToast title={notice} onClose={() => setNotice("")} />}
     {list.isError && <AdminToast type="error" title={getAdminErrorMessage(list.error)} onRetry={() => void list.refetch()} />}
     <div className="accounts-table-card"><div className="accounts-table-scroll" aria-busy={list.isFetching}>
-      <table className="accounts-table"><colgroup><col style={{ width: "20%" }} /><col style={{ width: "23%" }} /><col style={{ width: "13%" }} /><col style={{ width: "11%" }} /><col style={{ width: "15%" }} /><col style={{ width: "18%" }} /></colgroup>
-        <thead><tr><th scope="col">Họ và tên</th><th scope="col">Email</th><th scope="col">SĐT</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
-        <tbody>{list.isPending ? <tr><td colSpan={6} className="accounts-state" role="status">Đang tải tài khoản...</td></tr> : list.isError ? <tr><td colSpan={6} className="accounts-state"><p>Không thể tải danh sách tài khoản.</p><button type="button" onClick={() => void list.refetch()}>Thử lại</button></td></tr>
-          : !list.data?.items.length ? <tr><td colSpan={6} className="accounts-state">{filtered ? "Không tìm thấy tài khoản phù hợp." : "Chưa có tài khoản."}</td></tr>
+      <table className="accounts-table"><colgroup><col style={{ width: "17%" }} /><col style={{ width: "19%" }} /><col style={{ width: "11%" }} /><col style={{ width: "10%" }} /><col style={{ width: "13%" }} /><col style={{ width: "12%" }} /><col style={{ width: "18%" }} /></colgroup>
+        <thead><tr><th scope="col">Họ và tên</th><th scope="col">Email</th><th scope="col">SĐT</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">KiotViet</th><th scope="col">Thao tác</th></tr></thead>
+        <tbody>{list.isPending ? <tr><td colSpan={7} className="accounts-state" role="status">Đang tải tài khoản...</td></tr> : list.isError ? <tr><td colSpan={7} className="accounts-state"><p>Không thể tải danh sách tài khoản.</p><button type="button" onClick={() => void list.refetch()}>Thử lại</button></td></tr>
+          : !list.data?.items.length ? <tr><td colSpan={7} className="accounts-state">{filtered ? "Không tìm thấy tài khoản phù hợp." : "Chưa có tài khoản."}</td></tr>
             : list.data.items.map((account) => <tr key={account.id}>
               <td data-label="Họ và tên"><strong>{account.fullName}</strong>{ownId === account.id && <small className="account-self">Bạn</small>}</td><td data-label="Email">{account.email}</td><td data-label="SĐT" className={!account.phone ? "is-muted" : ""}>{account.phone || "Chưa cập nhật"}</td><td data-label="Vai trò">{roles[account.role]}</td><td data-label="Trạng thái"><StatusBadge account={account} /></td>
+              <td data-label="KiotViet">
+                {account.role === "CUSTOMER" ? (
+                  <span className={account.kiotSynced ? "account-status account-status--active" : "account-status account-status--pending_verification"}>
+                    <i aria-hidden="true" />{account.kiotSynced ? "Đã đồng bộ" : "Chưa đồng bộ"}
+                  </span>
+                ) : <span className="is-muted">—</span>}
+              </td>
               <td data-actions=""><div className="accounts-row-actions"><button type="button" onClick={() => navigate(`/admin/accounts/${account.id}`)}>Chi tiết</button>
                 {admin && (account.role === "CUSTOMER" ? <button type="button" className={account.status === "LOCKED" ? "is-success" : "is-danger"} disabled={account.id === ownId} onClick={() => edit("status", account)}>{account.status === "LOCKED" ? "Mở khóa" : "Khóa"}</button>
                   : <button type="button" disabled={account.id === ownId} title={account.id === ownId ? "Không thể tự thay đổi vai trò" : "Phân quyền tài khoản nội bộ"} onClick={() => edit("role", account)}>Phân quyền</button>)}

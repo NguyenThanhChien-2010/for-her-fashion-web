@@ -103,7 +103,7 @@ export function CollectionSection({ banners }: CollectionSectionProps) {
                 alt={
                   banner.buttonText?.trim() || `Bộ sưu tập For Her ${index + 1}`
                 }
-                loading="lazy"
+                loading="eager"
               />
             );
             const className =

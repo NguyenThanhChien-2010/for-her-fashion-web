@@ -82,6 +82,8 @@ export interface HomeData {
   collectionBanners: HomeBanner[];
   newArrivals: HomeProduct[];
   aoDaiProducts: HomeProduct[];
+  aoDaiCategorySlug?: string;
   officeProducts: HomeProduct[];
   dressProducts: HomeProduct[];
+  dressCategorySlug?: string;
 }

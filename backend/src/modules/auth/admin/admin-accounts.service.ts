@@ -58,6 +58,7 @@ export class AdminAccountsService {
     const [users, total] = await Promise.all([
       this.prisma.user.findMany({
         where: scope,
+        include: { memberProfile: { select: { sourceSyncStatus: true, sourceCustomerId: true, customerSyncDueAt: true } } },
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         skip: (page - 1) * limit,
         take: limit,
@@ -66,7 +67,16 @@ export class AdminAccountsService {
     ]);
 
     return {
-      items: users.map((user) => this.authService.toAccount(user)),
+      items: users.map((user) => {
+        const account = this.authService.toAccount(user);
+        if (user.role !== UserRole.CUSTOMER) return account;
+        const profile = user.memberProfile;
+        return {
+          ...account,
+          kiotSynced: profile?.sourceSyncStatus === 'CONFIRMED' && !!profile.sourceCustomerId,
+          kiotSyncPending: !!profile?.customerSyncDueAt,
+        };
+      }),
       pagination: { page, limit, total },
     };
   }
@@ -177,7 +187,10 @@ export class AdminAccountsService {
         id: numericId,
         ...(requester.role === UserRole.ADMIN ? {} : { role: UserRole.CUSTOMER }),
       },
-      include: { memberProfile: { select: { dateOfBirth: true } } },
+      include: { memberProfile: { select: {
+        version: true, dateOfBirth: true, dateOfBirthVerifiedAt: true, customerSyncIssue: true,
+        sourceSyncStatus: true, customerSyncDueAt: true,
+      } } },
     });
     if (!user) {
       throw new NotFoundException(
@@ -186,8 +199,44 @@ export class AdminAccountsService {
     }
     return {
       ...this.authService.toAccount(user),
+      ...(user.memberProfile && user.role === UserRole.CUSTOMER && requester.role === UserRole.ADMIN ? {
+        profileVersion: user.memberProfile.version,
+        birthDateVerified: !!user.memberProfile.dateOfBirthVerifiedAt,
+        customerSyncStatus: user.memberProfile.customerSyncDueAt ? 'QUEUED' : user.memberProfile.sourceSyncStatus,
+        customerSyncIssue: user.memberProfile.customerSyncIssue,
+      } : {}),
       dateOfBirth: user.memberProfile?.dateOfBirth?.toISOString().slice(0, 10) ?? null,
     };
+  }
+
+  async manageProfile(accountId: string, actorId: number, version: number, date?: string): Promise<ActionResult> {
+    const userId = parseContractId(accountId);
+    const birth = date ? new Date(date + 'T00:00:00Z') : null;
+    if (!userId || (birth && (!Number.isFinite(birth.getTime()) || birth > new Date() || birth.getUTCFullYear() < 1900)))
+      throw new BadRequestException('ID hoặc ngày sinh không hợp lệ.');
+    await this.prisma.$transaction(async tx => {
+      const updated = await tx.memberProfile.updateMany({
+        where: {
+          userId, version, customerSyncDueAt: null,
+          user: { role: 'CUSTOMER', emailVerifiedAt: { not: null }, status: 'ACTIVE' },
+          ...(birth ? {} : { sourceCustomerId: null }),
+        },
+        data: {
+          version: { increment: 1 },
+          ...(birth ? { dateOfBirth: birth, dateOfBirthVerifiedAt: new Date() } : {
+            customerSyncDueAt: new Date(), customerSyncAttempts: 0, customerSyncIssue: null,
+            sourceSyncStatus: 'PENDING' as const,
+          }),
+        },
+      });
+      if (!updated.count) throw new ConflictException('Hồ sơ đã thay đổi hoặc chưa đủ điều kiện. Vui lòng tải lại.');
+      await tx.auditLog.create({ data: {
+        actorId, action: birth ? 'CUSTOMER_BIRTH_DATE_CONFIRMED' : 'KIOT_CUSTOMER_SYNC_REQUESTED',
+        entityType: 'User', entityId: String(userId), after: { profileVersion: version + 1 },
+      } });
+    });
+    return birth ? { status: 'COMPLETED', message: 'Đã xác nhận ngày sinh.' }
+      : { status: 'ACCEPTED', message: 'Đã đưa hồ sơ vào hàng đợi đồng bộ.' };
   }
 
   async create(

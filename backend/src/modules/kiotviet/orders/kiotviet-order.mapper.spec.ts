@@ -40,6 +40,20 @@ function order(overrides: Partial<OrderForKiotViet> = {}): OrderForKiotViet {
 }
 
 describe("mapOrderToKiotViet", () => {
+  it("leaves order numbering to KiotViet and keeps the customer code", () => {
+    const result = mapOrderToKiotViet(order({ code: "123", userId: 57689 }), 2, false);
+    expect(result).not.toHaveProperty("code");
+    expect(result.orderDetails[0]).not.toHaveProperty("note");
+    expect(result.customer.code).toMatch(/^KHWEB[1-9]\d{3}57689$/);
+  });
+
+  it("uses the linked customer code independently of recipient contact details", () => {
+    const result = mapOrderToKiotViet(order({ user: { memberProfile: {
+      sourceSyncStatus: "CONFIRMED", sourceCustomerCode: "KH001", sourceCustomerId: "44", customerSyncDueAt: null,
+    } } }), 2, false);
+    expect(result.customer).toEqual({ code: "KH001", id: 44 });
+    expect(result.orderDelivery.contactNumber).toBe("0901234567");
+  });
   it("forces the exact test note and never creates an invoice", () => {
     const result = mapOrderToKiotViet(order(), 2, true);
 

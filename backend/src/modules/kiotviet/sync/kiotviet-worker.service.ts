@@ -9,6 +9,8 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AdminNotificationSeverity, AdminNotificationType } from '@prisma/client';
 
 import { ADMIN_NOTIFICATION_EVENT } from '../../notifications/in-app/admin-notification.event';
+import { CustomerRemovalService } from './customer-removal.service';
+import { CustomerSyncService } from './customer-sync.service';
 import { KiotVietOutboxService } from './kiotviet-outbox.service';
 
 @Injectable()
@@ -21,6 +23,8 @@ export class KiotVietWorkerService
 
   constructor(
     private readonly config: ConfigService,
+    private readonly removals: CustomerRemovalService,
+    private readonly customers: CustomerSyncService,
     private readonly outbox: KiotVietOutboxService,
     private readonly events: EventEmitter2,
   ) {}
@@ -38,6 +42,8 @@ export class KiotVietWorkerService
   }
 
   private async tick(): Promise<void> {
+    void this.removals.checkRemoved();
+    void this.customers.processDue();
     if (this.running) return;
     this.running = true;
     try {

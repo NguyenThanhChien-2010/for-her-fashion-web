@@ -23,11 +23,6 @@
     padding: 0 7px;
     border-radius: 6px;
   }
-  .admin-product-image-card .image-sku-select select {
-    width: 100%;
-    margin: 5px 0 0;
-    font-size: 11px;
-  }
   .admin-product-image-preview {
     border-radius: 9px 9px 0 0;
   }

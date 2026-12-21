@@ -1,7 +1,7 @@
 import { ProductSizeGuide } from "../components/ProductSizeGuide";
 import { ProductReviews } from "@/features/customer-account/components/ProductReviews";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useCartAccess } from "@/features/cart/model/useCartAccess";
 import { CartSuccessDialog } from "@/features/cart/components/CartSuccessDialog";
 import { HomeHeader } from "@/features/home/components/HomeHeader";
@@ -63,11 +63,11 @@ export function ProductDetailPage() {
 function ProductDetail({ slug }: { slug: string }) {
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const homeQuery = useHomeData();
+  const navigate = useNavigate();
   const productQuery = useProductDetail(slug);
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedColorId, setSelectedColorId] = useState<string | null>(null);
-  const [wishlisted, setWishlisted] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [previousImage, setPreviousImage] = useState<string | null>(null);
   const [activeProductTab, setActiveProductTab] = useState<ProductTabId>("description");
@@ -75,7 +75,7 @@ function ProductDetail({ slug }: { slug: string }) {
   const [sizeError, setSizeError] = useState("");
   const [cartDialogOpen, setCartDialogOpen] = useState(false);
   const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const { canShop, addCartItem, cartError } = useCartAccess();
+  const { canShop, addCartItem, cartError, wishlisted, toggleFavorite, favoritePending } = useCartAccess(productQuery.data?.id);
 
   const allProducts = useMemo(
     () => {
@@ -144,7 +144,7 @@ function ProductDetail({ slug }: { slug: string }) {
   if (productQuery.isLoading) {
     return (
       <div className="min-h-screen bg-white text-neutral-900">
-        <HomeHeader />
+        <HomeHeader breadcrumb="Chi tiết sản phẩm" />
         <main className="site-shell site-gutter py-20 text-center text-sm text-neutral-600">
           Đang tải sản phẩm...
         </main>
@@ -155,7 +155,7 @@ function ProductDetail({ slug }: { slug: string }) {
   if (!product) {
     return (
       <div className="min-h-screen bg-white text-neutral-900">
-        <HomeHeader />
+        <HomeHeader breadcrumb="Không tìm thấy sản phẩm" />
         <main className="site-shell site-gutter py-20 text-center">
           <h1 className="text-2xl font-bold">Không tìm thấy sản phẩm</h1>
           <a href="/" className="mt-6 inline-flex min-h-11 items-center bg-neutral-900 px-6 text-sm font-bold text-white">
@@ -198,10 +198,10 @@ function ProductDetail({ slug }: { slug: string }) {
     setPreviousImage(selectedImage);
     setSelectedImageIndex(nextIndex);
   };
-  const addToCart = async () => {
+  const addToCart = async (buyNow = false) => {
     if (!canShop()) return;
     if (!selectedSize) {
-      setSizeError("Vui lòng chọn kích cỡ trước khi thêm vào giỏ.");
+      setSizeError("Vui lòng chọn kích cỡ.");
       return;
     }
 
@@ -209,20 +209,11 @@ function ProductDetail({ slug }: { slug: string }) {
       setSizeError("Màu và size đã chọn không còn hàng. Vui lòng chọn lại.");
       return;
     }
-    const added = await addCartItem({
-      variantId: selectedVariant.id,
-      sku: selectedVariant.sku,
-      productId: product.id,
-      slug: product.slug,
-      name: product.name,
-      imageUrl: selectedImage ?? "",
-      colorId: selectedColor?.id ?? "",
-      colorName: selectedColor?.name ?? "Chưa cập nhật",
-      size: selectedSize,
-      unitPrice: product.salePrice,
-      originalPrice: product.price,
-      quantity,
-    });
+    if (buyNow) {
+      navigate("/checkout?variantId=" + selectedVariant.id + "&quantity=" + quantity);
+      return;
+    }
+    const added = await addCartItem({ variantId: selectedVariant.id, quantity });
     setSizeError("");
     if (added) setCartDialogOpen(true);
   };
@@ -230,7 +221,7 @@ function ProductDetail({ slug }: { slug: string }) {
   return (
     <div className="min-h-screen bg-white text-neutral-900">
       <a href="#product-detail" className="skip-link">Đi đến chi tiết sản phẩm</a>
-      <HomeHeader />
+      <HomeHeader breadcrumb={product.name} />
 
       <main id="product-detail" className="content-logo-axis site-shell site-gutter pb-16 pt-8 sm:pt-10">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,41.125rem)_minmax(22rem,1fr)] lg:gap-10 xl:gap-14">
@@ -455,16 +446,16 @@ function ProductDetail({ slug }: { slug: string }) {
             </fieldset>
 
             <div className="mt-8 flex flex-wrap gap-2">
-              <button type="button" disabled={soldOut} className="disabled:opacity-50 disabled:cursor-not-allowed min-h-12 w-fit cursor-pointer whitespace-nowrap rounded-bl-[20px] rounded-tr-[20px] border border-neutral-900 bg-neutral-900 px-[10px] text-xs font-bold uppercase tracking-wide text-white transition-colors duration-200 hover:bg-white hover:text-neutral-900">Mua ngay</button>
-              <button type="button" disabled={soldOut} className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex min-h-12 w-fit cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-bl-[20px] rounded-tr-[20px] border border-neutral-900 bg-white px-[10px] text-xs font-bold uppercase tracking-wide text-neutral-900 transition-colors duration-200 hover:bg-neutral-900 hover:text-white" onClick={addToCart}>
+              <button type="button" disabled={soldOut} className="disabled:opacity-50 disabled:cursor-not-allowed min-h-12 w-fit cursor-pointer whitespace-nowrap rounded-bl-[20px] rounded-tr-[20px] border border-neutral-900 bg-neutral-900 px-[10px] text-xs font-bold uppercase tracking-wide text-white transition-colors duration-200 hover:bg-white hover:text-neutral-900" onClick={() => addToCart(true)}>Mua ngay</button>
+              <button type="button" disabled={soldOut} className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex min-h-12 w-fit cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-bl-[20px] rounded-tr-[20px] border border-neutral-900 bg-white px-[10px] text-xs font-bold uppercase tracking-wide text-neutral-900 transition-colors duration-200 hover:bg-neutral-900 hover:text-white" onClick={() => addToCart()}>
                 <BagIcon className="size-5" /> Thêm vào giỏ
               </button>
               <button
                 type="button"
-                className={`inline-flex min-h-12 w-fit cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-bl-[20px] rounded-tr-[20px] border border-neutral-900 px-[10px] text-xs font-bold uppercase transition-colors duration-200 hover:bg-neutral-900 hover:text-white ${wishlisted ? "text-[#b31f29]" : "text-neutral-800"}`}
+                className={`inline-flex min-h-12 w-fit cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-bl-[20px] rounded-tr-[20px] border px-[10px] text-xs font-bold uppercase transition-colors duration-200 hover:border-[#b31f29] hover:text-[#b31f29] ${wishlisted ? "border-[#b31f29] text-[#b31f29]" : "border-neutral-900 text-neutral-800"}`}
                 aria-label={wishlisted ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích"}
                 aria-pressed={wishlisted}
-                onClick={() => setWishlisted((value) => !value)}
+                disabled={favoritePending} onClick={toggleFavorite}
               >
                 <HeartIcon className="size-5" filled={wishlisted} />
                 <span>Yêu thích</span>
@@ -522,7 +513,7 @@ function ProductDetail({ slug }: { slug: string }) {
                     </div>
                   )}
                   {activeProductTab === "reviews" && (
-                    <ProductReviews productId={product.id} productName={product.name} variantIds={product.variants.map((variant) => variant.id)} />
+                    <ProductReviews key={product.id} productId={product.id} productName={product.name} variantIds={product.variants.map((variant) => variant.id)} />
                   )}
                 </div>
               )}

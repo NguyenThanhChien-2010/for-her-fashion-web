@@ -39,7 +39,7 @@ export interface PublicProductsQuery {
 
   colorIds?: string | string[];
   sizeCodes?: string | string[];
-  skuPrefix?: string;
+  skuPrefix?: string | string[];
   inStock?: string;
 }
 
@@ -256,14 +256,15 @@ export class PublicProductsService {
     return values;
   }
 
-  private parseSkuPrefix(value: unknown): string | undefined {
-    if (value === undefined) return undefined;
-    if (typeof value !== 'string' || !/^[A-Za-z0-9]{1,20}$/.test(value)) {
+  private parseSkuPrefix(value: unknown): string[] | undefined {
+    const prefixes = this.parseArray(value, 'skuPrefix');
+    if (!prefixes) return undefined;
+    if (prefixes.some(prefix => !/^[A-Za-z0-9]{1,20}$/.test(prefix))) {
       throw this.badRequest(
         'skuPrefix phải gồm từ 1 đến 20 ký tự chữ hoặc số.',
       );
     }
-    return value.toUpperCase();
+    return prefixes.map(prefix => prefix.toUpperCase());
   }
 
   private parseInStock(
@@ -346,7 +347,7 @@ export class PublicProductsService {
     isBestSeller?: boolean;
     colorIds?: number[];
     sizeCodes?: string[];
-    skuPrefix?: string;
+    skuPrefix?: string[];
     inStock?: boolean;
     skip: number;
     limit: number;
@@ -460,7 +461,7 @@ export class PublicProductsService {
 
       if (skuPrefix !== undefined) {
         variantConditions.push(
-          Prisma.sql`v.sku LIKE ${`${skuPrefix}%`}`,
+          Prisma.sql`(${Prisma.join(skuPrefix.map(prefix => Prisma.sql`v.sku LIKE ${`${prefix}%`}`), ' OR ')})`,
         );
       }
 
@@ -817,9 +818,7 @@ export class PublicProductsService {
       }
 
       if (skuPrefix !== undefined) {
-        variantWhere.sku = {
-          startsWith: skuPrefix,
-        };
+        variantWhere.OR = skuPrefix.map(prefix => ({ sku: { startsWith: prefix } }));
       }
 
       if (inStock === true) {

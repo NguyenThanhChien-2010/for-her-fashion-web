@@ -2,11 +2,13 @@ import type { PaymentMethod, PaymentStatus } from "@prisma/client";
 
 import { KIOT_TEST_ORDER_NOTE } from "../kiotviet.constants";
 import type { KiotVietOrderRequest } from "../kiotviet.types";
+import { webCustomerCode } from "../web-codes";
 
 export interface OrderForKiotViet {
   id: number;
   code: string;
   userId: number;
+  user?: { memberProfile: { sourceSyncStatus: string; sourceCustomerCode: string | null; sourceCustomerId: string | null; customerSyncDueAt: Date | null } | null };
   createdAt: Date;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -79,7 +81,6 @@ export function mapOrderToKiotViet(
       price: Number(item.unitPrice),
       // The aggregate discount is sent at order level to avoid applying it twice.
       discount: 0,
-      note: order.code,
     })),
     orderDelivery: {
       // Delivery metadata alone does not increase the KiotViet order total.
@@ -88,8 +89,10 @@ export function mapOrderToKiotViet(
       contactNumber: order.shipPhone,
       address,
     },
-    customer: {
-      code: `WEB-${order.userId}`,
+    customer: order.user?.memberProfile?.sourceSyncStatus === 'CONFIRMED' && order.user.memberProfile.sourceCustomerCode
+      ? { code: order.user.memberProfile.sourceCustomerCode, id: Number(order.user.memberProfile.sourceCustomerId) }
+      : {
+      code: webCustomerCode(order.userId),
       name: order.shipName,
       contactNumber: order.shipPhone,
       address,

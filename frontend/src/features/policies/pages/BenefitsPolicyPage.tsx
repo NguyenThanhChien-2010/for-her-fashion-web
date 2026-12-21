@@ -38,12 +38,12 @@ export function BenefitsPolicyPage() {
     `Khách hàng chưa có hạng được giảm ${data.unrankedBirthdayDiscountPercent}% khi có doanh số tích điểm từ ${data.unrankedBirthdayThreshold.toLocaleString("vi-VN")}₫. Khách hàng có hạng áp dụng mức ưu đãi sinh nhật theo bảng trên.`,
     "Ưu đãi sử dụng một lần đối với sản phẩm nguyên giá và không giới hạn số lượng.",
     "Không áp dụng đồng thời với các voucher hoặc chương trình khuyến mãi khác.",
-    `Thời gian sử dụng ưu đãi trong vòng ${data.birthdayWindowDaysBefore} ngày trước và ${data.birthdayWindowDaysAfter} ngày sau ngày sinh nhật.`,
+    `Ưu đãi chỉ áp dụng trong tháng sinh nhật, từ ${data.birthdayWindowDaysBefore} ngày trước đến ${data.birthdayWindowDaysAfter} ngày sau ngày sinh nhật.`,
   ] : [];
   return (
     <div className="min-h-screen bg-white text-neutral-900">
       <a href="#benefits-main" className="skip-link">Đi đến nội dung chính</a>
-      <HomeHeader />
+      <HomeHeader breadcrumb="Chính sách ưu đãi" />
 
       <main id="benefits-main" className="content-logo-axis site-shell site-gutter py-10 sm:py-14 lg:py-16">
         <header className="border-b border-neutral-200 pb-8 text-center">

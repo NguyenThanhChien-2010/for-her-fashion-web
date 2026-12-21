@@ -7,6 +7,7 @@ import { OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
 import helmet from "helmet";
 import { load as parseYaml } from "js-yaml";
 import { readFileSync } from "node:fs";
+import { isIP } from "node:net";
 import { join, resolve } from "node:path";
 import { Logger } from "nestjs-pino";
 import { AppModule } from "./app.module";
@@ -20,6 +21,11 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   const config = app.get(ConfigService);
+  const proxyIp = config.get<string>("TRUSTED_PROXY_IP")?.trim();
+  if (proxyIp) {
+    if (!isIP(proxyIp)) throw new Error("TRUSTED_PROXY_IP must be a single IP address");
+    app.set("trust proxy", proxyIp);
+  }
   const nodeEnv = config.get<string>("NODE_ENV", "development");
   const apiPrefix = config.get<string>("API_PREFIX", "api/v1");
   app.setGlobalPrefix(apiPrefix);

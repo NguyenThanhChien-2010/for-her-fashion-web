@@ -53,6 +53,7 @@ export interface ProductInventoryItem {
   productId: string;
   productName: string;
   baseCode: string;
+  additionalSkus: string[];
   imageUrl: string | null;
   availableQuantity: number;
   pendingEffectCount: number;

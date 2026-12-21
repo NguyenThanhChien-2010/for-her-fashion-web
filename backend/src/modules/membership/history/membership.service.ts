@@ -1,3 +1,4 @@
+import { displayOrderCode } from '../../kiotviet/web-codes';
 import {
   BadRequestException,
   Injectable,
@@ -40,7 +41,7 @@ const entryTypes: Record<MembershipHistoryType, Prisma.LoyaltyEntryWhereInput> =
 
 const confirmedIdentity: Prisma.MemberProfileWhereInput = {
   sourceSyncStatus: SyncState.CONFIRMED,
-  verifiedPhone: { not: null },
+  OR: [{ verifiedPhone: { not: null } }, { sourceEmailVerifiedAt: { not: null } }],
   sourceCustomerId: { not: null },
 };
 const profileStatuses: Record<
@@ -111,6 +112,10 @@ export class MembershipService {
 
       return {
         tier,
+        unrankedBirthdayThreshold: policy.unrankedBirthdayThreshold,
+        milestones: policy.tiers.map(({ tier, displayName, threshold }) => ({
+          tier, displayName, threshold,
+        })),
         accumulatedRevenue: profile.totalSpent.toNumber(),
         ...rates,
         syncStatus,
@@ -136,7 +141,7 @@ export class MembershipService {
       const total = await tx.loyaltyEntry.count({ where });
       const rows = await tx.loyaltyEntry.findMany({ where, skip: (page - 1) * limit, take: limit,
         orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
-        include: { order: { select: { id: true, code: true, createdAt: true, userId: true,
+        include: { order: { select: { id: true, code: true, kiotvietLink: { select: { kiotvietCode: true } }, createdAt: true, userId: true,
           items: { orderBy: { id: 'asc' }, select: { id: true, productName: true, colorName: true, sizeCode: true, quantity: true, unitPrice: true, netAmount: true } } } } },
       });
       const policy = await this.policies.getCurrent(tx);
@@ -144,7 +149,7 @@ export class MembershipService {
         const order = entry.order?.userId === userId ? entry.order : null;
         const tier = entry.tierAfter ? tierCode(entry.tierAfter) : null;
         return { ...historyFields(entry), orderId: order ? String(order.id) : null,
-          orderCode: order?.code ?? entry.sourceInvoiceId ?? null, orderedAt: order?.createdAt ?? null,
+          orderCode: order ? displayOrderCode(order.kiotvietLink?.kiotvietCode) : entry.sourceInvoiceId ?? null, orderedAt: order?.createdAt ?? null,
           products: order?.items.map((item) => ({ id: String(item.id), name: item.productName, colorName: item.colorName,
             sizeCode: item.sizeCode, quantity: item.quantity, unitPrice: item.unitPrice.toNumber(), amount: item.netAmount.toNumber() })) ?? [],
           productAmount: order ? order.items.reduce((sum, item) => sum + item.netAmount.toNumber(), 0) : null,

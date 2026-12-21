@@ -18,17 +18,24 @@ describe("M06 admin order filters", () => {
         {
           OR: [
             { code: { contains: "FH123" } },
+            { kiotvietLink: { is: { kiotvietCode: { contains: "FH123" } } } },
             { user: { is: { fullName: { contains: "FH123" } } } },
           ],
         },
       ],
     }));
+  it("finds the actual KiotViet order code", () => {
+    expect(buildAdminOrderWhere(query({ q: "DH099492" }))).toMatchObject({
+      AND: [{ OR: expect.arrayContaining([{ kiotvietLink: { is: { kiotvietCode: { contains: "DH099492" } } } }]) }],
+    });
+  });
   it("escapes LIKE wildcards", () =>
     expect(buildAdminOrderWhere(query({ q: "A%_B" }))).toMatchObject({
       AND: [
         {
           OR: [
             { code: { contains: "A\\%\\_B" } },
+            { kiotvietLink: { is: { kiotvietCode: { contains: "A\\%\\_B" } } } },
             { user: { is: { fullName: { contains: "A\\%\\_B" } } } },
           ],
         },

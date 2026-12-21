@@ -20,6 +20,7 @@ import {
 const orderInclude = {
   items: { include: { variant: true } },
   kiotvietLink: true,
+  user: { select: { memberProfile: { select: { sourceSyncStatus: true, sourceCustomerCode: true, sourceCustomerId: true, customerSyncDueAt: true } } } },
 } as const;
 
 @Injectable()
@@ -44,6 +45,14 @@ export class KiotVietOrderService {
     const branchId = this.config.get<number>("KIOT_BRANCH_ID");
     if (!branchId || !Number.isInteger(branchId) || branchId <= 0) {
       throw new KiotVietApiError("Thiếu hoặc sai cấu hình KIOT_BRANCH_ID.");
+    }
+    const profile = order.user?.memberProfile;
+    if (profile?.customerSyncDueAt || profile?.sourceSyncStatus === "NEEDS_RECONCILIATION") {
+      throw new KiotVietApiError(
+        "Vui lòng kiểm tra liên kết khách hàng KiotViet trước khi gửi đơn.",
+        undefined,
+        !!profile.customerSyncDueAt,
+      );
     }
     const request = mapOrderToKiotViet(
       order,

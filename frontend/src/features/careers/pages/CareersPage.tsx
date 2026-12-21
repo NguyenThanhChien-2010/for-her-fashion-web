@@ -58,7 +58,7 @@ export function CareersPage() {
       <a href="#careers-main" className="skip-link">
         Đi đến nội dung chính
       </a>
-      <HomeHeader />
+      <HomeHeader breadcrumb="Tuyển dụng" />
 
       <main
         id="careers-main"

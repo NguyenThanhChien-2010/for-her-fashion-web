@@ -21,7 +21,6 @@ export async function fetchProductBySlug(slug: string): Promise<ProductDetail> {
         page: 1,
         limit: 100,
         q: slug,
-        inStock: true,
       },
     },
   );

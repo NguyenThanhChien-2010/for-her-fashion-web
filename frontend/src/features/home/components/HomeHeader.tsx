@@ -1,15 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { Breadcrumb } from "./Breadcrumb";
 import { getCategories } from "../api/home.api";
-import { useCartStore } from "@/features/cart/model/cart.store";
+import { useCart } from "@/features/cart/model/cart.store";
 import {
   BagIcon,
   CloseIcon,
-  HeadphonesIcon,
-  MailIcon,
   MenuIcon,
-  PhoneIcon,
   SearchIcon,
   UserIcon,
 } from "./home.icons";
@@ -25,89 +23,14 @@ const aboutLinks = [
   { label: "Tuyển Dụng", href: "/careers" },
 ];
 
-function SupportMenu() {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const closeTimerRef = useRef<number | null>(null);
-
-  function openMenu() {
-    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-    closeTimerRef.current = null;
-    setOpen(true);
-  }
-
-  function scheduleClose() {
-    closeTimerRef.current = window.setTimeout(() => {
-      setOpen(false);
-      closeTimerRef.current = null;
-    }, 120);
-  }
-
-  useEffect(() => {
-    function handlePointerDown(event: PointerEvent) {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-    };
-  }, []);
-
-  return (
-    <div
-      ref={containerRef}
-      className="relative hidden sm:block"
-      onPointerEnter={(event) => event.pointerType === "mouse" && openMenu()}
-      onPointerLeave={(event) => event.pointerType === "mouse" && scheduleClose()}
-    >
-      <button
-        type="button"
-        className="icon-control"
-        aria-label="Thông tin hỗ trợ"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        <HeadphonesIcon className="size-5" />
-      </button>
-
-      <div
-        role="menu"
-        className={`absolute right-0 top-full z-[70] mt-2 w-[170px] overflow-hidden bg-white py-3 shadow-[0_12px_32px_rgba(0,0,0,0.1)] transition-[opacity,transform,visibility] duration-[180ms] ease-out ${open ? "visible translate-y-0 opacity-100" : "invisible translate-y-2 opacity-0"}`}
-      >
-        <a
-          href="tel:02866561826"
-          role="menuitem"
-          className="flex min-h-11 items-center gap-3 py-[0.65rem] pl-4 pr-[45px] text-sm leading-[1.35] text-neutral-500 transition-[background-color,color,padding-left] duration-150 hover:bg-[#fafafa] hover:pl-5 hover:text-neutral-900 focus-visible:bg-[#fafafa] focus-visible:pl-5 focus-visible:text-neutral-900"
-          onClick={() => setOpen(false)}
-        >
-          <PhoneIcon className="size-5 shrink-0" aria-hidden="true" />
-          <span className="font-semibold">Hotline</span>
-        </a>
-        <a
-          href="mailto:admin@forherstore.vn"
-          role="menuitem"
-          className="flex min-h-11 items-center gap-3 py-[0.65rem] pl-4 pr-[45px] text-sm leading-[1.35] text-neutral-500 transition-[background-color,color,padding-left] duration-150 hover:bg-[#fafafa] hover:pl-5 hover:text-neutral-900 focus-visible:bg-[#fafafa] focus-visible:pl-5 focus-visible:text-neutral-900"
-          onClick={() => setOpen(false)}
-        >
-          <MailIcon className="size-5 shrink-0" aria-hidden="true" />
-          <span className="font-semibold">Email</span>
-        </a>
-      </div>
-    </div>
-  );
+export function HomeHeader({ breadcrumb }: Readonly<{ breadcrumb?: string }>) {
+  return <>
+    <SiteHeader />
+    {breadcrumb && <Breadcrumb title={breadcrumb} />}
+  </>;
 }
 
-export function HomeHeader() {
+function SiteHeader() {
   const { pathname, hash } = useLocation();
   const section = "/" + pathname.split("/")[1];
   const activeHref = section === "/careers" || hash === "#about" ? "/about"
@@ -121,7 +44,8 @@ export function HomeHeader() {
     href: "/products?category=" + encodeURIComponent(category.slug),
   }));
   const [menuOpen, setMenuOpen] = useState(false);
-  const cartCount = useCartStore((state) => state.items.reduce((total, item) => total + item.quantity, 0));
+  const [searchOpen, setSearchOpen] = useState(false);
+  const cartCount = useCart().data?.items.reduce((total, item) => total + item.quantity, 0) ?? 0;
 
   return (
     <header className="sticky top-0 z-50 bg-white">
@@ -178,13 +102,13 @@ export function HomeHeader() {
             <input
               id="site-search"
               name="q"
-              type="search"
+              type="search" maxLength={100}
               placeholder="Tìm kiếm sản phẩm..."
-              className="h-9 w-56 rounded-full border border-neutral-300 bg-white pl-10 pr-4 text-[0.7rem] uppercase outline-none transition focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 lg:w-64"
+              className="h-9 w-[311px] rounded-full border border-neutral-300 bg-white pl-10 pr-4 text-[0.7rem] uppercase outline-none transition focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10"
             />
           </form>
 
-          <button type="button" className="icon-control xl:hidden" aria-label="Tìm kiếm">
+          <button type="button" className="icon-control xl:hidden" aria-label="Tìm kiếm" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
             <SearchIcon className="size-5" />
           </button>
           <Link to="/account" className="icon-control" aria-label="Tài khoản">
@@ -198,7 +122,6 @@ export function HomeHeader() {
               </span>
             )}
           </Link>
-          <SupportMenu />
         </div>
       </div>
 
@@ -206,6 +129,10 @@ export function HomeHeader() {
         <div className="content-logo-axis border-b border-neutral-200" />
       </div>
 
+      {searchOpen && <form action="/products" role="search" className="flex gap-3 border-b border-neutral-200 p-3 xl:hidden">
+        <input type="search" maxLength={100} name="q" aria-label="Tìm kiếm sản phẩm" placeholder="Tìm kiếm sản phẩm..." className="min-w-0 flex-1 rounded-md border border-neutral-300 px-3 text-sm" />
+        <button className="rounded-md bg-neutral-900 px-4 py-3 text-sm text-white">Tìm</button>
+      </form>}
       {menuOpen && (
         <nav className="border-t border-neutral-200 bg-white px-5 py-3 lg:hidden" aria-label="Điều hướng di động">
           {navigation.map((item) => (
@@ -213,7 +140,7 @@ export function HomeHeader() {
               key={item.label}
               href={item.href}
               aria-current={activeHref === item.href ? "page" : undefined}
-              className="block border-b border-neutral-100 py-4 text-sm font-semibold uppercase tracking-wide last:border-0 aria-[current=page]:underline decoration-[#b31f29] decoration-[1.8px] underline-offset-8"
+              className="block border-b border-neutral-100 py-4 text-sm font-semibold uppercase tracking-wide last:border-0"
               onClick={() => setMenuOpen(false)}
             >
               {item.label}

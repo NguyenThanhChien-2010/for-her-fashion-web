@@ -26,7 +26,7 @@ import {
   PaginatedAccountsDto,
 } from '../../../common/swagger/api-contract.docs';
 import { AdminAccountsService } from './admin-accounts.service';
-import { AccountQueryDto, AccountRoleUpdateDto, AccountStatusUpdateDto, InternalAccountCreateDto } from './dto/account.dto';
+import { CustomerProfileDto, ConfirmBirthDateDto, AccountQueryDto, AccountRoleUpdateDto, AccountStatusUpdateDto, InternalAccountCreateDto } from './dto/account.dto';
 
 @ApiTags('M01')
 @ApiBearerAuth('BearerAuth')
@@ -109,7 +109,26 @@ export class AdminAccountsController {
     return this.adminAccounts.findOne(accountId, { id: String(user.id), role: user.role });
   }
 
-  // API: PATCH /admin/accounts/:accountId/role
+  @Post(':accountId/kiot-sync')
+  @Roles(UserRole.ADMIN)
+  @HttpCode(202)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @ApiOperation({ summary: 'Đồng bộ hồ sơ khách hàng chưa liên kết với KiotViet' })
+  @ApiSuccessResponse(202, ActionResultDto)
+  @ApiErrorResponses(400, 401, 403, 409, 422, 429, 500)
+  syncCustomer(@Param('accountId') id: string, @Body() dto: CustomerProfileDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.adminAccounts.manageProfile(id, Number(actor.id), dto.version);
+  }
+
+  @Patch(':accountId/birth-date')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Cập nhật và xác nhận ngày sinh trên website' })
+  @ApiSuccessResponse(200, ActionResultDto)
+  @ApiErrorResponses(400, 401, 403, 409, 422, 429, 500)
+  confirmBirthDate(@Param('accountId') id: string, @Body() dto: ConfirmBirthDateDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.adminAccounts.manageProfile(id, Number(actor.id), dto.version, dto.dateOfBirth);
+  }
+
   @Patch(':accountId/role')
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)

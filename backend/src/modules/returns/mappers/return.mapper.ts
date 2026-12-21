@@ -1,9 +1,11 @@
 import { Prisma, ReturnStatus, TransactionStatus } from "@prisma/client";
+import { displayOrderCode } from "../../kiotviet/web-codes";
 
 export const returnInclude = {
   user: { select: { fullName: true, phone: true } },
   order: {
     include: {
+      kiotvietLink: { select: { kiotvietCode: true } },
       payments: { orderBy: { createdAt: "desc" as const } },
     },
   },
@@ -37,7 +39,7 @@ export function toAdminReturnListItem(request: ReturnRecord) {
     id: String(request.id),
     code: request.code,
     orderId: String(request.orderId),
-    orderCode: request.order.code,
+    orderCode: displayOrderCode(request.order.kiotvietLink?.kiotvietCode),
     customerId: String(request.userId),
     customerName: request.user.fullName,
     createdAt: request.createdAt.toISOString(),

@@ -191,6 +191,13 @@ describe("M06 Order Promotion Integration", () => {
     },
   );
 
+  it("uses fresh verification from the placement transaction context", async () => {
+    const { context, order } = makeFixture(PromotionType.BIRTHDAY);
+    await service.apply({ ...context, birthdayVerification: clearVerification }, order);
+    expect(reserveBirthday).toHaveBeenCalledWith(context.tx, order.id,
+      expect.objectContaining({ birthdayVerification: clearVerification }));
+  });
+
   it("PI-02 rejects a different order customer", async () => {
     const { context, order } = makeFixture();
 

@@ -1679,3 +1679,16 @@ CREATE TABLE tailoring_payments (
   INDEX tailoring_payments_requestId_status_expiresAt_idx(requestId,status,expiresAt),
   FOREIGN KEY (requestId) REFERENCES tailoring_requests(id) ON UPDATE CASCADE ON DELETE RESTRICT
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- 20261221000000_customer_sync
+ALTER TABLE member_profiles
+  ADD COLUMN sourceCustomerCode VARCHAR(100) NULL,
+  ADD COLUMN sourceEmailVerifiedAt DATETIME(3) NULL,
+  ADD COLUMN customerSyncDueAt DATETIME(3) NULL,
+  ADD COLUMN customerSyncAttempts INT NOT NULL DEFAULT 0,
+  ADD COLUMN customerSyncIssue VARCHAR(80) NULL,
+  ADD COLUMN openingRevenueAt DATETIME(3) NULL,
+  ADD INDEX member_profiles_customerSyncDueAt_idx (customerSyncDueAt);
+
+-- 20261221010000_product_image_code
+ALTER TABLE `product_images` ADD COLUMN `imageCode` VARCHAR(80) NULL;

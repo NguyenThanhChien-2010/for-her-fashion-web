@@ -111,6 +111,7 @@ export function buildAdminOrderWhere(
     and.push({
       OR: [
         { code: { contains } },
+        { kiotvietLink: { is: { kiotvietCode: { contains } } } },
         { user: { is: { fullName: { contains } } } },
       ],
     });

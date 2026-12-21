@@ -6,9 +6,10 @@ import { CroppedBannerImage } from "./CroppedBannerImage";
 interface AoDaiFeatureProps {
   banners: HomeBanner[];
   products: HomeProduct[];
+  categorySlug?: string;
 }
 
-export function AoDaiFeature({ banners, products }: AoDaiFeatureProps) {
+export function AoDaiFeature({ banners, products, categorySlug }: Readonly<AoDaiFeatureProps>) {
   const aoDaiBanners = banners;
   const drag = useRef({ active: false, x: 0, scroll: 0, moved: false });
   const [isDragging, setIsDragging] = useState(false);
@@ -110,6 +111,15 @@ export function AoDaiFeature({ banners, products }: AoDaiFeatureProps) {
       {products.length > 0 && (
         <div className="mt-8 sm:mt-10">
           <ProductCarousel products={products} label="Sản phẩm áo dài For Her" />
+          <div className="mt-8 text-center">
+            <a
+              href={categorySlug ? "/products?category=" + encodeURIComponent(categorySlug) : "/products"}
+              className="outline-button"
+              aria-label="Xem tất cả áo dài"
+            >
+              Xem tất cả
+            </a>
+          </div>
         </div>
       )}
     </section>

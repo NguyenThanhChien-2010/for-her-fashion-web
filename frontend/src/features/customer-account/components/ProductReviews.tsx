@@ -1,4 +1,5 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { AccountPagination } from "./AccountPagination";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { getAccessToken, getAuthAccount } from "@/features/auth/model/auth.session";
@@ -8,6 +9,7 @@ import {
   fetchProductReviewStats,
   fetchProductReviews,
   submitProductReview,
+  uploadReviewImage,
   type ReviewSubmission,
 } from "../api/customer-account.api";
 
@@ -19,28 +21,55 @@ function RatingStars({ rating, label }: { rating: number; label: string }) {
   );
 }
 
+function ReviewPhoto({ file, remove, disabled }: Readonly<{ file: File; remove: () => void; disabled: boolean }>) {
+  const image = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const preview = URL.createObjectURL(file);
+    if (image.current) image.current.src = preview;
+    return () => URL.revokeObjectURL(preview);
+  }, [file]);
+  return (
+    <div className="relative">
+      <img ref={image} className="size-20 rounded-lg border border-neutral-200 object-cover" alt={file.name} />
+      <button type="button" disabled={disabled} aria-label={"Gỡ ảnh " + file.name} className="absolute right-1 top-1 size-6 rounded-full bg-white shadow hover:text-red-700" onClick={remove}>×</button>
+    </div>
+  );
+}
+
 export function ProductReviews({ productId, productName, variantIds }: {
   productId: string;
   productName: string;
   variantIds: string[];
 }) {
   const authenticatedCustomer = Boolean(getAccessToken() && getAuthAccount()?.role === "CUSTOMER");
+  const [page, setPage] = useState(1);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const uploads = useRef(new WeakMap<File, string>());
+  function addPhotos(files: File[]) {
+    setSubmission(null);
+    setFormMessage("");
+    if (photos.length + files.length > 5) return setFormMessage("Bạn chỉ có thể đính kèm tối đa 5 ảnh.");
+    if (files.some(file => !["image/jpeg", "image/png"].includes(file.type) || !file.size || file.size > 5 * 1024 * 1024)) {
+      return setFormMessage("Vui lòng chọn ảnh JPG hoặc PNG, tối đa 5 MB mỗi ảnh.");
+    }
+    setPhotos([...photos, ...files]);
+  }
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [orderItemId, setOrderItemId] = useState("");
   const [formMessage, setFormMessage] = useState("");
   const [submission, setSubmission] = useState<ReviewSubmission | null>(null);
   const reviewQuery = useQuery({
-    queryKey: ["product-reviews", productId],
-    queryFn: () => fetchProductReviews(productId),
+    queryKey: ["product-reviews", productId, page],
+    queryFn: () => fetchProductReviews(productId, page),
   });
   const statsQuery = useQuery({
     queryKey: ["product-review-stats", productId],
     queryFn: () => fetchProductReviewStats(productId),
   });
   const ordersQuery = useQuery({
-    queryKey: ["customer-orders", "review-eligibility"],
-    queryFn: fetchMyOrders,
+    queryKey: ["customer-orders", "review-eligibility", getAuthAccount()?.id],
+    queryFn: () => fetchMyOrders(),
     enabled: authenticatedCustomer,
   });
   const reviewableItems = useMemo(() => {
@@ -53,9 +82,18 @@ export function ProductReviews({ productId, productName, variantIds }: {
       .filter((item, index, all) => all.findIndex((candidate) => candidate.id === item.id) === index);
   }, [ordersQuery.data, variantIds]);
   const createReview = useMutation({
-    mutationFn: submitProductReview,
+    mutationFn: async (draft: Omit<Parameters<typeof submitProductReview>[0], "imageFileIds">) => {
+      const imageFileIds: string[] = [];
+      for (const file of photos) {
+        const id = uploads.current.get(file) ?? await uploadReviewImage(file);
+        uploads.current.set(file, id);
+        imageFileIds.push(id);
+      }
+      return submitProductReview({ ...draft, imageFileIds });
+    },
     onSuccess: (result) => {
       setSubmission(result);
+      setPhotos([]);
       setFormMessage("");
       setComment("");
       setOrderItemId("");
@@ -68,6 +106,8 @@ export function ProductReviews({ productId, productName, variantIds }: {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (createReview.isPending) return;
+    setSubmission(null);
     setFormMessage("");
     if (!orderItemId) {
       setFormMessage("Vui lòng chọn sản phẩm trong đơn đã giao.");
@@ -113,6 +153,7 @@ export function ProductReviews({ productId, productName, variantIds }: {
               <label className="block text-sm font-semibold" htmlFor={`review-order-item-${productId}`}>
                 Sản phẩm đã nhận
                 <select
+                  disabled={createReview.isPending}
                   id={`review-order-item-${productId}`}
                   value={orderItemId}
                   onChange={(event) => setOrderItemId(event.target.value)}
@@ -123,7 +164,7 @@ export function ProductReviews({ productId, productName, variantIds }: {
                   {reviewableItems.map((item) => <option key={item.id} value={item.id}>{item.orderCode} · {item.colorName}, size {item.sizeCode}</option>)}
                 </select>
               </label>
-              <fieldset>
+              <fieldset disabled={createReview.isPending}>
                 <legend className="text-sm font-semibold">Mức độ hài lòng</legend>
                 <div className="mt-1 flex gap-1" role="radiogroup" aria-label="Chọn số sao">
                   {[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" role="radio" aria-checked={rating === value} aria-label={`${value} sao`} onClick={() => setRating(value)} className={`min-h-10 min-w-10 rounded-full text-2xl transition hover:bg-[#fff1f3] ${rating >= value ? "text-[#9f2845]" : "text-neutral-300"}`}>★</button>)}
@@ -131,7 +172,7 @@ export function ProductReviews({ productId, productName, variantIds }: {
               </fieldset>
               <label className="block text-sm font-semibold" htmlFor={`review-comment-${productId}`}>
                 Nhận xét
-                <textarea
+                <textarea disabled={createReview.isPending}
                   id={`review-comment-${productId}`}
                   value={comment}
                   onChange={(event) => setComment(event.target.value)}
@@ -143,6 +184,19 @@ export function ProductReviews({ productId, productName, variantIds }: {
                 />
                 <span className="mt-1 block text-right text-xs font-normal text-neutral-500">{comment.length}/2000</span>
               </label>
+              <div className="space-y-3">
+                <label className="block text-sm font-semibold">
+                  Ảnh đánh giá ({photos.length}/5)
+                  <input type="file" accept="image/jpeg,image/png" multiple disabled={createReview.isPending || photos.length >= 5}
+                    className="mt-2 block w-full text-xs text-neutral-500 file:mr-3 file:rounded-bl-xl file:rounded-tr-xl file:border file:border-neutral-300 file:bg-white file:px-4 file:py-3 file:font-semibold file:text-neutral-900 disabled:opacity-50"
+                    onChange={event => { addPhotos(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
+                </label>
+                <p className="text-xs text-neutral-500">JPG hoặc PNG, tối đa 5 MB mỗi ảnh.</p>
+                <div className="flex flex-wrap gap-3">
+                  {photos.map((file, index) => <ReviewPhoto key={file.name + index} file={file} disabled={createReview.isPending}
+                    remove={() => { setPhotos(photos.filter(photo => photo !== file)); setFormMessage(""); }} />)}
+                </div>
+              </div>
               {formMessage && <p className="text-sm text-[#b31f29]" role="alert">{formMessage}</p>}
               {submission && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status">Đánh giá đã gửi và đang chờ kiểm duyệt.</p>}
               <button type="submit" disabled={createReview.isPending} className="min-h-11 rounded-bl-[16px] rounded-tr-[16px] bg-neutral-900 px-5 text-sm font-semibold text-white transition hover:bg-[#8f1d38] disabled:cursor-wait disabled:opacity-60">
@@ -172,6 +226,7 @@ export function ProductReviews({ productId, productName, variantIds }: {
             </li>)}
           </ul>
         ) : <p className="mt-3 rounded-lg border border-dashed border-neutral-300 px-4 py-7 text-center text-sm text-neutral-500">Sản phẩm chưa có đánh giá công khai.</p>}
+        <AccountPagination label="Phân trang đánh giá" pagination={reviewQuery.data?.pagination} onChange={setPage} />
       </div>
     </section>
   );

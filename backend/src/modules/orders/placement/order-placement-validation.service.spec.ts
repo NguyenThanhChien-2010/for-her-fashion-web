@@ -272,6 +272,7 @@ describe("M06 Order Placement Validation Integration", () => {
       userId,
       result.prepared,
       result.snapshot,
+      undefined,
     );
   });
 

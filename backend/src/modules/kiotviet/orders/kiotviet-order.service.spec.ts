@@ -52,6 +52,16 @@ describe("KiotVietOrderService buildCreateRequest", () => {
     );
   }
 
+  it("waits for pending customer linking instead of creating another customer", async () => {
+    const get = jest.fn();
+    await expect(service(get).buildCreateRequest({
+      ...order,
+      user: { memberProfile: { sourceSyncStatus: "PENDING", customerSyncDueAt: new Date(),
+        sourceCustomerCode: null, sourceCustomerId: null } },
+    })).rejects.toMatchObject({ retryable: true });
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it("adds the KiotViet sale tax to every order detail", async () => {
     const get = jest.fn().mockResolvedValue({ id: 41219637, code: "SOURCE-M", saleTax: { taxId: 6 } });
 

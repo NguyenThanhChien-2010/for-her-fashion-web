@@ -76,6 +76,7 @@ export interface AdminProduct {
 }
 
 export interface AdminProductListItem {
+  additionalSkus?: string[];
   id: string;
   version: number;
   name: string;

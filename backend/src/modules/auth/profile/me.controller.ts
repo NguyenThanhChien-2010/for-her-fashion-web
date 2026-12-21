@@ -1,4 +1,5 @@
-import { Controller, Get } from '@nestjs/common';
+import { AddressInput, AddressParams } from './address.dto';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
@@ -46,5 +47,54 @@ export class MeController {
   @ApiErrorResponses(401, 403, 429, 500)
   listMyAddresses(@CurrentUser() user: AuthenticatedUser) {
     return this.userAddresses.listForUser(user.id);
+  }
+
+  @Post('addresses')
+  @Roles(UserRole.CUSTOMER)
+  @ApiOperation({ summary: 'Thêm địa chỉ' })
+  @ApiSuccessArrayResponse(201, UserAddressDto)
+  @ApiErrorResponses(400, 401, 403, 404, 429, 500)
+  createAddress(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() input: AddressInput,
+  ) {
+    return this.userAddresses.change(user.id, { action: 'create', input });
+  }
+
+  @Put('addresses/:addressId')
+  @Roles(UserRole.CUSTOMER)
+  @ApiOperation({ summary: 'Sửa địa chỉ' })
+  @ApiSuccessArrayResponse(200, UserAddressDto)
+  @ApiErrorResponses(400, 401, 403, 404, 429, 500)
+  editAddress(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param() params: AddressParams,
+    @Body() input: AddressInput,
+  ) {
+    return this.userAddresses.change(user.id, { action: 'edit', id: Number(params.addressId), input });
+  }
+
+  @Patch('addresses/:addressId/default')
+  @Roles(UserRole.CUSTOMER)
+  @ApiOperation({ summary: 'Đặt địa chỉ mặc định' })
+  @ApiSuccessArrayResponse(200, UserAddressDto)
+  @ApiErrorResponses(400, 401, 403, 404, 429, 500)
+  defaultAddress(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param() params: AddressParams,
+  ) {
+    return this.userAddresses.change(user.id, { action: 'default', id: Number(params.addressId) });
+  }
+
+  @Delete('addresses/:addressId')
+  @Roles(UserRole.CUSTOMER)
+  @ApiOperation({ summary: 'Xóa địa chỉ' })
+  @ApiSuccessArrayResponse(200, UserAddressDto)
+  @ApiErrorResponses(400, 401, 403, 404, 429, 500)
+  deleteAddress(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param() params: AddressParams,
+  ) {
+    return this.userAddresses.change(user.id, { action: 'delete', id: Number(params.addressId) });
   }
 }

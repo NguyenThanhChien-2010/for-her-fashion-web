@@ -20,7 +20,7 @@ function setup(orderUser = 8) {
 describe('Account loyalty detail history', () => {
  it('returns linked order net amounts and ledger balance without recalculation', async () => {
   const { service } = setup(); const result = await service.getAccountDetailHistory(8, { page: 1, limit: 10 });
-  expect(result.items[0]).toMatchObject({ orderCode: 'FH3', productAmount: 900, spentDelta: -100, balanceSpent: 900, tierName: 'Thân thiết', products: [{ name: 'Áo dài', amount: 900 }] });
+  expect(result.items[0]).toMatchObject({ orderCode: 'Chờ đồng bộ', productAmount: 900, spentDelta: -100, balanceSpent: 900, tierName: 'Thân thiết', products: [{ name: 'Áo dài', amount: 900 }] });
  });
  it('does not expose a linked order belonging to another customer', async () => {
   const { service } = setup(9); const result = await service.getAccountDetailHistory(8, { page: 1, limit: 10 });

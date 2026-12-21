@@ -192,18 +192,25 @@ export function AdminProductDetailPage() {
 
   const codes = useMemo(() => parseProductCodes(form.baseCode), [form.baseCode]);
   // Ignore stale choices while editing the comma-separated list, without losing a selection mid-keystroke.
-  const activeImages = useMemo(() => images.map(image =>
-    image.sku && (codes.length < 2 || !codes.includes(image.sku))
-      ? { ...image, sku: undefined, sizeCode: undefined } : image
-  ), [images, codes]);
+  const activeImages = useMemo(() => images.map(image => {
+    const sku = image.sku?.trim();
+    if (!sku || codes.length < 2 || !codes.includes(sku)) {
+      return { ...image, sku: undefined, sizeCode: undefined };
+    }
+    // Only link a specific size when the SKU already identifies it or there is a single size.
+    const linked = existingVariants.find(v => v.sku.toUpperCase() === sku && v.colorId === image.colorId);
+    const size = linked?.sizeCode ?? (selectedSizeCodes.length === 1 ? selectedSizeCodes[0] : undefined);
+    const sizeCode = size && selectedSizeCodes.includes(size) ? size : undefined;
+    return { ...image, sku, sizeCode };
+  }), [images, codes, existingVariants, selectedSizeCodes]);
   const imageSkus = useMemo(() => {
     const result = new Map<string, string>();
     for (const image of activeImages) {
-      const size = image.sizeCode || (selectedSizeCodes.length === 1 ? selectedSizeCodes[0] : "");
+      const size = image.sizeCode;
       if (image.sku?.trim() && size) result.set(`${image.colorId}:${size}`, image.sku.trim());
     }
     return result;
-  }, [activeImages, selectedSizeCodes]);
+  }, [activeImages]);
 
   const variantRows = useMemo(
     () =>
@@ -281,9 +288,9 @@ export function AdminProductDetailPage() {
     for (const [index, image] of activeImages.entries()) {
       const sku = image.sku?.trim();
       if (!sku) continue;
-      const size = image.sizeCode || (selectedSizeCodes.length === 1 ? selectedSizeCodes[0] : "");
+      const size = image.sizeCode;
       if (!selectedColorIds.includes(image.colorId!)) return `Chọn màu của ảnh ${index + 1} ở mục 4.`;
-      if (!selectedSizeCodes.includes(size)) return `Chọn size cho SKU ${sku} ở ảnh ${index + 1}.`;
+      if (!size) continue;
       const key = `${image.colorId}:${size}`;
       if (imageSkus.get(key) !== sku) return `Các ảnh cùng màu và size ${size} phải dùng chung SKU.`;
       if (existingVariants.some(v => v.sku.toUpperCase() === sku.toUpperCase() &&
@@ -360,7 +367,7 @@ export function AdminProductDetailPage() {
       images: activeImages.map((image) => ({
         fileId: image.fileId,
         colorId: image.colorId!,
-        ...(image.sku?.trim() && { sku: image.sku.trim(), sizeCode: image.sizeCode || selectedSizeCodes[0] }),
+        ...(image.sku && { sku: image.sku, sizeCode: image.sizeCode }),
       })),
       status: form.status,
     };
@@ -631,10 +638,10 @@ export function AdminProductDetailPage() {
                       itemIndex === index && item.colorId !== colorId
                         ? { ...item, colorId, sku: item.colorId ? undefined : item.sku, sizeCode: undefined } : item))}/>
                   <ImageSkuSelect image={image} index={index} codes={codes}
-                    variants={existingVariants} sizes={selectedSizeCodes} disabled={isSaving}
-                    onChange={(sku, sizeCode) => {
+                    disabled={isSaving}
+                    onChange={sku => {
                       setImages(current => current.map((item, i) =>
-                        i === index ? { ...item, sku, sizeCode } : item));
+                        i === index ? { ...item, sku, sizeCode: undefined } : item));
                       if (sku.trim() && image.colorId && !selectedColorIds.includes(image.colorId))
                         setSelectedColorIds(current => [...current, image.colorId!]);
                     }} />

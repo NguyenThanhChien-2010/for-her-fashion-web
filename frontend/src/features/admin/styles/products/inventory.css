@@ -416,6 +416,9 @@
   .inventory-product-name small {
     font-size: 11px;
     color: #777;
+    min-width: 0;
+    white-space: nowrap;
+    overflow-x: auto;
   }
   .inventory-product-table th {
     font-size: 12px;

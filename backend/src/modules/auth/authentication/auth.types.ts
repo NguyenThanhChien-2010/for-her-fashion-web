@@ -21,6 +21,8 @@ export interface JwtRefreshPayload {
 export type AccountStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'LOCKED';
 
 export interface AccountResponse {
+  kiotSynced?: boolean;
+  kiotSyncPending?: boolean;
   id: string;
   fullName: string;
   email: string;
@@ -32,6 +34,10 @@ export interface AccountResponse {
 }
 
 export interface AccountDetailResponse extends AccountResponse {
+  profileVersion?: number;
+  customerSyncStatus?: string;
+  customerSyncIssue?: string | null;
+  birthDateVerified?: boolean;
   dateOfBirth: string | null;
 }
 

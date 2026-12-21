@@ -2,10 +2,23 @@ import { httpClient } from "@/shared/api/httpClient";
 export type AccountRole = "CUSTOMER" | "STAFF" | "ADMIN";
 export type AccountStatus = "ACTIVE" | "LOCKED" | "PENDING_VERIFICATION";
 export interface AdminAccount {
+  kiotSynced?: boolean; kiotSyncPending?: boolean;
   id: string; fullName: string; email: string; phone?: string | null;
   role: AccountRole; status: AccountStatus; emailVerified: boolean; version: number;
 }
-export interface AccountDetail extends AdminAccount { dateOfBirth: string | null }
+export interface AccountDetail extends AdminAccount {
+  dateOfBirth: string | null;
+  profileVersion?: number;
+  customerSyncStatus?: "QUEUED" | "CONFIRMED" | "PENDING" | "NEEDS_RECONCILIATION";
+  customerSyncIssue?: string | null;
+  birthDateVerified?: boolean;
+}
+
+export async function syncCustomer(account: AccountDetail) {
+  await httpClient.post("/admin/accounts/" + encodeURIComponent(account.id) + "/kiot-sync", {
+    version: account.profileVersion,
+  });
+}
 export interface AccountFilters {
   q?: string; role?: AccountRole; status?: AccountStatus; createdFrom?: string; createdTo?: string; page: number; limit: number;
 }

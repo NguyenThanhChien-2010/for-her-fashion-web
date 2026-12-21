@@ -111,8 +111,9 @@ export class PublicProductsController {
     name: 'skuPrefix',
     required: false,
     type: String,
-    example: 'AD',
-    description: 'Chỉ lấy sản phẩm có biến thể SKU bắt đầu bằng tiền tố này.',
+    isArray: true,
+    example: ['VA', 'QUA', 'AO'],
+    description: 'Lấy sản phẩm có SKU bắt đầu bằng một trong các tiền tố.',
   })
   @ApiQuery({
     name: 'inStock',

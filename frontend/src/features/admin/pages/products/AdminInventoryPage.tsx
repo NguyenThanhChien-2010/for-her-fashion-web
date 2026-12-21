@@ -6,6 +6,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { AdminSelect } from "../../components/shared/AdminSelect";
 import { fetchAdminCategories } from "../../api/products/categories.api";
 import { AdminToast } from "../../components/shared/AdminToast";
+import { productCodes, variantCodeWithSize } from "../../productCodes";
 import { fetchProductInventory, fetchInventory, fetchInventoryMovements, type ProductInventoryItem, type InventoryItem, type InventoryQuery, type InventorySyncStatus } from "../../api/products/inventory.api";
 
 const LIMIT = 10;
@@ -83,6 +84,7 @@ function InventoryHistory({ item, onClose }: { item: InventoryItem; onClose: () 
 function ProductInventoryDetails({ product, onClose }: { product: ProductInventoryItem; onClose: () => void }) {
   const [page, setPage] = useState(1);
   const [movement, setMovement] = useState<InventoryItem | null>(null);
+  const codes = productCodes(product);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const variants = useQuery({
     queryKey: ["admin", "inventory", "product", product.productId, page],
@@ -102,16 +104,17 @@ function ProductInventoryDetails({ product, onClose }: { product: ProductInvento
     <dialog ref={dialogRef} className="inventory-history-dialog inventory-product-dialog" aria-labelledby="inventory-product-title"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       closedby="any">
-      <header><div><h2 id="inventory-product-title">Chi tiết tồn kho / Lịch sử</h2><p>{product.baseCode} / {product.productName}</p></div>
+      <header><div><h2 id="inventory-product-title">Chi tiết tồn kho / Lịch sử</h2><p>{codes.join(", ")} / {product.productName}</p></div>
         <button type="button" className="inventory-history-close" aria-label="Đóng chi tiết tồn kho" onClick={onClose}>×</button></header>
       <p className="inventory-history-product">Tổng tồn bán: <strong>{product.availableQuantity}</strong> / {product.pendingEffectCount} thay đổi chờ đối chiếu</p>
       {variants.isError ? <div className="inventory-state" role="alert"><p>{getAdminErrorMessage(variants.error)}</p><button type="button" onClick={() => void variants.refetch()}>Thử lại</button></div>
         : <div className="inventory-table-scroll" aria-busy={variants.isFetching}>
-          <table className="inventory-table"><thead><tr><th>SKU biến thể</th><th>Màu / Size</th><th>Tồn bán</th><th>Chờ đối chiếu</th><th>Đối chiếu gần nhất</th><th>Đồng bộ</th><th>Thao tác</th></tr></thead><tbody>
+          <table className="inventory-table"><thead><tr><th>Mã sản phẩm / Size</th><th>Màu</th><th>Tồn bán</th><th>Chờ đối chiếu</th><th>Đối chiếu gần nhất</th><th>Đồng bộ</th><th>Thao tác</th></tr></thead><tbody>
             {variants.isPending ? <tr><td colSpan={7} className="inventory-state">Đang tải biến thể...</td></tr>
               : !variants.data?.items.length ? <tr><td colSpan={7} className="inventory-state">Chưa có biến thể.</td></tr>
                 : variants.data.items.map((item) => <tr key={item.variantId}>
-                  <td data-label="SKU biến thể"><strong>{item.sku}</strong></td><td data-label="Màu / Size">{item.colorName} / {item.sizeCode}</td>
+                  <td data-label="Mã sản phẩm / Size"><strong>{variantCodeWithSize(codes, item.sku, item.sizeCode)}</strong></td>
+                  <td data-label="Màu">{item.colorName}</td>
                   <td data-label="Tồn bán" className={`inventory-quantity${item.availableQuantity === 0 ? " inventory-negative" : ""}`}>{item.availableQuantity}</td>
                   <td data-label="Chờ đối chiếu"><span className={`inventory-badge ${item.pendingEffectCount ? "is-pending" : "is-confirmed"}`}>{item.pendingEffectCount} thay đổi</span></td>
                   <td data-label="Đối chiếu gần nhất">{displayDate(item.lastConfirmedAt)}</td><td data-label="Đồng bộ"><span className={`inventory-badge ${item.syncStatus === "CONFIRMED" ? "is-confirmed" : item.syncStatus === "PENDING" ? "is-pending" : "is-warning"}`}>{syncLabels[item.syncStatus]}</span></td>
@@ -212,14 +215,19 @@ export function AdminInventoryPage() {
           <col style={{ width: "16%" }} />
         </colgroup>
         <thead><tr>
-        <th scope="col">Ảnh</th><th scope="col">Sản phẩm / SKU gốc</th><th scope="col">Tồn bán</th><th scope="col">Chờ đối chiếu</th><th scope="col">Đồng bộ</th><th scope="col">Thao tác</th>
+        <th scope="col">Ảnh</th><th scope="col">Sản phẩm / Mã sản phẩm</th><th scope="col">Tồn bán</th><th scope="col">Chờ đối chiếu</th><th scope="col">Đồng bộ</th><th scope="col">Thao tác</th>
       </tr></thead><tbody>
         {inventory.isPending ? <tr><td colSpan={6} className="inventory-state" role="status">Đang tải tồn kho...</td></tr>
           : inventory.isError ? <tr><td colSpan={6} className="inventory-state"><p>Không thể tải dữ liệu tồn kho.</p><button type="button" onClick={() => void inventory.refetch()}>Thử lại</button></td></tr>
             : !inventory.data?.items.length ? <tr><td colSpan={6} className="inventory-state">{filtered ? "Không tìm thấy sản phẩm phù hợp với bộ lọc." : "Chưa có dữ liệu tồn kho."}</td></tr>
               : inventory.data.items.map((item) => <tr key={item.productId}>
                 <td data-thumbnail=""><div className="inventory-product-image">{item.imageUrl ? <img src={resolveAssetUrl(item.imageUrl)} alt={item.productName} loading="lazy" /> : <span>Chưa có ảnh</span>}</div></td>
-                <td data-title=""><div className="inventory-product-name"><strong>{item.productName}</strong><small>{item.baseCode}</small></div></td>
+                <td data-title="">
+                  <div className="inventory-product-name">
+                    <strong>{item.productName}</strong>
+                    <small>{productCodes(item).join(", ")}</small>
+                  </div>
+                </td>
                 <td data-label="Tồn bán" className={item.availableQuantity === 0 ? "inventory-negative inventory-quantity" : "inventory-quantity"}>{item.availableQuantity}</td>
                 <td data-label="Chờ đối chiếu"><span className={`inventory-badge ${item.pendingEffectCount ? "is-pending" : "is-confirmed"}`}>{item.pendingEffectCount} thay đổi</span></td>
                 <td data-label="Đồng bộ"><span className={`inventory-badge ${item.syncStatus === "CONFIRMED" ? "is-confirmed" : item.syncStatus === "PENDING" ? "is-pending" : "is-warning"}`}>{syncLabels[item.syncStatus] ?? item.syncStatus}</span></td>

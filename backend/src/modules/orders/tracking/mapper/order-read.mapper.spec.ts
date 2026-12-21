@@ -102,6 +102,7 @@ describe("M06 order read mapper", () => {
       shippingFee: 30000,
       totalAmount: 210000,
       paymentStatus: "PAID",
+      code: "KV-1",
       kiotOrderCode: "KV-1",
       createdAt: "2026-12-01T00:00:00.000Z",
     });
@@ -130,6 +131,7 @@ describe("M06 order read mapper", () => {
     });
     expect(result.address.addressLine).toBe("12 Street, Ward, Province");
     expect(result.kiotOrderCode).toBeNull();
+    expect(result.code).toBe("Chờ đồng bộ");
   });
   it("preserves historical payment expiry", () => {
     const paymentExpiresAt = new Date("2026-12-01T00:15:00Z");

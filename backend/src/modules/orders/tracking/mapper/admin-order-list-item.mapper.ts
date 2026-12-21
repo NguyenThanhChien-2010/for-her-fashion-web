@@ -1,4 +1,5 @@
 import { InternalServerErrorException } from "@nestjs/common";
+import { displayOrderCode } from "../../../kiotviet/web-codes";
 import { PaymentMethod, PaymentStatus, Prisma } from "@prisma/client";
 
 import {
@@ -95,9 +96,10 @@ export function mapAdminOrderListItem(row: Readonly<AdminOrderListRow>) {
     text(kiotOrderCode, "kiotOrderCode");
   }
 
+  text(row.code, "code");
   return {
     id: String(positiveInt(row.id, "id")),
-    code: text(row.code, "code"),
+    code: displayOrderCode(kiotOrderCode),
     customerId: String(positiveInt(row.userId, "customerId")),
     customerName: text(row.user.fullName, "customerName"),
     createdAt: row.createdAt.toISOString(),

@@ -79,16 +79,19 @@ export function HomePage() {
                 products={home.newArrivals}
                 compactTop
               />
-              <AoDaiFeature banners={home.aoDaiBanners} products={home.aoDaiProducts} />
+              <AoDaiFeature banners={home.aoDaiBanners} products={home.aoDaiProducts} categorySlug={home.aoDaiCategorySlug} />
               <ProductSection
                 id="office-outfits"
                 title="Outfits công sở"
                 products={home.officeProducts}
+                showViewAll={false}
+                compactTop
               />
               <ProductSection
                 id="design-dresses"
                 title="Đầm thiết kế"
                 products={home.dressProducts}
+                categorySlug={home.dressCategorySlug}
                 compactTop
               />
               <CollectionSection banners={home.collectionBanners} />

@@ -1,53 +1,57 @@
 import { useRef, useState } from "react";
-import { isAxiosError } from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
-import { getAccessToken, getAuthAccount, type AuthAccount } from "@/features/auth/model/auth.session";
-import { httpClient } from "@/shared/api/httpClient";
-import { useCartStore } from "./cart.store";
+import { getAccessToken, getAuthAccount } from "@/features/auth/model/auth.session";
+import { useAddItem } from "./cart.store";
+import { shopError } from "./customer";
+import { useWishlist } from "./wishlist";
 
-export function useCartAccess() {
+export function useCartAccess(productId?: string) {
   const navigate = useNavigate();
   const { pathname, search, hash } = useLocation();
   const [cartError, setCartError] = useState("");
   const checking = useRef(false);
-  const addItem = useCartStore(state => state.addItem);
-
-  function login() {
-    navigate("/account", { state: { cartReturnTo: pathname + search + hash } });
-    return false;
-  }
+  const add = useAddItem();
+  const {query, mutation} = useWishlist();
 
   function canShop() {
     setCartError("");
     const account = getAuthAccount();
-    if (!account || !getAccessToken()) return login();
-    if (account.role !== "CUSTOMER") {
-      setCartError("Chỉ tài khoản khách hàng mới có thể thêm sản phẩm vào giỏ.");
+    if (!account || !getAccessToken()) {
+      navigate("/account", { state: { cartReturnTo: pathname + search + hash } });
+      return false;
+    }
+    if (account.role !== "CUSTOMER" || account.status !== "ACTIVE") {
+      setCartError("Chỉ tài khoản khách hàng đang hoạt động mới có thể mua sắm.");
       return false;
     }
     return true;
   }
 
-  async function addCartItem(item: Parameters<typeof addItem>[0]) {
+  async function toggleFavorite() {
+    if (!productId || !canShop() || mutation.isPending) return;
+    if (!query.data) {
+      if ((await query.refetch()).isError) setCartError("Không tải được danh sách yêu thích.");
+      return;
+    }
+    mutation.mutate(productId, { onError: error => setCartError(shopError(error)) });
+  }
+
+  async function addCartItem(item: {variantId: string; quantity: number}) {
     if (checking.current || !canShop()) return false;
     checking.current = true;
     try {
-      const { data } = await httpClient.get<{ data: AuthAccount }>("/me");
-      if (!getAccessToken() || data.data.id !== getAuthAccount()?.id) return login();
-      if (data.data.role !== "CUSTOMER" || data.data.status !== "ACTIVE") {
-        setCartError("Tài khoản chưa đủ điều kiện mua hàng.");
-        return false;
-      }
-      addItem(item);
+      await add.mutateAsync(item);
       return true;
     } catch (error) {
-      if (isAxiosError(error) && error.response?.status === 401) return login();
-      setCartError("Không thể xác nhận phiên đăng nhập. Vui lòng thử lại.");
+      setCartError(shopError(error));
       return false;
     } finally {
       checking.current = false;
     }
   }
 
-  return { canShop, addCartItem, cartError };
+  return { canShop, addCartItem, cartError, toggleFavorite,
+    wishlisted: query.data?.some(item => item.productId === productId) ?? false,
+    favoritePending: mutation.isPending || query.isLoading,
+  };
 }

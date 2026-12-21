@@ -1,3 +1,4 @@
+import type { BirthdayVerificationResult } from "../../kiotviet/birthday/birthday-verification.types";
 import { OrderShippingAddressService } from "../shipping/order-shipping-address.service";
 
 import {
@@ -213,6 +214,7 @@ export class CheckoutQuoteService {
     tx: Prisma.TransactionClient,
     userId: number,
     input: CheckoutQuoteDto,
+    birthdayVerification?: BirthdayVerificationResult,
   ) {
     // Validate promotion selection.
     this.promotions.validateSelection(input);
@@ -236,6 +238,7 @@ export class CheckoutQuoteService {
       {
         userId,
         lines: prepared.items,
+        birthdayVerification,
       },
     );
 

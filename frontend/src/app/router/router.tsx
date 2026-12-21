@@ -104,6 +104,10 @@ export const router = createBrowserRouter([
         element: <CareersPage />,
       },
       {
+        path: "/wishlist",
+        lazy: () => import("@/features/cart/pages/WishlistPage"),
+      },
+      {
         path: "/cart",
         element: <CartPage />,
       },

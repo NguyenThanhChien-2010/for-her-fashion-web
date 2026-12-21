@@ -176,7 +176,8 @@ export class ProductsService {
     return {
       ...response,
       images: response.images.map((image, index) => {
-        const { colorId, sizeCode } = product.images[index];
+        const { colorId, sizeCode, imageCode } = product.images[index];
+        if (!sizeCode && imageCode) return { ...image, sku: imageCode };
         const variant = sizeCode && imageVariants.find(
           (v) => v.colorId === colorId && v.sizeCode === sizeCode,
         );
@@ -284,13 +285,19 @@ export class ProductsService {
     }
 
     const parsedImages =
-      images?.map((image, sortOrder) => ({
-        fileId: this.parseId(image.fileId),
-        colorId: this.parseId(image.colorId),
-        ...(image.sku !== undefined && { sku: image.sku.trim().toUpperCase() }),
-        ...(image.sizeCode !== undefined && { sizeCode: image.sizeCode.trim().toUpperCase() }),
-        sortOrder,
-      })) ??
+      images?.map((image, sortOrder) => {
+        const sku = image.sku?.trim().toUpperCase();
+        const sizeCode = image.sizeCode?.trim().toUpperCase();
+        if (sku && (sku.length > 80 || /\p{Cc}/u.test(sku))) {
+          throw this.badRequest("Mã ảnh không hợp lệ.");
+        }
+        return {
+          fileId: this.parseId(image.fileId),
+          colorId: this.parseId(image.colorId),
+          ...(sizeCode ? { sku, sizeCode } : { imageCode: sku }),
+          sortOrder,
+        };
+      }) ??
       (imageFileIds === undefined
         ? undefined
         : this.parseFileIds(imageFileIds).map((fileId, sortOrder) => ({
@@ -625,6 +632,7 @@ export class ProductsService {
                   fileId: image.fileId,
                   colorId: image.colorId,
                   sizeCode: image.sizeCode,
+                  imageCode: image.imageCode,
                   sortOrder: image.sortOrder,
                 })),
               },
@@ -873,6 +881,7 @@ export class ProductsService {
                 fileId: image.fileId,
                 colorId: image.colorId,
                 sizeCode: image.sizeCode,
+                imageCode: image.imageCode,
                 sortOrder: image.sortOrder,
               })),
             });

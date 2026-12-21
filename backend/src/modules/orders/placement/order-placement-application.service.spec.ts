@@ -1,3 +1,4 @@
+import type { BirthdayVerificationService } from "../../kiotviet/birthday/birthday-verification.service";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 
 import { Prisma } from "@prisma/client";
@@ -106,6 +107,7 @@ describe("M06 OrderPlacementApplicationService", () => {
       { assertNotExists } as unknown as OrderDuplicateGuard,
 
       { validate } as unknown as OrderPlacementValidationService,
+      { forOrder: jest.fn() } as unknown as BirthdayVerificationService,
     );
   });
 
@@ -135,7 +137,7 @@ describe("M06 OrderPlacementApplicationService", () => {
 
     expect(assertNotExists).toHaveBeenCalledWith(tx, 7, "order-create-001");
 
-    expect(validate).toHaveBeenCalledWith(tx, 7, command.input);
+    expect(validate).toHaveBeenCalledWith(tx, 7, command.input, undefined);
 
     const context = operation.mock.calls[0][0];
 
@@ -309,7 +311,7 @@ describe("M06 OrderPlacementApplicationService", () => {
       quoteId: "11",
       confirmedTotalAmount: 730_000,
       confirmed: true,
-    });
+    }, undefined);
 
     const context = operation.mock.calls[0][0];
 

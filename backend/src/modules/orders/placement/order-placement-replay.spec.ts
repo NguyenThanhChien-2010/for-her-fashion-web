@@ -1,3 +1,4 @@
+import type { BirthdayVerificationService } from "../../kiotviet/birthday/birthday-verification.service";
 import { ORDER_DURABLE_REPLAY_EXPIRES_AT } from "./order-placement.constants";
 
 import { ConflictException } from "@nestjs/common";
@@ -75,6 +76,7 @@ describe("M06 placement replay and conflict integration (mock Prisma)", () => {
       new IdempotencyService(db as unknown as PrismaService),
       new OrderDuplicateGuard(),
       { validate } as unknown as OrderPlacementValidationService,
+      { forOrder: jest.fn() } as unknown as BirthdayVerificationService,
     );
   });
 
@@ -94,7 +96,7 @@ describe("M06 placement replay and conflict integration (mock Prisma)", () => {
       where: { userId: 7, idempotencyKey: identity.key },
       select: { id: true },
     });
-    expect(validate).toHaveBeenCalledWith(tx, 7, command.input);
+    expect(validate).toHaveBeenCalledWith(tx, 7, command.input, undefined);
     expect(rows.update).toHaveBeenCalledWith({
       where: { id: 1 },
       data: { state: "COMPLETED", response: result, resourceId: "201" },

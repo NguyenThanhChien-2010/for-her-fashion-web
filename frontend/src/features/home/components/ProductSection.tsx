@@ -6,6 +6,7 @@ interface ProductSectionProps {
   title: string;
   products: HomeProduct[];
   showViewAll?: boolean;
+  categorySlug?: string;
   compactTop?: boolean;
 }
 
@@ -14,8 +15,9 @@ export function ProductSection({
   title,
   products,
   showViewAll = true,
+  categorySlug,
   compactTop = false,
-}: ProductSectionProps) {
+}: Readonly<ProductSectionProps>) {
   return (
     <section
       id={id}
@@ -32,7 +34,7 @@ export function ProductSection({
       )}
       {showViewAll && products.length > 0 && (
         <div className="mt-8 text-center">
-          <a href="/products" className="outline-button">Xem tất cả</a>
+          <a href={categorySlug ? "/products?category=" + encodeURIComponent(categorySlug) : "/products"} className="outline-button">Xem tất cả</a>
         </div>
       )}
     </section>

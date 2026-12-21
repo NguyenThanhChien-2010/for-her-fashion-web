@@ -1,24 +1,23 @@
-import {
-  lowerMembershipTier,
-  membershipInactivityCutoff,
-} from './membership.rules';
+import { birthdayCycle, initialPolicy } from './membership.rules';
 
-describe('membership inactivity rules', () => {
+describe('birthdayCycle in Vietnam', () => {
+  const policy = { ...initialPolicy, tiers: [] };
+
   it.each([
-    ['SUPER_VIP', 'VIP'],
-    ['VIP', 'LOYAL'],
-    ['LOYAL', 'UNRANKED'],
-    ['UNRANKED', undefined],
-  ] as const)('lowers %s by exactly one tier', (tier, expected) => {
-    expect(lowerMembershipTier(tier)).toBe(expected);
-  });
-
-  it('uses six calendar months and clamps month-end dates', () => {
-    expect(
-      membershipInactivityCutoff(new Date('2026-08-31T10:20:30.000Z')),
-    ).toEqual(new Date('2026-02-28T10:20:30.000Z'));
-    expect(
-      membershipInactivityCutoff(new Date('2024-08-31T10:20:30.000Z')),
-    ).toEqual(new Date('2024-02-29T10:20:30.000Z'));
+    ['01-01', '2025-12-31T16:59:59Z', false],
+    ['01-01', '2025-12-31T17:00:00Z', true],
+    ['12-31', '2025-12-31T17:00:00Z', false],
+    ['06-03', '2026-05-31T12:00:00Z', false],
+    ['06-28', '2026-06-30T17:00:00Z', false],
+    ['05-16', '2026-05-01T00:00:00Z', true],
+    ['05-16', '2026-05-31T16:59:59Z', true],
+    ['05-17', '2026-05-01T00:00:00Z', false],
+    ['05-15', '2026-05-31T00:00:00Z', false],
+    ['02-29', '2026-02-13T00:00:00Z', true],
+    ['02-29', '2028-02-13T00:00:00Z', false],
+    ['02-29', '2028-02-29T17:00:00Z', false],
+  ] as const)('birthday %s at %s is eligible: %s', (birth, now, eligible) => {
+    const cycle = birthdayCycle(new Date('2000-' + birth), new Date(now), policy);
+    expect(cycle.inWindow).toBe(eligible);
   });
 });

@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common";
+import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, Post } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
 
 import { CurrentUser } from "../../../common/decorators/current-user.decorator";
@@ -12,6 +12,12 @@ import { CheckoutQuoteApplicationService } from "./checkout-quote-application.se
 @Roles(UserRole.CUSTOMER)
 export class CheckoutQuoteController {
   constructor(private readonly checkout: CheckoutQuoteApplicationService) {}
+
+  @Get("contexts/:id/benefits")
+  @Header("Cache-Control", "private, no-store")
+  benefits(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string) {
+    return this.checkout.benefits(user.id, id);
+  }
 
   @Post("quotes")
   @HttpCode(HttpStatus.OK)

@@ -29,18 +29,29 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export async function getProductPage(
-  params: Record<string, string | number | boolean>,
+  params: Record<string, string | number | boolean | string[]>,
 ): Promise<PaginatedResponse<HomeProduct>> {
   const response = await httpClient.get<
     ApiEnvelope<PaginatedResponse<HomeProduct>>
   >("/products", {
     params: { page: 1, limit: HOME_PRODUCT_LIMIT, ...params },
+    paramsSerializer: { indexes: null },
   });
   return response.data.data;
 }
 
-async function getProducts(params: Record<string, string | number | boolean>) {
-  return (await getProductPage(params)).items;
+async function getProducts(catalog: HomeProduct[] | undefined, skuPrefix?: string[], categoryId?: string) {
+  if (!catalog) {
+    return (await getProductPage({
+      sort: "NEWEST",
+      ...(skuPrefix && { skuPrefix }),
+      ...(categoryId && { categoryId }),
+    })).items;
+  }
+  return catalog.filter(product =>
+    (!categoryId || product.categoryId === categoryId) &&
+    (!skuPrefix || product.variants.some(variant => skuPrefix.some(prefix => variant.sku.toUpperCase().startsWith(prefix))))
+  );
 }
 
 function normalizeCategory(value: string): string {
@@ -80,35 +91,26 @@ function findCategory(
     .sort((left, right) => right.score - left.score)[0]?.category;
 }
 
-function productsForCategory(
-  category: Category | undefined,
-  extraParams: Record<string, string | number | boolean> = {},
-): Promise<HomeProduct[]> {
-  if (!category) return Promise.resolve([]);
-  return getProducts({
-    categoryId: category.id,
-    sort: "NEWEST",
-    ...extraParams,
-  });
-}
-
 export async function fetchHomeData(): Promise<HomeData> {
-  const [banners, categories] = await Promise.all([
+  const [banners, categories, page] = await Promise.all([
     getBanners(),
     getCategories(),
+    getProductPage({ sort: "NEWEST" }),
   ]);
 
-  const officeCategory = findCategory(categories, ["Chân Váy"]);
+  const aoDaiCategory = findCategory(categories, ["Áo dài"]);
   const dressCategory = findCategory(categories, ["Đầm Thiết Kế"]);
 
-  const [newArrivals, aoDaiProducts, officeProducts, dressProducts] = await Promise.all([
-    getProducts({ sort: "NEWEST" }),
+  const newArrivals = page.items;
+  // Only filter locally when the first page contains the entire catalog.
+  const catalog = page.pagination.total === newArrivals.length ? newArrivals : undefined;
+  const [aoDaiProducts, officeProducts, dressProducts] = await Promise.all([
     Promise.all([
-      getProducts({ skuPrefix: "AD", sort: "NEWEST" }),
-      getProducts({ skuPrefix: "QUA", sort: "NEWEST" }),
+      getProducts(catalog, ["AD"]),
+      getProducts(catalog, ["QUA"]),
     ]).then((groups) => [...new Map(groups.flat().map((product) => [product.id, product])).values()]),
-    productsForCategory(officeCategory, { skuPrefix: "VA" }),
-    productsForCategory(dressCategory),
+    getProducts(catalog, ["VA", "QUA", "AO"]),
+    dressCategory ? getProducts(catalog, undefined, dressCategory.id) : [],
   ]);
 
   const heroBanners = banners.filter(
@@ -127,7 +129,9 @@ export async function fetchHomeData(): Promise<HomeData> {
     collectionBanners,
     newArrivals,
     aoDaiProducts,
+    aoDaiCategorySlug: aoDaiCategory?.slug,
     officeProducts,
     dressProducts,
+    dressCategorySlug: dressCategory?.slug,
   };
 }

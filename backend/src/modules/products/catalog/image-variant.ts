@@ -7,9 +7,10 @@ export interface ProductImageInput {
   sortOrder: number;
   sizeCode?: string;
   sku?: string;
+  imageCode?: string;
 }
 
-// Images share a variant. Never copy stock or maintain a second SKU on the image.
+// A code shared across sizes is image metadata only. Only size-specific SKUs affect inventory.
 export async function saveImageVariants(
   tx: Prisma.TransactionClient,
   productId: number,

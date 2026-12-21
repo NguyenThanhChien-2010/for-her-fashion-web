@@ -76,6 +76,9 @@ export class KiotVietClient {
     }
     const data = await this.readBody(response);
     if (!response.ok) {
+      const status = (data as { responseStatus?: { errorCode?: string; message?: string } } | null)?.responseStatus;
+      const recordMissing = response.status === 420 && status?.errorCode === "KvException" &&
+        status.message?.startsWith("Dữ liệu này không còn tồn tại trên hệ thống") === true;
       throw new KiotVietApiError(
         `KiotViet trả lỗi HTTP ${response.status}.`,
         response.status,
@@ -83,6 +86,7 @@ export class KiotVietClient {
           response.status === 429 ||
           response.status >= 500,
         false,
+        recordMissing,
       );
     }
     return data as T;
