@@ -27,3 +27,5 @@ build/
 coverage/
 *.tsbuildinfo
 generated/
+database-dumps/
+backend/uploads/

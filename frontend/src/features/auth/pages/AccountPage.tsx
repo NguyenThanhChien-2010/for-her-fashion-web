@@ -3,10 +3,16 @@ import { HomeHeader } from "@/features/home/components/HomeHeader";
 import { SiteFooter } from "@/features/home/components/SiteFooter";
 import { LoginForm } from "../components/LoginForm";
 import { RegisterForm } from "../components/RegisterForm";
+import { getAccessToken } from "../model/auth.session";
+import { CustomerAccountPage } from "@/features/customer-account/pages/CustomerAccountPage";
 
 type AccountTab = "login" | "register";
 
 export function AccountPage() {
+  return getAccessToken() ? <CustomerAccountPage /> : <GuestAccountPage />;
+}
+
+function GuestAccountPage() {
   const [activeTab, setActiveTab] = useState<AccountTab>("login");
   const accountPanelRef = useRef<HTMLElement>(null);
 
