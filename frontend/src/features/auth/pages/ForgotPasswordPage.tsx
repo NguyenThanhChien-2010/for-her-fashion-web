@@ -32,7 +32,7 @@ export function ForgotPasswordPage() {
     <div className="min-h-screen bg-white text-neutral-800">
       <a href="#forgot-password-content" className="skip-link">Đi đến nội dung chính</a>
       <div className="min-h-screen bg-white">
-        <HomeHeader />
+        <HomeHeader breadcrumb="Quên mật khẩu" />
         <main id="forgot-password-content" className="forgot-password-main site-shell site-gutter">
           <section className="forgot-password-card" aria-labelledby="forgot-password-title">
             <div className="forgot-password-heading">

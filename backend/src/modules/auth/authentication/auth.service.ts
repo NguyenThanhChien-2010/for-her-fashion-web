@@ -48,6 +48,8 @@ export class AuthService {
     const email = dto.email.trim().toLowerCase();
     const phone = dto.phone.trim();
     const dateOfBirth = new Date(`${dto.dateOfBirth}T00:00:00.000Z`);
+    if (dateOfBirth > new Date() || dateOfBirth.getUTCFullYear() < 1900)
+      throw new BadRequestException('Ngày sinh không hợp lệ.');
     const existing = await this.prisma.user.findFirst({
       where: { OR: [{ email }, { phone }] },
       select: { id: true },
@@ -138,6 +140,10 @@ export class AuthService {
       const verified = await tx.user.updateMany({
         where: { id: record.userId },
         data: { emailVerifiedAt: new Date() },
+      });
+      await tx.memberProfile.updateMany({
+        where: { userId: record.userId, sourceCustomerId: null, sourceSyncStatus: 'PENDING', customerSyncDueAt: null },
+        data: { customerSyncDueAt: new Date() },
       });
       if (!verified.count) {
         throw new BadRequestException(

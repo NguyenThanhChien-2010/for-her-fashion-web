@@ -1,4 +1,5 @@
 import { Prisma, ReviewStatus } from '@prisma/client';
+import { displayOrderCode } from '../../kiotviet/web-codes';
 import type { ReviewResponseDto } from '../dto/review-response.dto';
 import type { ReviewMediaService } from '../services/review-media.service';
 
@@ -21,7 +22,7 @@ export const reviewResponseSelect = {
       sku: true,
       colorName: true,
       sizeCode: true,
-      order: { select: { id: true, code: true, status: true } },
+      order: { select: { id: true, code: true, kiotvietLink: { select: { kiotvietCode: true } }, status: true } },
     },
   },
   images: {
@@ -43,7 +44,7 @@ export function toReviewSnapshot(review: ReviewRecord) {
     customerId: String(review.userId),
     customerName: review.user.fullName,
     orderId: String(order.id),
-    orderCode: order.code,
+    orderCode: displayOrderCode(order.kiotvietLink?.kiotvietCode),
     orderStatus: order.status,
     orderItemId: String(review.orderItemId),
     variantId: String(variantId),

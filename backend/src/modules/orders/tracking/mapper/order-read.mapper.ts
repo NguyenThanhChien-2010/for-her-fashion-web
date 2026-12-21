@@ -1,4 +1,5 @@
 import { InternalServerErrorException } from "@nestjs/common";
+import { displayOrderCode } from "../../../kiotviet/web-codes";
 
 import {
   DeliveryStatus,
@@ -263,10 +264,11 @@ export function mapOrderReadResponse(
     .filter((part) => part !== null && part !== "")
     .join(", ");
 
+  nonEmptyText(order.code, "code");
   return {
     id,
 
-    code: nonEmptyText(order.code, "code"),
+    code: displayOrderCode(metadata.kiotOrderCode),
 
     customerId,
     customerName,

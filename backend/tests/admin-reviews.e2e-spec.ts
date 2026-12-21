@@ -55,7 +55,10 @@ function review(
       sku: "AD-DO-M",
       colorName: "Đỏ",
       sizeCode: "M",
-      order: { id: 51, code: "FH-51", status: "DELIVERED" },
+      order: {
+        id: 51, code: "FH-51", status: "DELIVERED",
+        kiotvietLink: { kiotvietCode: "DH099492" },
+      },
     },
     images: id === 13 ? [{ fileId: 61, file: { mimeType: "image/png" } }] : [],
   };
@@ -376,7 +379,7 @@ describe("M10 admin reviews (HTTP)", () => {
         customerId: "3",
         customerName: "Khách thử nghiệm",
         orderId: "51",
-        orderCode: "FH-51",
+        orderCode: "DH099492",
         orderStatus: "DELIVERED",
         orderItemId: "52",
         variantId: "31",

@@ -792,6 +792,163 @@ paths:
           $ref: '#/components/responses/Error500'
         '503':
           $ref: '#/components/responses/Error503'
+    post:
+      tags: [M01]
+      x-module: M01
+      x-roles: [CUSTOMER]
+      operationId: m01_create_address
+      summary: Thêm địa chỉ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressInput'
+      responses:
+        '201':
+          description: Danh sách địa chỉ sau khi cập nhật.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, traceId]
+                properties:
+                  traceId: { type: string }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserAddress'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /me/addresses/{addressId}:
+    put:
+      tags: [M01]
+      x-module: M01
+      x-roles: [CUSTOMER]
+      operationId: m01_edit_address
+      summary: Sửa địa chỉ
+      parameters:
+        - name: addressId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[1-9][0-9]*$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressInput'
+      responses:
+        '200':
+          description: Danh sách địa chỉ sau khi cập nhật.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, traceId]
+                properties:
+                  traceId: { type: string }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserAddress'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+    delete:
+      tags: [M01]
+      x-module: M01
+      x-roles: [CUSTOMER]
+      operationId: m01_delete_address
+      summary: Xóa địa chỉ
+      parameters:
+        - name: addressId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[1-9][0-9]*$' }
+      responses:
+        '200':
+          description: Danh sách địa chỉ sau khi cập nhật.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, traceId]
+                properties:
+                  traceId: { type: string }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserAddress'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /me/addresses/{addressId}/default:
+    patch:
+      tags: [M01]
+      x-module: M01
+      x-roles: [CUSTOMER]
+      operationId: m01_default_address
+      summary: Đặt địa chỉ mặc định
+      parameters:
+        - name: addressId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[1-9][0-9]*$' }
+      responses:
+        '200':
+          description: Danh sách địa chỉ sau khi cập nhật.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, traceId]
+                properties:
+                  traceId: { type: string }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserAddress'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
   /me/recently-viewed:
     get:
       tags:
@@ -1321,6 +1478,105 @@ paths:
           pattern: ^[1-9][0-9]*$
           description: ID nội bộ dạng chuỗi để không mất chính xác số nguyên lớn.
           example: '123'
+  /admin/accounts/{accountId}/kiot-sync:
+    post:
+      tags: [M01]
+      summary: Đưa khách hàng đã xác thực email vào hàng đợi đồng bộ KiotViet
+      operationId: m01_post_admin_accounts_accountId_kiot_sync
+      x-module: M01
+      x-roles: [ADMIN]
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^[1-9][0-9]*$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version: { type: integer, minimum: 1, description: Giá trị profileVersion từ chi tiết tài khoản. }
+      responses:
+        '202':
+          description: Đã tiếp nhận yêu cầu.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ActionResult'
+                  traceId: { type: string }
+                required: [data, traceId]
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /admin/accounts/{accountId}/birth-date:
+    patch:
+      tags: [M01]
+      summary: Xác nhận hoặc sửa ngày sinh trên website sau khi đối chiếu
+      operationId: m01_patch_admin_accounts_accountId_birth_date
+      x-module: M01
+      x-roles: [ADMIN]
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^[1-9][0-9]*$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, dateOfBirth]
+              properties:
+                version: { type: integer, minimum: 1, description: Giá trị profileVersion từ chi tiết tài khoản. }
+                dateOfBirth: { type: string, format: date }
+      responses:
+        '200':
+          description: Đã xác minh ngày sinh.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ActionResult'
+                  traceId: { type: string }
+                required: [data, traceId]
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
   /admin/accounts/{accountId}/orders:
     get:
       tags:
@@ -5154,6 +5410,45 @@ paths:
             example:
               variantId: '123'
               quantity: 1
+  /checkout/contexts/{id}/benefits:
+    get:
+      tags: [M06]
+      summary: Xem tỷ lệ ưu đãi khả dụng cho phiên thanh toán, chưa giữ lượt
+      operationId: m06_get_checkout_context_benefits
+      x-module: M06
+      x-roles: [CUSTOMER]
+      x-use-cases: [UC-09, UC-11]
+      x-sequence-diagrams: [SD-09]
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, pattern: '^[1-9][0-9]*$' }
+      responses:
+        '200':
+          description: Chỉ trả về các ưu đãi đủ điều kiện.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, traceId]
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      MEMBER: { type: number, example: 10 }
+                      BIRTHDAY: { type: number, example: 15 }
+                  traceId: { type: string }
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
   /checkout/quotes:
     post:
       tags:
@@ -12363,6 +12658,17 @@ components:
       - recipientName
       - phone
       - addressLine
+    AddressInput:
+      type: object
+      additionalProperties: false
+      required: [recipientName, phone, addressLine]
+      properties:
+        recipientName: { type: string, minLength: 1, maxLength: 150 }
+        phone: { type: string, pattern: '^(?:0|\+84)[0-9]{9,10}$' }
+        addressLine: { type: string, minLength: 1, maxLength: 255 }
+        isDefault:
+          type: boolean
+          description: Đặt thành mặc định nếu chọn. Địa chỉ đầu tiên luôn là mặc định.
     UserAddress:
       type: object
       properties:
@@ -12637,6 +12943,8 @@ components:
     Account:
       type: object
       properties:
+        kiotSynced: { type: boolean, description: Trạng thái liên kết KiotViet trong danh sách khách hàng. }
+        kiotSyncPending: { type: boolean, description: Hồ sơ đang chờ đồng bộ KiotViet. }
         id:
           type: string
           pattern: ^[1-9][0-9]*$
@@ -12687,6 +12995,10 @@ components:
       - $ref: '#/components/schemas/Account'
       - type: object
         properties:
+          profileVersion: { type: integer, minimum: 1 }
+          customerSyncStatus: { type: string, enum: [QUEUED, PENDING, CONFIRMED, NEEDS_RECONCILIATION] }
+          customerSyncIssue: { type: string, nullable: true }
+          birthDateVerified: { type: boolean }
           dateOfBirth:
             type: string
             format: date
@@ -13447,7 +13759,7 @@ components:
           type: string
           minLength: 1
           maxLength: 80
-          description: SKU nhập hoặc chọn cho màu của ảnh. Gửi cùng sizeCode. Tồn kho chỉ được xác nhận từ KiotViet.
+          description: Mã ảnh dùng chung cho các size khi không gửi sizeCode. Chỉ gắn SKU cho biến thể khi gửi cùng sizeCode.
         sizeCode:
           type: string
           pattern: '^[A-Za-z0-9]{1,10}$'
@@ -13471,7 +13783,7 @@ components:
       properties:
         sku:
           type: string
-          description: SKU của biến thể được chọn trong trang quản trị.
+          description: Mã ảnh dùng chung hoặc SKU của biến thể khi có sizeCode.
         sizeCode:
           type: string
           description: Size của biến thể được chọn trong trang quản trị.
@@ -18638,6 +18950,11 @@ components:
           type: string
         baseCode:
           type: string
+        additionalSkus:
+          type: array
+          description: Các mã sản phẩm bổ sung, chưa bao gồm mã gốc.
+          items:
+            type: string
         imageUrl:
           type: string
           nullable: true
@@ -18662,6 +18979,7 @@ components:
         - productId
         - productName
         - baseCode
+        - additionalSkus
         - imageUrl
         - availableQuantity
         - pendingEffectCount

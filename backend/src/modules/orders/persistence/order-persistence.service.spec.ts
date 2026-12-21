@@ -305,7 +305,7 @@ describe("M06 Order Persistence Service", () => {
 
     expect(data.createdAt).toEqual(now);
 
-    expect(data.code).toMatch(/^FH20261205[0-9A-F]{16}$/);
+    expect(data.code).toBe(String(quoteId));
 
     expect(data.statusHistory).toMatchObject({
       create: {

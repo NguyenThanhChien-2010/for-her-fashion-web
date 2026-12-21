@@ -92,17 +92,27 @@ function RequestCard({ ticket }: { ticket: Ticket }) {
   </article>;
 }
 
-export function TailoringHistory({ userId }: { userId: string }) {
+export function TailoringHistory({ userId, title = "Lịch sử đặt may", titleId }: Readonly<{
+  userId: string;
+  title?: string;
+  titleId?: string;
+}>) {
   const { page, setPage, query } = useTailoringHistory(userId);
+  return <section className="atelier-history" aria-label={title}>
+    <div className="request-toolbar">
+      <h2 id={titleId} className="text-xl font-bold sm:text-2xl">{title} {query.data && <span>({query.data.pagination.total})</span>}</h2>
+      <Link to="/tailoring"><span aria-hidden="true">＋</span> Đặt may mới</Link>
+    </div>
+    <HistoryResults page={page} setPage={setPage} query={query} />
+  </section>;
+}
+
+function HistoryResults({ page, setPage, query }: Readonly<ReturnType<typeof useTailoringHistory>>) {
   if (query.isPending) return <p className="request-message" role="status">Đang tải yêu cầu…</p>;
   if (query.isError) return <p className="request-message" role="alert">{tailoringErrorMessage(query.error)} <button className="underline" onClick={() => void query.refetch()}>Thử lại</button></p>;
   const { items, pagination } = query.data;
   const pages = Math.ceil(pagination.total / ticketsPerPage);
-  return <section className="atelier-history" aria-label="Lịch sử đặt may">
-    <div className="request-toolbar">
-      <h2>Lịch sử đặt may <span>({pagination.total})</span></h2>
-      <Link to="/tailoring"><span aria-hidden="true">＋</span> Đặt may mới</Link>
-    </div>
+  return <>
     {!items.length && <div className="request-message"><Hanger /><p>Bạn chưa gửi yêu cầu đặt may nào.</p></div>}
     {items.map(ticket => <RequestCard key={ticket.id} ticket={ticket} />)}
     {pages > 1 && <nav aria-label="Phân trang yêu cầu">
@@ -110,5 +120,5 @@ export function TailoringHistory({ userId }: { userId: string }) {
       <span>{page} / {pages}</span>
       <button disabled={page >= pages} onClick={() => setPage(page + 1)}>Trang sau</button>
     </nav>}
-  </section>;
+  </>;
 }

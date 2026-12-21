@@ -106,6 +106,7 @@ export function membershipInactivityCutoff(now: Date, months = 6): Date {
 }
 
 type SourceIdentity = {
+  sourceEmailVerifiedAt?: Date | null;
   verifiedPhone: string | null;
   sourceCustomerId: string | null;
   sourceSyncStatus: SyncState;
@@ -130,7 +131,7 @@ export function membershipSyncStatus(
   if (!profile || profile.sourceSyncStatus === SyncState.PENDING)
     return 'PENDING';
   return profile.sourceSyncStatus === SyncState.CONFIRMED &&
-    profile.verifiedPhone &&
+    (profile.verifiedPhone || profile.sourceEmailVerifiedAt) &&
     profile.sourceCustomerId
     ? 'CONFIRMED'
     : 'NEEDS_VERIFICATION';
@@ -152,7 +153,6 @@ export function discountRates(
   };
 }
 
-const dayMs = 86_400_000;
 const vietnamOffsetMs = 7 * 3_600_000;
 
 export function vietnamDateStart(value: string): Date {
@@ -164,21 +164,20 @@ export function birthdayCycle(
   now: Date,
   policy: MembershipPolicyView,
 ) {
-  const localDay = Math.floor((now.getTime() + vietnamOffsetMs) / dayMs);
-  const localYear = new Date(localDay * dayMs).getUTCFullYear();
+  const today = new Date(now.getTime() + vietnamOffsetMs);
+  const year = today.getUTCFullYear();
   const month = dateOfBirth.getUTCMonth();
-  const day = dateOfBirth.getUTCDate();
-  for (const year of [localYear - 1, localYear, localYear + 1]) {
-    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-    const birthday = Date.UTC(year, month, Math.min(day, lastDay)) / dayMs;
-    if (
-      localDay >= birthday - policy.birthdayWindowDaysBefore &&
-      localDay <= birthday + policy.birthdayWindowDaysAfter
-    ) {
-      return { year, inWindow: true };
-    }
-  }
-  return { year: localYear, inWindow: false };
+  if (today.getUTCMonth() !== month) return { year, inWindow: false };
+
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const birthday = Math.min(dateOfBirth.getUTCDate(), lastDay);
+  const difference = today.getUTCDate() - birthday;
+  return {
+    year,
+    inWindow:
+      difference >= -policy.birthdayWindowDaysBefore &&
+      difference <= policy.birthdayWindowDaysAfter,
+  };
 }
 
 export function sourceChannel(value: string): 'ONLINE' | 'OFFLINE' | undefined {

@@ -85,7 +85,7 @@ export class CheckoutPromotionService {
     input: CheckoutPromotionInput,
     merchandiseSubtotal: number,
     tx: Prisma.TransactionClient,
-    context: Pick<MembershipDiscountInput, "userId" | "lines">,
+    context: Pick<MembershipDiscountInput, "userId" | "lines" | "birthdayVerification">,
   ): Promise<CheckoutPromotionResult> {
     this.validateSelection(input);
 
@@ -181,9 +181,7 @@ export class CheckoutPromotionService {
 
           hasVoucher: false,
 
-          // Do not fabricate CLEAR verification.
-          // M08 source verification will be
-          // integrated in a later step.
+          birthdayVerification: context.birthdayVerification,
         },
 
         tx,

@@ -56,7 +56,7 @@ export interface KiotVietOrderRequest {
     address: string;
     locationName?: string;
   };
-  customer: {
+  customer: { code: string; id: number } | {
     code: string;
     name: string;
     contactNumber: string;

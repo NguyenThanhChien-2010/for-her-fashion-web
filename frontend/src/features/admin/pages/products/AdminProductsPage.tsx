@@ -13,6 +13,7 @@ import {
   type ProductStatus,
 } from "../../api/products/products.api";
 import { fetchAdminCategories } from "../../api/products/categories.api";
+import { productCodes } from "../../productCodes";
 import { AdminSelect, type AdminSelectOption } from "../../components/shared/AdminSelect";
 
 type StockFilter = "" | "IN_STOCK" | "OUT_OF_STOCK";
@@ -147,7 +148,7 @@ export function AdminProductsPage() {
       ],
       ...items.map((product) => [
         product.name,
-        product.baseCode,
+        productCodes(product).join(", "),
         product.categoryName,
         product.price,
         product.inventoryTotal,
@@ -379,7 +380,11 @@ export function AdminProductsPage() {
                       </div>
                     </td>
                     <td data-label="Mã sản phẩm">
-                      <strong>{product.baseCode}</strong>
+                      <div className="admin-products-codes">
+                        {productCodes(product).map(code => (
+                          <strong key={code}>{code}</strong>
+                        ))}
+                      </div>
                     </td>
                     <td data-label="Danh mục">{product.categoryName}</td>
                     <td data-label="Giá bán">{formatCurrency(product.price)}</td>

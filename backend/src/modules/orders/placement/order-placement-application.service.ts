@@ -1,3 +1,5 @@
+import { BirthdayVerificationService } from "../../kiotviet/birthday/birthday-verification.service";
+import type { BirthdayVerificationResult } from "../../kiotviet/birthday/birthday-verification.types";
 import { ORDER_DURABLE_REPLAY_EXPIRES_AT } from "./order-placement.constants";
 
 import { Injectable, InternalServerErrorException } from "@nestjs/common";
@@ -25,6 +27,7 @@ export interface OrderPlacementTransactionContext {
   readonly identity: Readonly<OrderIdempotencyIdentity>;
   readonly input: Readonly<OrderCreateDto>;
   readonly placement: ValidatedOrderPlacement;
+  readonly birthdayVerification?: BirthdayVerificationResult;
 }
 
 export type OrderPlacementOperation<T extends Prisma.JsonValue> = (
@@ -42,6 +45,7 @@ export class OrderPlacementApplicationService {
     private readonly duplicateGuard: OrderDuplicateGuard,
 
     private readonly placementValidation: OrderPlacementValidationService,
+    private readonly birthdays: BirthdayVerificationService,
   ) {}
 
   /**
@@ -82,6 +86,8 @@ export class OrderPlacementApplicationService {
     Object.freeze(identity.request);
     Object.freeze(identity);
 
+    // Fetch source evidence before opening the idempotency transaction.
+    const birthdayVerification = await this.birthdays.forOrder(userId, input.quoteId);
     return this.idempotency.execute<T>(
       identity.subjectKey,
       identity.key,
@@ -94,6 +100,7 @@ export class OrderPlacementApplicationService {
           tx,
           userId,
           input,
+          birthdayVerification,
         );
 
         const result = await operation({
@@ -101,6 +108,7 @@ export class OrderPlacementApplicationService {
           identity,
           input,
           placement,
+          birthdayVerification,
         });
 
         if (result.statusCode !== 201) {

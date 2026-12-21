@@ -30,7 +30,7 @@ export function TailoringPage() {
     </nav>
   );
   return <>
-    <HomeHeader />
+    <HomeHeader breadcrumb={prices ? "Bảng giá đặt may" : policy ? "Quy định và chính sách đặt may" : history ? "Yêu cầu đã gửi" : "Đặt may"} />
     <main className="atelier site-shell site-gutter">
       <header>
         <h1>Đặt may theo yêu cầu</h1>

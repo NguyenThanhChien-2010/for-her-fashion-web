@@ -10,7 +10,6 @@ import { ORDER_PLACEMENT_IDEMPOTENCY_SCOPE } from "../placement/order-placement.
 
 import { toOrderShippingColumns } from "../shipping/order-shipping-address.rules";
 
-import { generateOrderCode } from "./order-code.rules";
 
 import { buildOrderInitialState } from "./order-initial-state.rules";
 
@@ -175,7 +174,8 @@ export function buildOrderPersistenceData(
   );
 
   return {
-    code: generateOrderCode(createdAt),
+    // The required internal key reuses the unique checkout quote. KiotViet assigns the public code.
+    code: String(placement.quoteId),
 
     userId: placement.userId,
     checkoutQuoteId: placement.quoteId,

@@ -377,6 +377,7 @@ model ProductImage {
   id        Int  @id @default(autoincrement())
   productId Int
   colorId   Int?
+  imageCode String? @db.VarChar(80)
   sizeCode  String? @db.VarChar(10)
   fileId    Int
   sortOrder Int  @default(0)
@@ -760,6 +761,12 @@ model MemberProfile {
   sourceInvoices SourceInvoice[]
 
   id                    Int             @id @default(autoincrement())
+  sourceCustomerCode    String?   @db.VarChar(100)
+  sourceEmailVerifiedAt DateTime?
+  customerSyncDueAt     DateTime?
+  customerSyncAttempts  Int       @default(0)
+  customerSyncIssue     String?   @db.VarChar(80)
+  openingRevenueAt      DateTime?
   verifiedPhone         String?         @unique @db.VarChar(20)
   sourceCustomerId      String?         @unique @db.VarChar(100)
   dateOfBirth           DateTime?       @db.Date
@@ -780,6 +787,7 @@ model MemberProfile {
   user User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   tier MembershipTier? @relation(fields: [tierId], references: [id])
 
+  @@index([customerSyncDueAt])
   @@map("member_profiles")
 }
 

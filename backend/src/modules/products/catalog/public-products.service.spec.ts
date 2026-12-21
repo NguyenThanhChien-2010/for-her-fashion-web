@@ -86,6 +86,18 @@ describe('BE-02 PublicProductsService', () => {
   // PART 1 - PUBLIC PRODUCT DETAIL
   // ==========================================
 
+  it('filters active variants by any requested SKU prefix', async () => {
+    await service.findAll({ skuPrefix: ['VA', 'qua', 'AO'], sort: 'NEWEST' });
+    expect(prisma.product.findMany.mock.calls[0][0].where.variants.some).toMatchObject({
+      isActive: true,
+      OR: ['VA', 'QUA', 'AO'].map(startsWith => ({ sku: { startsWith } })),
+    });
+  });
+
+  it('rejects invalid prefixes in a multi-prefix request', async () => {
+    await expect(service.findAll({ skuPrefix: ['VA', 'AO%'] })).rejects.toMatchObject({ status: 400 });
+  });
+
   it('DETAIL: giữ mã và màu của biến thể hết hàng', async () => {
     const product = makeProduct();
     prisma.product.findFirst.mockResolvedValueOnce({

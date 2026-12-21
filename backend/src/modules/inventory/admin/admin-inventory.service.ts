@@ -198,12 +198,13 @@ export class AdminInventoryService {
           variants: { some: {} },
           ...(keyword ? { OR: [
             { name: { contains: keyword } }, { baseCode: { contains: keyword } },
+            { additionalSkus: { array_contains: [keyword.toUpperCase()] } },
             { variants: { some: { sku: { contains: keyword } } } },
           ] } : {}),
         },
         orderBy: { id: 'asc' },
         select: {
-          id: true, name: true, baseCode: true,
+          id: true, name: true, baseCode: true, additionalSkus: true,
           images: { take: 1, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], select: { file: { select: { storageKey: true } } } },
           variants: { select: {
             inventory: { select: { quantity: true, syncStatus: true, lastConfirmedAt: true } },
@@ -219,6 +220,9 @@ export class AdminInventoryService {
         const confirmed = variants.map((v) => v.inventory?.lastConfirmedAt);
         return {
           productId: String(product.id), productName: product.name, baseCode: product.baseCode,
+          additionalSkus: Array.isArray(product.additionalSkus)
+            ? product.additionalSkus.filter((code): code is string => typeof code === 'string')
+            : [],
           imageUrl: product.images[0] ? '/uploads/' + product.images[0].file.storageKey : null,
           availableQuantity: variants.reduce((sum, v) => {
             const stock = v.inventory;

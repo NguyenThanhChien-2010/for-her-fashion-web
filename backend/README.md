@@ -121,6 +121,18 @@ Quy ước bắt buộc khi thêm module mới:
 
 Test kiểm tra contract OpenAPI được parse và có version/path hợp lệ. Test MoMo và KiotViet dùng mock, không dùng thông tin đăng nhập thật.
 
+## Đồng bộ khách hàng với KiotViet
+
+Sau khi xác thực email, hệ thống đưa hồ sơ khách vào hàng đợi trong cùng giao dịch MySQL. Khi `KIOT_ENABLED=true`, tác vụ nền dùng quyền đọc và tạo khách hàng của KiotViet. **Cấu hình `KIOT_TEST_MODE` chỉ áp dụng cho đơn hàng. Việc tạo khách hàng vẫn ghi vào gian hàng đã cấu hình.** Dùng gian hàng thử nghiệm khi kiểm thử tích hợp.
+
+- Với tài khoản cũ, vào **Quản trị → Khách hàng → Chi tiết → Thông tin khách hàng → Đồng bộ KiotViet**. Hồ sơ cần có email đã xác thực và tài khoản đang hoạt động.
+- Hệ thống tìm theo số di động Việt Nam và so sánh email. Khi có nhiều kết quả hoặc thông tin xung đột, kiểm tra hồ sơ tại KiotViet rồi yêu cầu đồng bộ lại. Trường hợp chỉ trùng email nhưng khác số điện thoại có thể tạo hồ sơ riêng.
+- Khi liên kết lần đầu, hệ thống lấy doanh thu từ `totalRevenue` và tính hạng theo chính sách website. Các hóa đơn phát sinh sau mốc nhập số dư tiếp tục đi qua luồng ghi nhận doanh thu. Khi thay đổi chính sách hoặc đối soát trả hàng trước mốc này, cần kiểm tra số dư ban đầu riêng.
+- Nếu chưa có khách hàng, hệ thống gửi họ tên, điện thoại, email và ngày sinh. Mã khách bắt đầu bằng `KHWEB`. Hệ thống kiểm tra lại trước mỗi lần thử lại để tránh tạo trùng.
+- Ưu đãi sinh nhật dùng ngày sinh đã đăng ký, không yêu cầu xác minh ngày sinh. Hệ thống vẫn kiểm tra liên kết KiotViet, chính sách thành viên, thời hạn và lịch sử sử dụng. Admin có thể sửa ngày sinh trên website qua API `PATCH /admin/accounts/{accountId}/birth-date`.
+- Sau mỗi chu kỳ `KIOT_SYNC_INTERVAL_MS`, hệ thống kiểm tra ID đã xóa do KiotViet trả về. Khi khách đã bị xóa, liên kết chuyển về **Chưa đồng bộ**. Admin bấm **Đồng bộ KiotViet** ở trang chi tiết để liên kết hoặc tạo lại. Tài khoản, tổng chi tiêu, hạng thành viên, lượt ưu đãi và lịch sử trên web được giữ nguyên. Hệ thống không khôi phục hóa đơn cũ trên KiotViet.
+- Lỗi kết nối tạm thời được thử lại tối đa 5 lần tính cả lần đầu. Khi cần đối soát, kiểm tra trạng thái trong trang chi tiết. Nếu đơn hàng bị dừng gửi do liên kết khách hàng, xử lý liên kết trước rồi thử lại tác vụ đơn hàng.
+
 ## Đồng bộ tồn kho từ KiotViet
 
 Khi `KIOT_ENABLED=true`, backend đọc tồn của `KIOT_BRANCH_ID` lúc khởi động và sau mỗi `KIOT_INVENTORY_INTERVAL_MS` (mặc định 60 giây). Mỗi lượt xử lý tối đa `KIOT_SYNC_BATCH_SIZE` biến thể trên web (mặc định 20), sau đó tiếp tục lô kế tiếp. Tác vụ này chỉ đọc KiotViet, không tạo sản phẩm trên hai hệ thống.

@@ -28,6 +28,31 @@ export function UserIcon(props: IconProps) {
   );
 }
 
+export function MapPinIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" {...iconDefaults} {...props}>
+      <path d="M20 10c0 5.5-8 12-8 12S4 15.5 4 10a8 8 0 1 1 16 0Z" />
+      <circle cx="12" cy="10" r="2.75" />
+    </svg>
+  );
+}
+
+export function HangerIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" {...iconDefaults} {...props}>
+      <path d="M9.5 6a2.5 2.5 0 1 1 3.7 2.2C12.4 8.6 12 9 12 10v1m0 0 9.2 6a1.2 1.2 0 0 1-.7 2.2h-17a1.2 1.2 0 0 1-.7-2.2L12 11Z" />
+    </svg>
+  );
+}
+
+export function CrownIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" {...iconDefaults} {...props}>
+      <path d="m2 6 5.5 4.5L12 4l4.5 6.5L22 6l-2.5 11h-15L2 6Zm3 14h14" />
+    </svg>
+  );
+}
+
 export function BagIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" {...iconDefaults} {...props}>
@@ -62,15 +87,6 @@ export function CloseIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" {...iconDefaults} {...props}>
       <path d="m6 6 12 12M18 6 6 18" />
-    </svg>
-  );
-}
-
-export function HeadphonesIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...iconDefaults} {...props}>
-      <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
-      <path d="M4 14h3v6H5a1 1 0 0 1-1-1v-5ZM20 14h-3v6h2a1 1 0 0 0 1-1v-5Z" />
     </svg>
   );
 }

@@ -194,10 +194,10 @@ describe("M06 Order Persistence Mapper", () => {
     });
   });
 
-  it("PM-03 generates the code using creation time", () => {
+  it("PM-03 reuses the unique quote ID as the internal reference", () => {
     const data = buildOrderPersistenceData(makeInput());
 
-    expect(data.code).toMatch(/^FH20261205[0-9A-F]{16}$/);
+    expect(data.code).toBe(String(quoteId));
 
     expect(data.createdAt).toEqual(new Date("2026-12-05T09:00:00.000Z"));
   });

@@ -85,6 +85,12 @@ describe("MembershipService", () => {
 
     await expect(service.getMine(7)).resolves.toEqual({
       tier: "VIP",
+      unrankedBirthdayThreshold: 3_000_000,
+      milestones: [
+        { tier: "LOYAL", threshold: 10_000_000 },
+        { tier: "VIP", threshold: 20_000_000 },
+        { tier: "SUPER_VIP", threshold: 30_000_000 },
+      ],
       accumulatedRevenue: 25_000_000,
       regularDiscountPercent: 10,
       birthdayDiscountPercent: 15,

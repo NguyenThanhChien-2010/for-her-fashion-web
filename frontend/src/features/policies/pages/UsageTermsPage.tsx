@@ -23,7 +23,7 @@ export function UsageTermsPage() {
   return (
     <div className="min-h-screen bg-white text-neutral-900">
       <a href="#usage-terms-main" className="skip-link">Đi đến nội dung chính</a>
-      <HomeHeader />
+      <HomeHeader breadcrumb="Điều khoản sử dụng" />
 
       <main id="usage-terms-main" className="content-logo-axis site-shell site-gutter py-10 sm:py-14 lg:py-16">
         <header className="border-b border-neutral-200 pb-8 text-center">

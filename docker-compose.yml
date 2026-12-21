@@ -30,6 +30,11 @@ services:
       DATABASE_PORT: 3306
       DATABASE_USER: app_user
       DATABASE_NAME: for_her_fashion_dev
+      TRUSTED_PROXY_IP: &nginx_ip "172.29.241.2"
+    networks:
+      default: {}
+      web_proxy:
+        ipv4_address: 172.29.241.3
     ports:
       - "3000:3000"
     volumes:
@@ -44,8 +49,17 @@ services:
       dockerfile: frontend/Dockerfile
     ports:
       - "5173:8080"
+    networks:
+      web_proxy:
+        ipv4_address: *nginx_ip
     depends_on:
       - backend
+
+networks:
+  web_proxy:
+    ipam:
+      config:
+        - subnet: 172.29.241.0/28
 
 volumes:
   mysql_data:

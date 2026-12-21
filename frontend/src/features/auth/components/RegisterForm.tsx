@@ -85,7 +85,7 @@ export function RegisterForm({ onLogin }: { onLogin: () => void }) {
 
       <label className="auth-legal-copy auth-width mt-4 flex cursor-pointer items-start gap-2 text-neutral-500">
         <input type="checkbox" className="auth-checkbox mt-0.5" {...form.register("acceptTerms")} />
-        <span>Tôi đồng ý với <a href="/policies/usage-terms" className="text-blue-600 underline">Điều khoản sử dụng</a> và <a href="/policies/privacy" className="text-blue-600 underline">Chính sách bảo mật</a> của For Her Fashion.</span>
+        <span>Tôi đồng ý với <a href="/policies/usage-terms" className="text-blue-600 underline">Điều khoản sử dụng</a> và <a href="/policies/privacy" className="text-blue-600 underline">Chính sách bảo mật</a> của For Her Fashion. Sau khi xác thực email, họ tên, email, số điện thoại và ngày sinh sẽ được đồng bộ với KiotViet để quản lý quyền lợi thành viên.</span>
       </label>
       {form.formState.errors.acceptTerms && <span className="auth-error auth-width mt-1 block">{form.formState.errors.acceptTerms.message}</span>}
 

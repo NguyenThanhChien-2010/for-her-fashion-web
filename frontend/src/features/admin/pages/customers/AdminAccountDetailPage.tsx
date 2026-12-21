@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAuthAccount } from "@/features/auth/model/auth.session";
+import { CustomerSyncButton } from "./CustomerSyncButton";
 import { fetchAccount, fetchAccountOrders, resendAccountInvitation, type AccountOrder } from "../../api/customers/accounts.api";
 import { AccountDialog } from "../../components/shared/AccountDialog";
 import { AccountEditor, StatusBadge, type EditorMode } from "./AdminAccountsPage";
@@ -27,7 +28,7 @@ export function AdminAccountDetailPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
-  const detail = useQuery({ queryKey: ["admin", "accounts", "detail", accountId], queryFn: () => fetchAccount(accountId) });
+  const detail = useQuery({ queryKey: ["admin", "accounts", "detail", accountId], queryFn: () => fetchAccount(accountId), refetchInterval: q => q.state.data?.customerSyncStatus === "QUEUED" ? 6000 : q.state.data?.customerSyncStatus === "CONFIRMED" ? 15000 : false });
   const account = detail.data;
   const customer = account?.role === "CUSTOMER";
   const orders = useQuery({ queryKey: ["admin", "accounts", accountId, "orders", page], queryFn: () => fetchAccountOrders(accountId, page), enabled: customer });
@@ -43,7 +44,15 @@ export function AdminAccountDetailPage() {
     <header className="accounts-heading"><div><h1>{account && !customer ? "Chi tiết tài khoản nội bộ" : "Chi tiết tài khoản khách hàng"}</h1><p>Thông tin tài khoản và lịch sử mua hàng của khách.</p></div><button className="account-back" onClick={() => navigate("/admin/accounts")}><span aria-hidden="true">←</span> Quay lại</button></header>
     {notice && <AdminToast title={notice} onClose={() => setNotice("")} />}{error && <AdminToast type="error" title={error} onClose={() => setError("")} />}
     {detail.isPending ? <p className="accounts-state" role="status">Đang tải thông tin tài khoản...</p> : detail.isError ? <div className="account-section accounts-state" role="alert"><p>{getAdminErrorMessage(detail.error)}</p><button onClick={() => void detail.refetch()}>Thử lại</button></div> : account && <>
-      <div className="account-overview-grid"><section className="account-section"><h2>{customer ? "Thông tin khách hàng" : "Thông tin tài khoản"}</h2><dl className="account-info-grid"><div><dt>Họ và tên</dt><dd>{account.fullName}</dd></div><div><dt>Email</dt><dd>{account.email}</dd></div><div><dt>Số điện thoại</dt><dd>{account.phone || "Chưa cập nhật"}</dd></div><div><dt>Vai trò</dt><dd>{{ CUSTOMER: "Khách hàng", STAFF: "Nhân viên", ADMIN: "Admin" }[account.role]}</dd></div><div><dt>Ngày sinh</dt><dd>{account.dateOfBirth ? account.dateOfBirth.split("-").reverse().join("/") : "Chưa cập nhật"}</dd></div></dl></section>
+      <div className="account-overview-grid"><section className="account-section">
+        <div className="account-info-heading">
+          <h2>{customer ? "Thông tin khách hàng" : "Thông tin tài khoản"}</h2>
+          {customer && editable && account.profileVersion != null && (
+            <CustomerSyncButton key={account.id} account={account}
+              onRefresh={() => detail.refetch()} onNotice={setNotice} onError={setError} />
+          )}
+        </div>
+        <dl className="account-info-grid"><div><dt>Họ và tên</dt><dd>{account.fullName}</dd></div><div><dt>Email</dt><dd>{account.email}</dd></div><div><dt>Số điện thoại</dt><dd>{account.phone || "Chưa cập nhật"}</dd></div><div><dt>Vai trò</dt><dd>{{ CUSTOMER: "Khách hàng", STAFF: "Nhân viên", ADMIN: "Admin" }[account.role]}</dd></div><div><dt>Ngày sinh</dt><dd>{account.dateOfBirth ? account.dateOfBirth.split("-").reverse().join("/") : "Chưa cập nhật"}</dd></div></dl></section>
       <section className="account-section account-access"><h2>Quản lý truy cập</h2><dl><div><dt>Trạng thái</dt><dd><StatusBadge account={account} /></dd></div><div><dt>Email</dt><dd className={account.emailVerified ? "account-verified" : ""}>{account.emailVerified ? "✓  Đã xác thực" : "Chưa xác thực"}</dd></div></dl>
         {auth?.role === "ADMIN" && <><button className={account.status === "LOCKED" ? "is-success" : "is-danger"} disabled={!editable} onClick={() => setEditor("status")}>{account.status === "LOCKED" ? "Mở khóa tài khoản" : "Khóa tài khoản"}</button>{!customer && <button disabled={!editable} onClick={() => setEditor("role")}>Phân quyền</button>}<p>Khóa tài khoản ngăn đăng nhập và đặt hàng; lịch sử mua hàng vẫn được giữ lại.</p></>}
         {auth?.role === "ADMIN" && !customer && account.status === "PENDING_VERIFICATION" && <button disabled={sending} onClick={() => void resend()}>{sending ? "Đang gửi..." : "Gửi lại lời mời"}</button>}

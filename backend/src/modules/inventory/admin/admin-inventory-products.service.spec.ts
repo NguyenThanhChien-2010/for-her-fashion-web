@@ -25,6 +25,22 @@ describe('Inventory grouped by product', () => {
       pagination: { page: 1, limit: 20, total: 1 },
     });
   });
+  it('returns additional product codes separately from stock by size', async () => {
+    tx.product.findMany.mockResolvedValue([
+      { ...product(1), additionalSkus: ['AD2', 'AD3'] },
+      { ...product(2), additionalSkus: null },
+    ]);
+    await expect(service.findProducts({ q: 'ad2' })).resolves.toMatchObject({
+      items: [
+        { baseCode: 'AD1', additionalSkus: ['AD2', 'AD3'], availableQuantity: 30 },
+        { baseCode: 'AD2', additionalSkus: [] },
+      ],
+    });
+    expect(tx.product.findMany.mock.calls[0][0]).toMatchObject({
+      select: { additionalSkus: true },
+      where: { OR: expect.arrayContaining([{ additionalSkus: { array_contains: ['AD2'] } }]) },
+    });
+  });
   it('combines category and keyword filters before aggregating stock', async () => {
     tx.product.findMany.mockResolvedValue([]);
     await service.findProducts({ categoryId: '7', q: 'AD' });

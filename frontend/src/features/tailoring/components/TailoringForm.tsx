@@ -138,7 +138,7 @@ function RequestForm({ user, restoreFit, onSuccess }: {
               <span id="tailoring-size-label">Size</span>
               <input type="hidden" name="size" value={size} />
               <div className="atelier-size-buttons" role="group" aria-labelledby="tailoring-size-label">
-                {["S", "M", "L", "XL", "XXL"].map(value => (
+                {["S", "M", "L"].map(value => (
                   <button key={value} type="button" aria-pressed={size === value} disabled={hasMeasurements}
                     onClick={() => setSize(size === value ? "" : value)}>
                     {value}

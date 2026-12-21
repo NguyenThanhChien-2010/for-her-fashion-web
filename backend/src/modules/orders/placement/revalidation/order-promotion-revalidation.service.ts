@@ -1,3 +1,4 @@
+import type { BirthdayVerificationResult } from "../../../kiotviet/birthday/birthday-verification.types";
 import {
   ConflictException,
   Injectable,
@@ -36,6 +37,7 @@ export class OrderPromotionRevalidationService {
     userId: number,
     prepared: PreparedOrderCheckout,
     snapshot: ValidatedOrderSnapshot,
+    birthdayVerification?: BirthdayVerificationResult,
   ): Promise<RevalidatedOrderPromotion> {
     const expected = snapshot.promotion;
 
@@ -61,6 +63,7 @@ export class OrderPromotionRevalidationService {
       userId,
       prepared,
       expected,
+      birthdayVerification,
     );
 
     if (current.requiresVerification !== false) {
@@ -135,6 +138,7 @@ export class OrderPromotionRevalidationService {
     userId: number,
     prepared: PreparedOrderCheckout,
     expected: ValidatedOrderSnapshot["promotion"],
+    birthdayVerification?: BirthdayVerificationResult,
   ): Promise<CheckoutPromotionResult> {
     try {
       return await this.promotions.evaluate(
@@ -147,6 +151,7 @@ export class OrderPromotionRevalidationService {
         {
           userId,
           lines: prepared.items,
+          birthdayVerification,
         },
       );
     } catch (error) {

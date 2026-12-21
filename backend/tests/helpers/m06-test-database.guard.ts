@@ -10,7 +10,7 @@ export const M06_TEST_DATABASE = Object.freeze({
 });
 
 export const M06_TEST_MIGRATIONS = Object.freeze([
-  '20261218000000_baseline',
+  '20261221020000_baseline',
 ]);
 
 export class M06TestDatabaseGuardError extends Error {

@@ -24,6 +24,7 @@ function accountRow(overrides: Partial<User> = {}): User {
 
 function deps() {
   const tx = {
+    memberProfile: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     user: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn(),
@@ -86,6 +87,44 @@ const admin = { id: '1', role: UserRole.ADMIN };
 const staff = { id: '3', role: UserRole.STAFF };
 
 describe('AdminAccountsService', () => {
+  it('reports linked and unlinked customers without exposing the KiotViet ID', async () => {
+    const d = deps();
+    d.prisma.user.findMany.mockResolvedValue([
+      { ...accountRow(), role: 'CUSTOMER', memberProfile: { sourceSyncStatus: 'CONFIRMED', sourceCustomerId: '123' } },
+      { ...accountRow(), role: 'CUSTOMER', memberProfile: null },
+      { ...accountRow(), role: 'ADMIN' },
+    ]);
+    const { items } = await d.service.list({}, admin);
+    expect(items.map(item => item.kiotSynced)).toEqual([true, false, undefined]);
+    expect(items[0]).not.toHaveProperty('memberProfile');
+  });
+
+  it('queues only active email-verified customers without a prior link', async () => {
+    const d = deps();
+    await d.service.manageProfile('8', 1, 2);
+    expect(d.tx.memberProfile.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId: 8, version: 2, customerSyncDueAt: null, sourceCustomerId: null,
+        user: { role: 'CUSTOMER', emailVerifiedAt: { not: null }, status: 'ACTIVE' } },
+    }));
+  });
+
+  it('audits an administrator confirming a birth date', async () => {
+    const d = deps();
+    await d.service.manageProfile('8', 1, 2, '2004-12-15');
+    expect(d.tx.memberProfile.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ dateOfBirth: new Date('2004-12-15'), dateOfBirthVerifiedAt: expect.any(Date) }),
+    }));
+    expect(d.tx.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ actorId: 1, entityId: '8', action: 'CUSTOMER_BIRTH_DATE_CONFIRMED' }),
+    }));
+  });
+
+  it('rejects stale versions without logging success', async () => {
+    const d = deps();
+    d.tx.memberProfile.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(d.service.manageProfile('8', 1, 1)).rejects.toBeInstanceOf(ConflictException);
+    expect(d.tx.auditLog.create).not.toHaveBeenCalled();
+  });
   beforeEach(() => jest.restoreAllMocks());
 
   it('scopes a staff query to CUSTOMER accounts only', async () => {

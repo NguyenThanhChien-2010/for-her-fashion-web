@@ -225,6 +225,11 @@
     height: 16px;
     accent-color: #b31f29;
   }
+  .admin-products-codes {
+    display: grid;
+    gap: 4px;
+    overflow-wrap: anywhere;
+  }
   .admin-products-thumbnail {
     display: grid;
     width: 48px;

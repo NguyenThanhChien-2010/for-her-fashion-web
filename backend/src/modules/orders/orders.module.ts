@@ -1,3 +1,5 @@
+import { BirthdayVerificationService } from "../kiotviet/birthday/birthday-verification.service";
+import { KiotVietClientModule } from "../kiotviet/client/kiotviet-client.module";
 import { OrderShippingAddressService } from "./shipping/order-shipping-address.service";
 
 import { Module } from "@nestjs/common";
@@ -67,6 +69,7 @@ import { OrderLifecycleReplayService } from "./lifecycle/order-lifecycle-replay.
     InventoryModule,
     VouchersModule,
     MembershipModule,
+    KiotVietClientModule,
   ],
   controllers: [
     CheckoutQuoteController,
@@ -76,6 +79,7 @@ import { OrderLifecycleReplayService } from "./lifecycle/order-lifecycle-replay.
     AdminAccountOrdersController,
   ],
   providers: [
+    BirthdayVerificationService,
     OrderLifecycleEvidenceProvider,
     OrderLifecycleVerificationService,
     OrderLifecycleKiotVietSourceService,

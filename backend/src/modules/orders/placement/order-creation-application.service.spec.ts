@@ -1,3 +1,4 @@
+import type { BirthdayVerificationService } from "../../kiotviet/birthday/birthday-verification.service";
 import {
   ConflictException,
   InternalServerErrorException,
@@ -318,6 +319,7 @@ describe("OrderCreationApplicationService", () => {
       idempotency,
       duplicateGuard as unknown as OrderDuplicateGuard,
       validation as unknown as OrderPlacementValidationService,
+      { forOrder: jest.fn() } as unknown as BirthdayVerificationService,
     );
 
     const service = new OrderCreationApplicationService(
@@ -397,6 +399,7 @@ describe("OrderCreationApplicationService", () => {
       s.client,
       7,
       s.command.input,
+      undefined,
     );
 
     expect(s.orchestration.execute).toHaveBeenCalledWith(

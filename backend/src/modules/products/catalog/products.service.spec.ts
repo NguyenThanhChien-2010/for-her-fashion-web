@@ -90,6 +90,7 @@ describe('BE-02 ProductsService', () => {
       findUnique: jest.fn(),
     },
 
+    color: { count: jest.fn() },
     file: {
       count: jest.fn(),
     },
@@ -772,6 +773,27 @@ describe('BE-02 ProductsService', () => {
   });
 
   describe('BE-02 Product Images', () => {
+    it('keeps a shared image code without assigning it to a size', async () => {
+      tx.file.count.mockResolvedValueOnce(1);
+      tx.color.count.mockResolvedValueOnce(1);
+      const image = { fileId: 10, colorId: 2, imageCode: 'DA06860', sortOrder: 0 };
+      tx.product.create.mockResolvedValueOnce(makeProduct({
+        variants: [],
+        images: [{ ...image, sizeCode: null, file: { storageKey: 'dress.jpg' } }],
+      }));
+
+      const result = await service.create({
+        ...createDto,
+        imageFileIds: undefined,
+        additionalSkus: ['DA06860'],
+        images: [{ fileId: '10', colorId: '2', sku: 'da06860' }],
+      }, 'be02-product-image-shared', admin);
+
+      expect(tx.product.create.mock.calls[0][0].data.images.create).toEqual([image]);
+      expect(result.images[0]).toMatchObject({ sku: 'DA06860' });
+      expect(result.images[0].sizeCode).toBeUndefined();
+    });
+
     it('ADMIN can create product with ordered PRODUCT images', async () => {
       tx.file.count.mockResolvedValueOnce(2);
 

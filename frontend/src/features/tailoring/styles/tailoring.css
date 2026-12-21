@@ -185,14 +185,6 @@
   transform: rotate(45deg);
 }
 .atelier-guide[open] summary::after { transform: rotate(225deg); margin-bottom: -3px; }
-.atelier-guide dl { margin-top: 8px; padding: 4px 16px; background: #fafafa; border-radius: 8px; }
-.atelier-guide dl > div { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; padding-block: 10px; }
-.atelier-guide dl > div + div { border-top: 1px solid #e6e6e6; }
-.atelier-guide dt { font-weight: 600; }
-.atelier-guide dd { color: #555; line-height: 1.6; }
-@media (max-width: 600px) {
-  .atelier-guide dl > div { grid-template-columns: 1fr; }
-}
 .atelier-garment { align-items: start; }
 .atelier-contact .atelier-email { grid-column: 1 / -1; }
 .atelier input:not([type=file], [type=radio]), .atelier select { height: 44px; }

@@ -1,3 +1,6 @@
+import { MembershipModule } from "../membership/membership.module";
+import { CustomerRemovalService } from "./sync/customer-removal.service";
+import { CustomerSyncService } from "./sync/customer-sync.service";
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 
@@ -15,6 +18,7 @@ import { KiotVietInventorySyncService } from "./sync/kiotviet-inventory-sync.ser
 
 @Module({
   imports: [
+    MembershipModule,
     ConfigModule,
     KiotVietClientModule,
     KiotVietCatalogModule,
@@ -25,6 +29,8 @@ import { KiotVietInventorySyncService } from "./sync/kiotviet-inventory-sync.ser
     KiotVietOrderService,
     KiotVietSyncLogService,
     KiotVietOutboxService,
+    CustomerRemovalService,
+    CustomerSyncService,
     KiotVietWorkerService,
     KiotVietInventorySyncService,
     KiotVietSyncJobsService,

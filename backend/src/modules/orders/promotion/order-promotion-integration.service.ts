@@ -40,7 +40,7 @@ export class OrderPromotionIntegrationService {
   async apply(
     context: Readonly<OrderPlacementTransactionContext>,
     order: Readonly<PersistedOrder>,
-    verification?: Readonly<BirthdaySourceVerification>,
+    verification: Readonly<BirthdaySourceVerification> | undefined = context.birthdayVerification,
   ): Promise<OrderPromotionIntegrationResult> {
     const { tx, placement } = context;
 

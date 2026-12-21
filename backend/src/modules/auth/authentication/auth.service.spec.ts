@@ -74,7 +74,7 @@ function deps() {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       findUnique: jest.fn(),
     },
-    memberProfile: { create: jest.fn() },
+    memberProfile: { create: jest.fn(), updateMany: jest.fn() },
     authToken: { create: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     authSession: {
       create: jest.fn().mockResolvedValue({ id: 10 }),
@@ -205,6 +205,9 @@ describe('AuthService', () => {
     });
     expect(d.tx.user.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: { emailVerifiedAt: expect.any(Date) } }),
+    );
+    expect(d.tx.memberProfile.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ userId: 1, sourceCustomerId: null }), data: { customerSyncDueAt: expect.any(Date) } }),
     );
   });
 

@@ -1,3 +1,4 @@
+import type { BirthdayVerificationResult } from "../../kiotviet/birthday/birthday-verification.types";
 import { buildOrderFinancials } from "../financial/order-discount-allocation.rules";
 import type { OrderFinancialResult } from "../financial/order-financial.types";
 
@@ -59,6 +60,7 @@ export class OrderPlacementValidationService {
     tx: Prisma.TransactionClient,
     userId: number,
     input: Readonly<OrderCreateDto>,
+    birthdayVerification?: BirthdayVerificationResult,
   ): Promise<ValidatedOrderPlacement> {
     // 1. Validate the persisted checkout quote.
     const quote = await this.quoteValidation.validate(tx, userId, input);
@@ -105,6 +107,7 @@ export class OrderPlacementValidationService {
       userId,
       prepared,
       snapshot,
+      birthdayVerification,
     );
 
     // 6. Recheck expiration after all asynchronous

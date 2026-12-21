@@ -13,7 +13,7 @@ export function WarrantyPolicyPage() {
   return (
     <div className="min-h-screen bg-white text-neutral-900">
       <a href="#warranty-main" className="skip-link">Đi đến nội dung chính</a>
-      <HomeHeader />
+      <HomeHeader breadcrumb="Chính sách bảo hành sản phẩm" />
 
       <main id="warranty-main" className="content-logo-axis site-shell site-gutter py-10 sm:py-14 lg:py-16">
         <header className="border-b border-neutral-200 pb-8 text-center">

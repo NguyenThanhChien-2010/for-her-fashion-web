@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { httpClient } from "@/shared/api/httpClient";
 import { useEffect, useRef, useState } from "react";
 import { CartSuccessDialog } from "@/features/cart/components/CartSuccessDialog";
 import { useCartAccess } from "@/features/cart/model/useCartAccess";
@@ -10,22 +12,28 @@ import { BagIcon, HeartIcon } from "./home.icons";
 const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
 interface ProductCardProps {
-  product: HomeProduct;
+  readonly product: Omit<HomeProduct, "baseCode" | "categoryId" | "isWishlisted" | "variants"> & { variants?: HomeProduct["variants"] };
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const [wishlisted, setWishlisted] = useState(product.isWishlisted);
   const [sizePickerOpen, setSizePickerOpen] = useState(false);
   const [cartDialogOpen, setCartDialogOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [selectedColorId, setSelectedColorId] = useState<string | null>(null);
   const sizePickerRef = useRef<HTMLDivElement>(null);
-  const { canShop, addCartItem, cartError } = useCartAccess();
+  const { canShop, addCartItem, cartError, wishlisted, toggleFavorite, favoritePending } = useCartAccess(product.id);
   const activeColorId = selectedColorId ?? product.images[0]?.colorId ?? product.colors[0]?.id;
   const primaryImage = (product.images.find((image) => image.colorId === activeColorId) ?? product.images[0])?.url;
   const isDiscounted =
     product.discountPercent > 0 && product.salePrice < product.price;
-  const availableVariants = product.variants.filter(
+  // Wishlist items include color availability but no size or variant IDs.
+  const detail = useQuery({
+    queryKey: ["quick-sizes", product.id],
+    enabled: !product.variants && sizePickerOpen,
+    queryFn: async () => (await httpClient.get<{data: HomeProduct}>("/products/" + product.id)).data.data,
+  });
+  const variants = product.variants ?? detail.data?.variants;
+  const availableVariants = (variants ?? []).filter(
     (variant) => variant.available && (!activeColorId || variant.colorId === activeColorId),
   );
   const availableSizes = [
@@ -42,7 +50,8 @@ export function ProductCard({ product }: ProductCardProps) {
       (rightIndex === -1 ? SIZE_ORDER.length : rightIndex)
     );
   });
-  const soldOut = availableSizes.length === 0;
+  const soldOut = variants ? availableSizes.length === 0
+    : !product.colors.some(color => color.id === activeColorId && color.available);
   const label = product.isNew ? "NEW" : product.isBestSeller ? "BEST SELLER" : null;
   const imageColorOrder = new Map<string, number>();
   for (const image of product.images) {
@@ -80,22 +89,11 @@ export function ProductCard({ product }: ProductCardProps) {
     const variant = availableVariants.find(
       (item) => item.sizeCode.trim().toUpperCase() === size,
     );
-    const color = product.colors.find((item) => item.id === variant?.colorId);
     if (!variant) return;
 
     setSizePickerOpen(false);
     const added = await addCartItem({
       variantId: variant.id,
-      sku: variant.sku,
-      productId: product.id,
-      slug: product.slug,
-      name: product.name,
-      imageUrl: primaryImage ?? "",
-      colorId: color?.id ?? "",
-      colorName: color?.name ?? "Chưa cập nhật",
-      size,
-      unitPrice: product.salePrice,
-      originalPrice: product.price,
       quantity: 1,
     });
     if (added) setCartDialogOpen(true);
@@ -134,7 +132,7 @@ export function ProductCard({ product }: ProductCardProps) {
               : `Yêu thích ${product.name}`
           }
           aria-pressed={wishlisted}
-          onClick={() => setWishlisted((value) => !value)}
+          disabled={favoritePending} onClick={toggleFavorite}
         >
           <HeartIcon className="size-5" filled={wishlisted} />
         </button>
@@ -171,19 +169,19 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <a
           href={`/products/${product.slug}`}
-          className="line-clamp-2 min-h-6 text-[0.95rem] font-semibold leading-5 text-neutral-700"
+          className="line-clamp-2 min-h-6 text-[0.95rem] font-semibold leading-5 text-neutral-700 capitalize"
         >
           {product.name}
         </a>
 
         <div className="mt-2 min-h-8 tabular-nums">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <span className="text-lg font-bold text-neutral-950">
+            <span className="text-[16px] font-bold text-neutral-950">
               {formatCurrency(product.salePrice)}
             </span>
             {isDiscounted && (
               <>
-                <del className="text-sm font-normal text-neutral-400">
+                <del className="text-[12px] font-normal text-neutral-400">
                   {formatCurrency(product.price)}
                 </del>
                 <span className="rounded-2xl bg-[#fff1f3] px-2.5 py-1.5 text-xs font-bold text-[#9f2845]">
@@ -214,6 +212,9 @@ export function ProductCard({ product }: ProductCardProps) {
                 className="absolute bottom-[calc(100%+0.5rem)] right-0 z-30 w-max border border-neutral-200 bg-white py-1 shadow-[0_12px_32px_rgba(0,0,0,0.14)]"
                 aria-label={`Chọn size cho ${product.name}`}
               >
+                {!variants && (detail.isError
+                  ? <button className="p-3 text-sm" onClick={() => void detail.refetch()}>Thử lại</button>
+                  : <p className="p-3 text-sm" role="status">Đang tải size…</p>)}
                 {availableSizes.map((size) => (
                   <button
                     key={size}

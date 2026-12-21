@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { useCartStore } from "@/features/cart/model/cart.store";
+import { shopError, useCustomerId } from "../model/customer";
+import { useCartEditor } from "@/features/cart/model/cart.store";
 import { HomeHeader } from "@/features/home/components/HomeHeader";
 import { SiteFooter } from "@/features/home/components/SiteFooter";
 import { formatCurrency } from "@/shared/lib/formatCurrency";
@@ -14,13 +15,8 @@ function TrashIcon({ className = "" }: { className?: string }) {
 }
 
 export function CartPage() {
-  const items = useCartStore((state) => state.items);
-  const setQuantity = useCartStore((state) => state.setQuantity);
-  const toggleSelected = useCartStore((state) => state.toggleSelected);
-  const setAllSelected = useCartStore((state) => state.setAllSelected);
-  const removeItem = useCartStore((state) => state.removeItem);
-  const removeSelected = useCartStore((state) => state.removeSelected);
-
+  const customer = useCustomerId();
+  const { items, loading, busy, error, retry, setQuantity, toggleSelected, setAllSelected, removeItem, removeSelected } = useCartEditor();
   const selectedItems = items.filter((item) => item.selected);
   const allSelected = items.length > 0 && selectedItems.length === items.length;
   const selectedSubtotal = selectedItems.reduce((total, item) => total + item.unitPrice * item.quantity, 0);
@@ -28,15 +24,17 @@ export function CartPage() {
   return (
     <div className="min-h-screen bg-white text-neutral-900">
       <a href="#cart-main" className="skip-link">Đi đến giỏ hàng</a>
-      <HomeHeader />
+      <HomeHeader breadcrumb="Giỏ hàng" />
 
-      <main id="cart-main" className="content-logo-axis site-shell site-gutter pb-16 pt-10 sm:pt-14">
+      <main id="cart-main" className="content-logo-axis site-shell site-gutter pb-16 pt-[5px] sm:pt-[21px]">
         <header>
-          <h1 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">Giỏ hàng của bạn</h1>
+          <h1 className="text-[25px] font-bold tracking-[-0.02em] sm:text-[31px]">Giỏ hàng</h1>
           <p className="mt-2 text-sm text-neutral-500">Chọn những sản phẩm bạn muốn thanh toán.</p>
         </header>
 
-        {items.length === 0 ? (
+        {error && <p role="alert" className="my-5 text-sm text-red-700">{shopError(error)} <button onClick={() => void retry()} className="underline">Tải lại</button></p>}
+        {!customer ? <Link className="my-6 block underline" to="/account" state={{cartReturnTo:"/cart"}}>Đăng nhập để xem giỏ hàng</Link>
+          : loading ? <p role="status">Đang tải giỏ hàng…</p> : error && !items.length ? null : items.length === 0 ? (
           <section className="mt-10 border-y border-neutral-200 py-16 text-center" aria-label="Giỏ hàng trống">
             <h2 className="text-xl font-bold">Giỏ hàng đang trống</h2>
             <p className="mt-3 text-sm text-neutral-500">Hãy thêm sản phẩm bạn yêu thích vào giỏ hàng.</p>
@@ -46,7 +44,7 @@ export function CartPage() {
           </section>
         ) : (
           <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_clamp(18rem,25vw,22rem)] lg:gap-12">
-            <section aria-label="Sản phẩm trong giỏ">
+            <section inert={busy} aria-busy={busy} aria-label="Sản phẩm trong giỏ">
               <div className="hidden grid-cols-[1.5rem_minmax(12rem,1.5fr)_repeat(3,minmax(6.5rem,1fr))_2rem] items-center gap-4 border-b border-neutral-200 pb-4 text-[0.68rem] font-bold uppercase tracking-[0.04em] md:grid">
                 <input
                   type="checkbox"
@@ -81,23 +79,24 @@ export function CartPage() {
                         <Link to={`/products/${item.slug}`} className="text-sm font-semibold leading-6 hover:underline">{item.name}</Link>
                         <p className="mt-3 text-xs text-neutral-500">Màu sắc: {item.colorName}</p>
                         <p className="mt-1 text-xs text-neutral-500">Size: {item.size}</p>
+                        {item.ineligibleReason && <p className="mt-1 text-xs text-red-700">{item.ineligibleReason}</p>}
                         <p className="mt-4 font-bold tabular-nums md:hidden">{formatCurrency(item.unitPrice * item.quantity)}</p>
                         <p className="mt-1 text-xs text-[#b31f29] md:hidden">
                           Giảm {item.originalPrice > item.unitPrice ? Math.round((1 - item.unitPrice / item.originalPrice) * 100) : 0}%
                         </p>
                         <div className="mt-4 inline-grid grid-cols-3 overflow-hidden rounded-full border border-neutral-300 md:hidden">
-                          <button type="button" className="size-9 cursor-pointer" aria-label={`Giảm số lượng ${item.name}`} onClick={() => setQuantity(item.id, item.quantity - 1)}>−</button>
+                          <button type="button" className="size-9 cursor-pointer" aria-label={`Giảm số lượng ${item.name}`} disabled={item.quantity <= 1} onClick={() => setQuantity(item.id, item.quantity - 1)}>−</button>
                           <output className="flex size-9 items-center justify-center border-x border-neutral-300 text-xs tabular-nums">{item.quantity}</output>
-                          <button type="button" className="size-9 cursor-pointer" aria-label={`Tăng số lượng ${item.name}`} onClick={() => setQuantity(item.id, item.quantity + 1)}>+</button>
+                          <button type="button" className="size-9 cursor-pointer" aria-label={`Tăng số lượng ${item.name}`} disabled={item.quantity >= item.availableQuantity} onClick={() => setQuantity(item.id, item.quantity + 1)}>+</button>
                         </div>
                       </div>
                     </div>
 
                     <div className="hidden justify-center md:flex">
                       <div className="inline-grid grid-cols-3 overflow-hidden rounded-full border border-neutral-300">
-                        <button type="button" className="size-9 cursor-pointer transition-colors hover:bg-neutral-100" aria-label={`Giảm số lượng ${item.name}`} onClick={() => setQuantity(item.id, item.quantity - 1)}>−</button>
+                        <button type="button" className="size-9 cursor-pointer transition-colors hover:bg-neutral-100" aria-label={`Giảm số lượng ${item.name}`} disabled={item.quantity <= 1} onClick={() => setQuantity(item.id, item.quantity - 1)}>−</button>
                         <output className="flex size-9 items-center justify-center border-x border-neutral-300 text-xs tabular-nums">{item.quantity}</output>
-                        <button type="button" className="size-9 cursor-pointer transition-colors hover:bg-neutral-100" aria-label={`Tăng số lượng ${item.name}`} onClick={() => setQuantity(item.id, item.quantity + 1)}>+</button>
+                        <button type="button" className="size-9 cursor-pointer transition-colors hover:bg-neutral-100" aria-label={`Tăng số lượng ${item.name}`} disabled={item.quantity >= item.availableQuantity} onClick={() => setQuantity(item.id, item.quantity + 1)}>+</button>
                       </div>
                     </div>
 
@@ -129,20 +128,25 @@ export function CartPage() {
               <p className="mt-4 border-b border-neutral-200 pb-5 text-xs text-neutral-500">{selectedItems.length} sản phẩm được chọn</p>
               <dl className="space-y-4 border-b border-neutral-200 py-5 text-xs">
                 <div className="flex justify-between gap-4"><dt className="text-neutral-500">Tạm tính</dt><dd className="tabular-nums">{formatCurrency(selectedSubtotal)}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-neutral-500">Phí vận chuyển</dt><dd className="text-right">Tính ở bước tiếp theo</dd></div>
               </dl>
               <div className="flex items-center justify-between gap-4 py-5 font-bold">
                 <span>Tạm tính đã chọn</span>
                 <span className="text-xl tabular-nums">{formatCurrency(selectedSubtotal)}</span>
               </div>
-              {selectedItems.length ? (
-                <Link to="/checkout" className="flex min-h-12 w-full items-center justify-center rounded-full border border-neutral-900 bg-neutral-900 px-5 text-xs font-bold uppercase text-white transition-colors duration-200 hover:bg-white hover:text-neutral-900">
+              {!busy && selectedItems.length > 0 && selectedItems.every(item => item.eligible) ? (
+                <Link to="/checkout" className="flex min-h-12 w-full items-center justify-center rounded-bl-xl rounded-tr-xl border border-neutral-900 bg-neutral-900 px-5 text-xs font-bold uppercase text-white transition-colors duration-200 hover:bg-white hover:text-neutral-900">
                   Tiến hành thanh toán
                 </Link>
               ) : (
-                <button type="button" disabled className="min-h-12 w-full cursor-not-allowed rounded-full bg-neutral-300 px-5 text-xs font-bold uppercase text-white">Tiến hành thanh toán</button>
+                <button type="button" disabled className="min-h-12 w-full cursor-not-allowed rounded-bl-xl rounded-tr-xl bg-neutral-300 px-5 text-xs font-bold uppercase text-white">Tiến hành thanh toán</button>
               )}
-              <p className="mt-5 text-[0.65rem] italic text-neutral-400">Chỉ thanh toán các sản phẩm đã chọn.</p>
+              <div className="mt-4 flex items-start gap-2 text-sm font-bold leading-5 text-[#b31f29]">
+                <svg aria-hidden="true" className="mt-0.5 size-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                  <circle cx="10" cy="10" r="9" />
+                  <path d="M10 5v6m0 3v.2" />
+                </svg>
+                <p>Lưu ý: Miễn phí vận chuyển cho đơn hàng trên <span className="whitespace-nowrap">1.000.000 đ.</span></p>
+              </div>
             </aside>
           </div>
         )}

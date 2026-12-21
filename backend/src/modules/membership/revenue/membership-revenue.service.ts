@@ -45,6 +45,12 @@ export class MembershipRevenueService {
     private readonly policies: MembershipPolicyService,
   ) {}
 
+  async openingTier(tx: Prisma.TransactionClient, spent: Prisma.Decimal) {
+    const { tiers } = await this.policies.getCurrent(tx);
+    const rule = [...tiers].reverse().find(tier => spent.gte(tier.threshold));
+    return rule ? this.getTierId(tx, rule, tiers.indexOf(rule) + 1) : null;
+  }
+
   async recordDeliveredOrder(orderId: number): Promise<RevenueResult> {
     const invoices = await this.prisma.sourceInvoice.findMany({
       where: {
@@ -108,6 +114,10 @@ export class MembershipRevenueService {
           ) {
             return { status: 'PENDING_VERIFICATION' };
           }
+
+          // Historical invoices are included in the imported opening balance.
+          if (profile.openingRevenueAt && invoice.occurredAt <= profile.openingRevenueAt)
+            return { status: 'ALREADY_RECORDED' };
 
           // Luồng M08 cần ghi webOrderId khi hóa đơn KiotViet là bản đồng bộ của đơn web.
           const orderId = invoice.webOrderId;

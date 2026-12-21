@@ -314,7 +314,7 @@ describe('M06 Persistent Database Guard', () => {
       .mockReset()
       .mockResolvedValue(migrationRows());
 
-    expect(M06_TEST_MIGRATIONS).toEqual(['20261218000000_baseline']);
+    expect(M06_TEST_MIGRATIONS).toEqual(['20261221020000_baseline']);
 
     await expect(
       assertM06TestMigrationHistory(s.client),

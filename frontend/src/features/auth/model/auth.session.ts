@@ -27,6 +27,7 @@ export function saveAuthSession(session: StoredAuthSession, rememberMe: boolean)
   storage.setItem(ACCESS_TOKEN_KEY, session.accessToken);
   storage.setItem(REFRESH_TOKEN_KEY, session.refreshToken);
   storage.setItem(ACCOUNT_KEY, JSON.stringify(session.account));
+  window.dispatchEvent?.(new Event("forher-session"));
 }
 
 export function getAccessToken(): string | null {
@@ -49,6 +50,7 @@ export function replaceAuthTokens(
   storage.setItem(ACCESS_TOKEN_KEY, session.accessToken);
   storage.setItem(REFRESH_TOKEN_KEY, session.refreshToken);
   storage.setItem(ACCOUNT_KEY, JSON.stringify(session.account));
+  window.dispatchEvent?.(new Event("forher-session"));
   return true;
 }
 
@@ -71,4 +73,5 @@ export function clearAuthSession(): void {
     storage.removeItem(REFRESH_TOKEN_KEY);
     storage.removeItem(ACCOUNT_KEY);
   }
+  window.dispatchEvent?.(new Event("forher-session"));
 }

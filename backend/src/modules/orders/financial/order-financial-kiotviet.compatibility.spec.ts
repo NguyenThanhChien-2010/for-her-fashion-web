@@ -333,7 +333,7 @@ describe("M06 M08 Financial Compatibility", () => {
     const payload = mapOrderToKiotViet(makeOrder(result), 2, true);
 
     expect(payload.customer).toMatchObject({
-      code: "WEB-7",
+      code: expect.stringMatching(/^KHWEB[1-9]\d{3}07$/),
       name: "Local Customer",
       email: "customer@example.test",
       contactNumber: "0901234567",

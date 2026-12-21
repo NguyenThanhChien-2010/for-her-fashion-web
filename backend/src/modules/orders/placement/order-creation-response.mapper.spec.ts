@@ -124,7 +124,7 @@ describe("OrderCreationResponseMapper", () => {
 
     expect(mapOrderCreationResponse(order, metadata)).toEqual({
       id: "101",
-      code: "FH202612050001",
+      code: "Chờ đồng bộ",
       customerId: "7",
       customerName: "Test Customer",
 

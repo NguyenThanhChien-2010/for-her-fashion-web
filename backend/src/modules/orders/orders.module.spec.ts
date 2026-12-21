@@ -59,6 +59,7 @@ describe("M06 OrdersModule dependency injection", () => {
   } as unknown as Prisma.TransactionClient;
 
   const prismaMock = {
+    checkoutQuote: { findFirst: jest.fn() },
     $connect: jest.fn(),
     $disconnect: jest.fn(),
     $transaction: jest.fn(),
@@ -159,6 +160,9 @@ describe("M06 OrdersModule dependency injection", () => {
       ),
     ).resolves.toEqual(response);
 
+    expect(prismaMock.checkoutQuote.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ id: 11, context: { userId: 7 } }) }),
+    );
     expect(execute).toHaveBeenCalledTimes(1);
     expect(execute).toHaveBeenCalledWith(
       "7",
@@ -187,7 +191,7 @@ describe("M06 OrdersModule dependency injection", () => {
 
     expect(create).toHaveBeenCalledTimes(1);
 
-    expect(create).toHaveBeenCalledWith(tx, 7, request);
+    expect(create).toHaveBeenCalledWith(tx, 7, request, undefined);
   });
 
   it("TX-02 propagates business errors", async () => {

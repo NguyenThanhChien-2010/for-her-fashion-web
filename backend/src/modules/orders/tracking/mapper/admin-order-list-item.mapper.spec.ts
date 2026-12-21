@@ -41,7 +41,7 @@ describe("M06 admin order list item mapper", () => {
   it("returns exactly the twelve contract fields", () => {
     expect(mapAdminOrderListItem(row())).toEqual({
       id: "1",
-      code: "FH-1",
+      code: "Chờ đồng bộ",
       customerId: "2",
       customerName: "Customer",
       createdAt: "2026-12-01T00:00:00.000Z",
@@ -90,6 +90,7 @@ describe("M06 admin order list item mapper", () => {
   it("preserves confirmed link", () => {
     expect(mapAdminOrderListItem(row({ kiotvietLink: link }))).toMatchObject({
       syncStatus: "CONFIRMED",
+      code: "KV-1",
       kiotOrderCode: "KV-1",
     });
   });

@@ -14,6 +14,20 @@ import {
   Matches,
 } from 'class-validator';
 
+export class CustomerProfileDto {
+  @ApiProperty({ minimum: 1 })
+  @IsInt()
+  @Min(1)
+  version!: number;
+}
+
+export class ConfirmBirthDateDto extends CustomerProfileDto {
+  @ApiProperty({ format: 'date' })
+  @IsDateString({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  dateOfBirth!: string;
+}
+
 export class AccountQueryDto {
   @ApiPropertyOptional({ description: 'Từ khóa tìm theo họ tên, email hoặc số điện thoại.', maxLength: 100 })
   @IsOptional()

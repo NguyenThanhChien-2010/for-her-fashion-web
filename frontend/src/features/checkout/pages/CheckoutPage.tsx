@@ -1,164 +1,379 @@
-import { FormEvent, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { useCartStore } from "@/features/cart/model/cart.store";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
+import { changeAddress, fetchMyAddresses, type UserAddress } from "@/features/customer-account/api/customer-account.api";
+import { AddressForm } from "@/features/customer-account/components/AddressBook";
+import { cartKey, mapLine } from "@/features/cart/model/cart.store";
+import { useCustomerId, shopError } from "@/features/cart/model/customer";
+import { createContext, getCheckoutBenefits, requestQuote, placeOrder, type Context, type PaymentMethod, type Promotion } from "../checkout.api";
+import { OrderReceipt } from "./OrderReceipt";
 import { HomeHeader } from "@/features/home/components/HomeHeader";
 import { SiteFooter } from "@/features/home/components/SiteFooter";
 import { PaymentLogo } from "@/shared/components/PaymentLogo";
 import { formatCurrency } from "@/shared/lib/formatCurrency";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
 
-type PaymentMethod = "VNPAY" | "MOMO" | "COD";
-type PromotionChoice = "NONE" | "MEMBER" | "BIRTHDAY";
-
-const shippingFee = 30000;
+function SelectedProducts({ items }: Readonly<{ items: ReturnType<typeof mapLine>[] }>) {
+  return (
+    <div className="rounded-lg border border-neutral-200 p-5">
+      <table className="w-full text-left text-sm">
+        <caption className="pb-4 text-center text-base font-bold uppercase">Sản phẩm đã chọn</caption>
+        <thead className="border-b border-neutral-200 text-xs text-neutral-500">
+          <tr>
+            <th scope="col" className="pb-3 font-semibold">Sản phẩm</th>
+            <th scope="col" className="whitespace-nowrap pb-3 text-right font-semibold">Thành tiền</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-neutral-200">
+          {items.map(item => (
+            <tr key={item.variantId}>
+              <td className="py-4 pr-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  {item.imageUrl && <img src={resolveAssetUrl(item.imageUrl)} alt="" className="h-20 w-15 shrink-0 object-cover" />}
+                  <div className="min-w-0 flex-[1_1_8rem] [overflow-wrap:anywhere]">
+                    <p className="font-semibold">{item.name}</p>
+                    <p className="mt-1 text-xs text-neutral-500">{item.colorName} / Size {item.size}</p>
+                    <p className="mt-1 text-xs text-neutral-500">{formatCurrency(item.unitPrice)} × {item.quantity}</p>
+                  </div>
+                </div>
+              </td>
+              <td className="whitespace-nowrap text-right font-bold tabular-nums">{formatCurrency(item.unitPrice * item.quantity)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function SectionNumber({ children }: { children: string }) {
   return <span className="flex size-7 shrink-0 items-center justify-center rounded border border-neutral-200 bg-neutral-50 text-[0.65rem] font-bold">{children}</span>;
 }
 
+function BenefitBadge({ birthday, percent }: Readonly<{ birthday: boolean; percent?: number }>) {
+  if (!percent || percent <= 0) return null;
+  if (birthday) {
+    return <span role="img" aria-label={`Giảm sinh nhật ${percent}%`} title={`Giảm ${percent}%`}
+      className="ml-auto shrink-0 text-3xl leading-none">🎂</span>;
+  }
+  return (
+    <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#ffebe5] px-2 py-1 text-xs font-bold text-[#ce462e]">
+      <svg aria-hidden="true" width="20" height="16" viewBox="0 0 24 18" fill="none">
+        <path fill="#f47660" d="M2 1h20a2 2 0 0 1 2 2v3a3 3 0 0 0 0 6v3a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-3a3 3 0 0 0 0-6V3a2 2 0 0 1 2-2Z"/>
+        <path stroke="white" strokeDasharray="2 2" d="M6 1v16"/>
+        <path stroke="white" strokeWidth="1.5" strokeLinecap="round" d="m11 13 7-8m-7 1h.5m6.5 6h-.5"/>
+      </svg>
+      -{percent}% OFF
+    </span>
+  );
+}
+
 export function CheckoutPage() {
-  const cartItems = useCartStore((state) => state.items);
-  const selectedItems = useMemo(() => cartItems.filter((item) => item.selected), [cartItems]);
+  const customer = useCustomerId();
+  const {search} = useLocation();
+  const orderId = new URLSearchParams(search).get("orderId");
+  return <>
+    <HomeHeader breadcrumb={orderId ? "Chi tiết đơn hàng" : "Thanh toán"} />
+    <main className="content-logo-axis site-shell site-gutter min-h-[55vh] pt-[21px] pb-10 sm:pb-14">
+      {!customer ? <Link className="underline" to="/account" state={{cartReturnTo: "/checkout" + search}}>Đăng nhập để thanh toán</Link>
+        : orderId ? <OrderReceipt key={customer + ":" + orderId} customer={customer} orderId={orderId} />
+        : <CheckoutSession key={customer + search} customer={customer} />}
+    </main>
+    <SiteFooter />
+  </>;
+}
+
+function CheckoutSession({customer}: Readonly<{customer: string}>) {
+  const [params] = useSearchParams();
+  const variantId = params.get("variantId");
+  const quantity = Number(params.get("quantity") ?? 1);
+  const [key] = useState(() => crypto.randomUUID());
+  const addresses = useQuery({
+    queryKey: ["customer-account", customer, "addresses"],
+    queryFn: fetchMyAddresses,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const session = useQuery({
+    queryKey: ["checkout", customer, variantId, quantity, key],
+    queryFn: () => createContext(variantId, quantity, key),
+    staleTime: Infinity, retry: false,
+  });
+  if (!session.data) return <div className="text-center">
+    <p role="status">{session.isLoading ? "Đang kiểm tra sản phẩm…" : shopError(session.error)}</p>
+    <Link to="/cart" className="mt-5 block underline">Quay lại giỏ hàng</Link>
+  </div>;
+  if (addresses.isLoading) return <p role="status" className="text-center">Đang tải thông tin nhận hàng…</p>;
+  return <CheckoutForm context={session.data} customer={customer} addresses={addresses.data} />;
+}
+
+const addressButton = "ml-auto min-h-9 shrink-0 rounded-bl-xl rounded-tr-xl border border-neutral-900 bg-neutral-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-white hover:text-black sm:px-4";
+
+function quoteForm(recipient: UserAddress, method: PaymentMethod, promotion: Promotion) {
+  const separator = recipient.addressLine.lastIndexOf(",");
+  const addressLine = recipient.addressLine.substring(0, separator).trim();
+  const province = recipient.addressLine.slice(separator + 1).trim();
+  if (!addressLine || !province || province.length > 100) {
+    return;
+  }
+  const form = new FormData();
+  form.set("recipientName", recipient.recipientName);
+  form.set("recipientPhone", recipient.phone);
+  form.set("province", province);
+  form.set("shippingAddress", addressLine);
+  form.set("paymentMethod", method);
+  form.set("promotion", promotion);
+  return form;
+}
+
+function CheckoutForm({context, customer, addresses = []}: Readonly<{
+  context: Context;
+  customer: string;
+  addresses?: UserAddress[];
+}>) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [adding, setAdding] = useState(false);
+  const showList = addresses.length > 0 && !adding;
+  const [recipient, setRecipient] = useState<UserAddress | undefined>(
+    () => addresses.find(item => item.isDefault) ?? addresses[0],
+  );
+
+  const navigate = useNavigate();
+  const client = useQueryClient();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("COD");
-  const [promotionChoice, setPromotionChoice] = useState<PromotionChoice>("NONE");
+  const [promotionChoice, setPromotionChoice] = useState<Promotion>("NONE");
   const [confirmed, setConfirmed] = useState(false);
-  const [feedback, setFeedback] = useState("");
+  const benefits = useQuery({
+    queryKey: ["checkout-benefits", customer, context.id],
+    queryFn: () => getCheckoutBenefits(context.id),
+    retry: false,
+  });
+  const pricing = useMutation({mutationFn: (form: FormData) => requestQuote(context.id, form)});
+  const lastAutoQuote = useRef<FormData | null>(null);
+  const { mutate: calculate } = pricing;
+  const formData = useMemo(() => recipient && quoteForm(recipient, paymentMethod, promotionChoice),
+    [recipient, paymentMethod, promotionChoice]);
+  useEffect(() => {
+    if (!formData || promotionChoice === "VOUCHER" || lastAutoQuote.current === formData) return;
+    lastAutoQuote.current = formData;
+    calculate(formData);
+  }, [formData, promotionChoice, calculate]);
 
-  const subtotal = selectedItems.reduce((total, item) => total + item.unitPrice * item.quantity, 0);
-  const total = subtotal + (selectedItems.length ? shippingFee : 0);
+  const placement = useMutation({
+    mutationFn: placeOrder,
+    onSuccess: order => {
+      void client.invalidateQueries({ queryKey: cartKey(customer) });
+      client.setQueryData(["customer-order", customer, order.id], order);
+      navigate("/checkout?orderId=" + order.id, {replace: true});
+    },
+    onError: error => {
+      if (isAxiosError(error) && (error.response?.status === 409 ||
+          (promotionChoice === "BIRTHDAY" && error.response?.status === 422))) {
+        pricing.reset();
+        setConfirmed(false);
+      }
+    },
+  });
+  const pendingVerification = pricing.data?.requiresVerification;
+  const quote = pendingVerification ? undefined : pricing.data;
+  const selectedItems = (quote?.items ?? context.items).map(mapLine);
+  const subtotal = quote?.subtotal ?? selectedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const shipping = quote ? formatCurrency(quote.shippingFee) : pricing.isPending ? "Đang tính phí…" : "Chưa tính phí";
+  const busy = pricing.isPending || placement.isPending;
+  const error = pricing.error ?? placement.error;
 
-  const submitOrder = (event: FormEvent<HTMLFormElement>) => {
+  function invalidateQuote() {
+    pricing.reset();
+    placement.reset();
+    setConfirmed(false);
+  }
+  function selectAddress(address: UserAddress) {
+    if (recipient !== address) {
+      setRecipient(address);
+      invalidateQuote();
+    }
+    dialog.current?.close();
+  }
+  const addressChange = useMutation({
+    mutationFn: (change: { action: "save"; input: Omit<UserAddress, "id"> } | { action: "default"; id: string }) =>
+      changeAddress(change),
+    onSuccess: async (saved, change) => {
+      const queryKey = ["customer-account", customer, "addresses"];
+      await client.cancelQueries({ queryKey });
+      client.setQueryData(queryKey, saved);
+      if (change.action === "default") {
+        const selected = saved.find(item => item.id === change.id && item.isDefault);
+        if (selected) selectAddress(selected);
+        return;
+      }
+      const created = saved.filter(item => !addresses.some(previous => previous.id === item.id));
+      if (created.length === 1) selectAddress(created[0]);
+      else setAdding(false);
+    },
+  });
+  function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!confirmed) {
-      setFeedback("Vui lòng xác nhận thông tin nhận hàng và số tiền thanh toán.");
+    if (busy || !recipient) return;
+    if (quote) {
+      if (confirmed) placement.mutate(quote);
       return;
     }
-    setFeedback(paymentMethod === "VNPAY"
-      ? "Đã chọn VNPay. Cổng thanh toán sẽ được mở khi kết nối đơn hàng với backend."
-      : "Thông tin đặt hàng đã hợp lệ. Chức năng tạo đơn thật đang chờ kết nối backend.");
-  };
-
-  if (!selectedItems.length) {
-    return (
-      <div className="min-h-screen bg-white text-neutral-900">
-        <HomeHeader />
-        <main className="site-shell site-gutter py-20 text-center">
-          <h1 className="text-2xl font-bold">Chưa có sản phẩm để thanh toán</h1>
-          <p className="mt-3 text-sm text-neutral-500">Hãy chọn ít nhất một sản phẩm trong giỏ hàng.</p>
-          <Link to="/cart" className="mt-7 inline-flex min-h-12 items-center border border-neutral-900 bg-neutral-900 px-7 text-xs font-bold uppercase text-white transition-colors duration-200 hover:bg-white hover:text-neutral-900">Quay lại giỏ hàng</Link>
-        </main>
-        <SiteFooter />
-      </div>
-    );
+    const form = quoteForm(recipient, paymentMethod, promotionChoice);
+    if (!form) return;
+    if (promotionChoice === "VOUCHER") {
+      form.set("voucherCode", String(new FormData(event.currentTarget).get("voucherCode") ?? ""));
+    }
+    pricing.mutate(form);
   }
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900">
-      <HomeHeader />
-      <main className="site-shell site-gutter py-10 sm:py-14">
+    <>
         <header>
           <h1 className="text-3xl font-bold tracking-[-0.02em]">Thanh toán</h1>
           <p className="mt-2 text-sm text-neutral-500">Kiểm tra thông tin trước khi đặt hàng.</p>
         </header>
 
-        <form className="mt-9 grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(19rem,0.9fr)]" onSubmit={submitOrder}>
-          <div className="space-y-5">
+        <form className="mt-[26px] grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(19rem,0.9fr)]" onSubmit={submitOrder}>
+          <fieldset disabled={busy} onChange={invalidateQuote} className="min-w-0 space-y-5">
             <section className="rounded-lg border border-neutral-200 p-5" aria-labelledby="shipping-info-title">
               <div className="flex items-center gap-3">
                 <SectionNumber>01</SectionNumber>
                 <h2 id="shipping-info-title" className="text-base font-bold">Thông tin nhận hàng</h2>
+                <button type="button" onClick={() => dialog.current?.showModal()} className={addressButton}>
+                  {addresses.length ? "Chọn địa chỉ" : "+ Thêm địa chỉ"}
+                </button>
               </div>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <label className="text-xs font-semibold">Họ tên người nhận <span className="text-[#b31f29]">*</span>
-                  <input required name="recipientName" className="mt-2 min-h-11 w-full border border-neutral-200 px-3 font-normal outline-none transition-colors focus:border-neutral-900" />
-                </label>
-                <label className="text-xs font-semibold">Số điện thoại nhận hàng <span className="text-[#b31f29]">*</span>
-                  <input required name="recipientPhone" inputMode="tel" className="mt-2 min-h-11 w-full border border-neutral-200 px-3 font-normal outline-none transition-colors focus:border-neutral-900" />
-                </label>
-                <label className="text-xs font-semibold sm:col-span-2">Địa chỉ nhận hàng <span className="text-[#b31f29]">*</span>
-                  <textarea required name="shippingAddress" rows={3} className="mt-2 w-full resize-y border border-neutral-200 p-3 font-normal outline-none transition-colors focus:border-neutral-900" />
-                </label>
-              </div>
-              <p className="mt-2 text-[0.68rem] text-neutral-400">Nhập đầy đủ số nhà, đường, phường/xã và tỉnh/thành phố.</p>
-            </section>
-
-            <section className="rounded-lg border border-neutral-200 p-5" aria-labelledby="shipping-title">
-              <div className="flex items-center gap-3"><SectionNumber>02</SectionNumber><h2 id="shipping-title" className="text-base font-bold">Thông tin vận chuyển</h2></div>
-              <div className="mt-5 flex items-center justify-between gap-4 text-sm"><span className="text-neutral-500">Phí vận chuyển</span><strong>{formatCurrency(shippingFee)}</strong></div>
-              <p className="mt-4 text-[0.68rem] text-neutral-400">Phí được cập nhật theo thông tin nhận hàng của đơn này.</p>
+              {recipient && (
+                <div className="mt-4 text-sm">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <strong>{recipient.recipientName}</strong>
+                    <span>{recipient.phone}</span>
+                    {recipient.isDefault && <span className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">Mặc định</span>}
+                  </div>
+                  <p className="mt-2 break-words text-neutral-600">{recipient.addressLine}</p>
+                  {!formData && (
+                    <p role="alert" className="mt-2 text-red-700">
+                      Vui lòng chọn địa chỉ có tỉnh/thành phố sau dấu phẩy hoặc <Link className="underline" to="/account?section=addresses">sửa địa chỉ đã lưu</Link>.
+                    </p>
+                  )}
+                </div>
+              )}
             </section>
 
             <section className="rounded-lg border border-neutral-200 p-5" aria-labelledby="payment-title">
-              <div className="flex items-center gap-3"><SectionNumber>03</SectionNumber><h2 id="payment-title" className="text-base font-bold">Phương thức thanh toán</h2></div>
+              <div className="flex items-center gap-3"><SectionNumber>02</SectionNumber><h2 id="payment-title" className="text-base font-bold">Phương thức thanh toán</h2></div>
               <div className="mt-5 space-y-3">
                 {([
-                  ["VNPAY", "Thanh toán qua VNPay", "Thanh toán an toàn qua cổng VNPay."],
-                  ["MOMO", "Ví MoMo", "Chuyển đến MoMo để hoàn tất thanh toán."],
                   ["COD", "Thanh toán khi nhận hàng (COD)", "Thanh toán cho nhân viên giao hàng khi nhận đơn."],
+                  ["MOMO", "Ví MoMo", "Chuyển đến MoMo để hoàn tất thanh toán."],
+                  ["VNPAY", "Thanh toán qua VNPay", "Thanh toán an toàn qua cổng VNPay."],
                 ] as const).map(([method, title, description]) => (
                   <label key={method} className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-md border p-3 transition-colors ${paymentMethod === method ? "border-neutral-900 bg-neutral-50" : "border-neutral-200 hover:border-neutral-400"}`}>
                     <input type="radio" name="paymentMethod" value={method} checked={paymentMethod === method} onChange={() => setPaymentMethod(method)} className="size-4 accent-neutral-900" />
                     <span className="min-w-0 flex-1"><strong className="block text-sm">{title}</strong><span className="mt-1 block text-[0.68rem] text-neutral-500">{description}</span></span>
-                    <PaymentLogo method={method} />
+                    {method !== "COD" && <PaymentLogo method={method} />}
                   </label>
                 ))}
               </div>
             </section>
 
             <section className="rounded-lg border border-neutral-200 p-5" aria-labelledby="promotion-title">
-              <div className="flex items-center gap-3"><SectionNumber>04</SectionNumber><h2 id="promotion-title" className="text-base font-bold">Ưu đãi cho đơn hàng</h2></div>
-              <div className="mt-5 space-y-4">
+              <div className="flex items-center gap-3"><SectionNumber>03</SectionNumber><h2 id="promotion-title" className="text-base font-bold">Ưu đãi cho đơn hàng</h2></div>
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 {([
-                  ["NONE", "Không áp dụng ưu đãi", "Sản phẩm vẫn giữ nguyên mức giá gốc."],
+                  ["NONE", "Không áp dụng ưu đãi", "Giữ giá bán hiện tại của sản phẩm."],
                   ["MEMBER", "Ưu đãi thành viên", "Kiểm tra quyền lợi được áp dụng cho tài khoản."],
-                  ["BIRTHDAY", "Ưu đãi sinh nhật", "Cần xác nhận đủ điều kiện sử dụng."],
+                  ["VOUCHER", "Mã ưu đãi", "Dùng mã giảm giá của bạn."],
+                  ["BIRTHDAY", "Ưu đãi sinh nhật", "Áp dụng một lần trong tháng sinh nhật, trong vòng 15 ngày trước hoặc sau ngày sinh."],
                 ] as const).map(([choice, title, description]) => (
                   <label key={choice} className="flex cursor-pointer items-start gap-3">
-                    <input type="radio" name="promotion" value={choice} checked={promotionChoice === choice} onChange={() => setPromotionChoice(choice)} className="mt-0.5 size-4 accent-neutral-900" />
-                    <span><strong className="block text-sm">{title}</strong><span className="mt-1 block text-[0.68rem] text-neutral-500">{description}</span></span>
+                    <input type="radio" name="promotion" value={choice} checked={promotionChoice === choice} onChange={() => setPromotionChoice(choice)} className="mt-0.5 size-4 shrink-0 accent-neutral-900" />
+                    <span className="min-w-0"><strong className="block text-sm">{title}</strong><span className="mt-1 block text-[0.68rem] text-neutral-500">{description}</span></span>
+                    {(choice === "MEMBER" || choice === "BIRTHDAY") && !benefits.isError &&
+                      <BenefitBadge birthday={choice === "BIRTHDAY"} percent={benefits.data?.[choice]} />}
                   </label>
                 ))}
-                <div className="flex gap-2 pt-1">
-                  <input aria-label="Mã ưu đãi" placeholder="Nhập mã ưu đãi" className="min-h-11 min-w-0 flex-1 border border-neutral-200 px-3 text-sm outline-none focus:border-neutral-900" />
-                  <button type="button" className="min-h-11 cursor-pointer border border-neutral-300 px-5 text-xs font-bold uppercase transition-colors hover:border-neutral-900 hover:bg-neutral-900 hover:text-white">Áp dụng</button>
-                </div>
+                {promotionChoice === "VOUCHER" && <input name="voucherCode" required aria-label="Mã ưu đãi" placeholder="Nhập mã ưu đãi" className="min-h-11 w-full border border-neutral-200 px-3 text-sm" />}
               </div>
             </section>
-          </div>
+          </fieldset>
 
-          <aside className="space-y-5 lg:sticky lg:top-28">
-            <section className="rounded-lg border border-neutral-200 p-5" aria-labelledby="selected-products-title">
-              <h2 id="selected-products-title" className="text-center text-base font-bold uppercase">Sản phẩm đã chọn</h2>
-              <div className="mt-5 max-h-72 space-y-4 overflow-y-auto">
-                {selectedItems.map((item) => (
-                  <div key={item.id} className="flex gap-3">
-                    <img src={resolveAssetUrl(item.imageUrl)} alt={item.name} className="h-24 w-16 shrink-0 bg-[#f3f1ed] object-contain" />
-                    <div className="min-w-0 pt-1"><p className="text-sm font-semibold leading-5">{item.name}</p><p className="mt-2 text-xs text-neutral-500">Màu {item.colorName} | Size {item.size} | Số lượng {item.quantity}</p><p className="mt-2 text-sm font-bold">{formatCurrency(item.unitPrice * item.quantity)}</p></div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
+          <aside className="min-w-0 space-y-5 lg:sticky lg:top-28">
             <section className="rounded-lg border border-neutral-200 p-5" aria-labelledby="order-total-title">
               <h2 id="order-total-title" className="text-center text-base font-bold uppercase">Tổng đơn hàng</h2>
               <p className="mt-4 border-b border-neutral-200 pb-4 text-xs text-neutral-500">{selectedItems.length} sản phẩm được chọn</p>
-              <dl className="space-y-4 border-b border-neutral-200 py-5 text-xs"><div className="flex justify-between gap-4"><dt className="text-neutral-500">Tạm tính</dt><dd>{formatCurrency(subtotal)}</dd></div><div className="flex justify-between gap-4"><dt className="text-neutral-500">Phí vận chuyển</dt><dd>{formatCurrency(shippingFee)}</dd></div></dl>
-              <div className="flex items-center justify-between gap-4 py-5 font-bold"><span>Tổng thanh toán</span><span className="text-lg tabular-nums">{formatCurrency(total)}</span></div>
-              <p className="text-[0.68rem] text-neutral-400">Đã cập nhật tiền hàng và phí vận chuyển.</p>
+              <dl className="space-y-4 border-b border-neutral-200 py-5 text-xs">
+                <div className="flex justify-between gap-4"><dt className="text-neutral-500">Tạm tính</dt><dd>{formatCurrency(subtotal)}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-neutral-500">Phí vận chuyển</dt><dd>{shipping}</dd></div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-neutral-500">Ưu đãi</dt>
+                  <dd>{quote && quote.discountAmount > 0 ? "−" + formatCurrency(quote.discountAmount) : "0%"}</dd>
+                </div>
+              </dl>
+              <div className="flex items-center justify-between gap-4 py-5 font-bold"><span>Tổng thanh toán</span><span className="text-lg tabular-nums">{formatCurrency(quote?.totalAmount ?? subtotal)}</span></div>
+              {!recipient ? <p className="text-xs text-neutral-500">Vui lòng thêm địa chỉ nhận hàng để đặt hàng.</p> : pendingVerification
+                ? <p role="alert" className="text-xs text-[#b31f29]">Chưa xác minh được ưu đãi. Vui lòng thử lại hoặc chọn không áp dụng ưu đãi.</p>
+                : !quote && <p className="text-[0.68rem] text-neutral-400">{pricing.isPending ? "Đang tính tổng tiền…" : "Chọn Tính tổng tiền để kiểm tra ưu đãi và phí vận chuyển."}</p>}
+              {quote && <label className="mt-[7px] flex cursor-pointer items-start gap-3 text-xs leading-5">
+                <input type="checkbox" required disabled={busy} checked={confirmed} onChange={event => setConfirmed(event.target.checked)} className="mt-0.5 size-4 accent-neutral-900" />
+                <span>Tôi xác nhận thông tin nhận hàng và số tiền thanh toán.</span>
+              </label>}
+              <div className="mt-5 grid grid-cols-2 items-stretch gap-2 text-center text-xs font-bold uppercase">
+                <Link to="/cart" className="flex min-h-12 min-w-0 items-center justify-center rounded-bl-xl rounded-tr-xl border border-neutral-900 bg-white px-2 py-2 text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white">Quay lại giỏ hàng</Link>
+                <button type="submit" disabled={!recipient || busy || (!!quote && !confirmed)}
+                  className="min-h-12 min-w-0 cursor-pointer rounded-bl-xl rounded-tr-xl border border-neutral-900 bg-neutral-900 px-2 py-2 uppercase text-white transition-colors enabled:hover:bg-white enabled:hover:text-black disabled:cursor-not-allowed disabled:opacity-50">
+                  {!recipient ? "Đặt hàng" : busy ? "Đang xử lý…" : pendingVerification ? "Xác minh lại ưu đãi" : quote ? "Đặt hàng · " + formatCurrency(quote.totalAmount) : "Tính tổng tiền"}
+                </button>
+              </div>
+              {error && <p className="mt-4 text-xs leading-5 text-[#b31f29]" role="alert">{shopError(error)}</p>}
             </section>
-
-            <section className="rounded-lg border border-neutral-200 p-5">
-              <label className="flex cursor-pointer items-start gap-3 text-xs leading-5"><input type="checkbox" checked={confirmed} onChange={(event) => { setConfirmed(event.target.checked); setFeedback(""); }} className="mt-0.5 size-4 accent-neutral-900" /><span>Tôi xác nhận thông tin nhận hàng và số tiền thanh toán.</span></label>
-              <button type="submit" className="mt-5 min-h-12 w-full cursor-pointer rounded-full bg-neutral-900 px-5 text-xs font-bold uppercase text-white transition-colors duration-200 hover:bg-white hover:text-neutral-900 hover:ring-1 hover:ring-neutral-900">
-                {paymentMethod === "COD" ? "Đặt hàng" : `Thanh toán ${paymentMethod}`} · {formatCurrency(total)}
-              </button>
-              {feedback && <p className="mt-4 text-xs leading-5 text-[#b31f29]" role="status">{feedback}</p>}
-              <Link to="/cart" className="mt-5 block text-center text-xs font-bold uppercase underline-offset-4 hover:underline">Quay lại giỏ hàng</Link>
-            </section>
+            <SelectedProducts items={selectedItems} />
           </aside>
         </form>
-      </main>
-      <SiteFooter />
-    </div>
+        <dialog ref={dialog} aria-label={showList ? "Chọn địa chỉ" : "Thêm địa chỉ"} className="m-auto w-[min(92vw,600px)] rounded-2xl p-5 text-sm backdrop:bg-black/40 sm:p-7"
+          onCancel={event => { if (addressChange.isPending) event.preventDefault(); }}
+          onClose={event => { event.currentTarget.querySelector("form")?.reset(); addressChange.reset(); setAdding(false); }}>
+          {showList ? (
+            <fieldset disabled={addressChange.isPending} className="min-w-0">
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold">Chọn địa chỉ</h2>
+                <button type="button" className={addressButton} onClick={() => { addressChange.reset(); setAdding(true); }}>+ Thêm địa chỉ</button>
+              </div>
+              <ul className="max-h-[55dvh] space-y-3 overflow-y-auto">
+                {addresses.map(address => {
+                  const selected = address.id === recipient?.id;
+                  return (
+                    <li key={address.id}>
+                      <button type="button" aria-pressed={selected} onClick={() => {
+                        if (address.isDefault) selectAddress(address);
+                        else addressChange.mutate({ action: "default", id: address.id });
+                      }}
+                        className="w-full rounded-bl-xl rounded-tr-xl border border-neutral-200 p-4 text-left hover:border-neutral-600 aria-pressed:border-neutral-900 aria-pressed:bg-neutral-50">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <strong>{address.recipientName}</strong>
+                          <span>{address.phone}</span>
+                          {address.isDefault && <span className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">Mặc định</span>}
+                          {selected && <span className="ml-auto font-semibold" aria-hidden="true">✓</span>}
+                        </span>
+                        <span className="mt-2 block break-words text-neutral-600">{address.addressLine}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <button type="button" className="ml-auto mt-4 block px-3 py-2 font-semibold" onClick={() => dialog.current?.close()}>Đóng</button>
+            </fieldset>
+          ) : (
+            <AddressForm mustBeDefault={addresses.length === 0} pending={addressChange.isPending}
+              onCancel={() => {
+                addressChange.reset();
+                if (addresses.length) setAdding(false);
+                else dialog.current?.close();
+              }} onSave={input => addressChange.mutate({ action: "save", input })} />
+          )}
+          {addressChange.isError && <p role="alert" className="mt-3 text-red-700">{shopError(addressChange.error)}</p>}
+        </dialog>
+    </>
   );
 }

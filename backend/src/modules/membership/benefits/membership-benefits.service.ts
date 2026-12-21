@@ -136,8 +136,7 @@ export class MembershipBenefitsService {
 
     let birthdayYear: number | null = null;
     if (isBirthday) {
-      if (!profile.dateOfBirth || !profile.dateOfBirthVerifiedAt)
-        return unavailable('VERIFICATION_REQUIRED');
+      if (!profile.dateOfBirth) return unavailable('NOT_ELIGIBLE');
       const cycle = birthdayCycle(profile.dateOfBirth, new Date(), policy);
       birthdayYear = cycle.year;
       if (!cycle.inWindow)
@@ -367,11 +366,10 @@ export class MembershipBenefitsService {
     if (
       membershipSyncStatus(profile) !== 'CONFIRMED' ||
       profile.sourceCustomerId !== invoice.sourceCustomerId ||
-      !profile.dateOfBirth ||
-      !profile.dateOfBirthVerifiedAt
+      !profile.dateOfBirth
     ) {
       throw this.unavailable(
-        'Thông tin sinh nhật hoặc hồ sơ nguồn chưa được xác minh.',
+        'Thiếu ngày sinh hoặc hồ sơ KiotViet không khớp.',
       );
     }
     const policy = await this.policies.getCurrent(tx);

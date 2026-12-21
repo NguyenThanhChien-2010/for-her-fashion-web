@@ -44,6 +44,12 @@ export class ActionResultDto {
 }
 
 export class AccountDto {
+  @ApiPropertyOptional({ description: 'Khách hàng đã liên kết với KiotViet.' })
+  kiotSynced?: boolean;
+
+  @ApiPropertyOptional({ description: 'Hồ sơ đang chờ đồng bộ KiotViet.' })
+  kiotSyncPending?: boolean;
+
   @ApiProperty({ example: '123' })
   id!: string;
 
@@ -70,6 +76,10 @@ export class AccountDto {
 }
 
 export class AccountDetailDto extends AccountDto {
+  @ApiProperty({ required: false }) profileVersion?: number;
+  @ApiProperty({ required: false }) customerSyncStatus?: string;
+  @ApiProperty({ required: false, type: String, nullable: true }) customerSyncIssue?: string | null;
+  @ApiProperty({ required: false }) birthDateVerified?: boolean;
   @ApiProperty({
     example: '1998-06-15',
     format: 'date',

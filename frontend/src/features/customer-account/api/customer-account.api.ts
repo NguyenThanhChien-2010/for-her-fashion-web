@@ -22,6 +22,8 @@ export interface UserAddress {
 
 export interface Membership {
   tier: string;
+  milestones?: { tier: string; displayName?: string; threshold: number }[];
+  unrankedBirthdayThreshold?: number;
   accumulatedRevenue: number | null;
   regularDiscountPercent: number;
   birthdayDiscountPercent: number;
@@ -41,6 +43,7 @@ export interface MembershipHistoryEntry {
 
 export interface OrderItem {
   id: string;
+  netAmount: number;
   variantId: string;
   sku: string;
   productName: string;
@@ -56,6 +59,11 @@ export interface CustomerOrder {
   createdAt: string;
   status: string;
   deliveryStatus: string;
+  totalAmount: number;
+  shippingFee: number;
+  paymentMethod: string;
+  paymentStatus: string;
+  address: { recipientName: string; phone: string; addressLine: string };
   items: OrderItem[];
 }
 
@@ -102,25 +110,25 @@ export async function fetchMyMembership(): Promise<Membership> {
   return (await httpClient.get<Envelope<Membership>>("/me/membership")).data.data;
 }
 
-export async function fetchMyMembershipHistory(): Promise<Paginated<MembershipHistoryEntry>> {
+export async function fetchMyMembershipHistory(page: number): Promise<Paginated<MembershipHistoryEntry>> {
   return (
-    await httpClient.get<Envelope<Paginated<MembershipHistoryEntry>>>("/me/membership/history")
+    await httpClient.get<Envelope<Paginated<MembershipHistoryEntry>>>("/me/membership/history", { params: { page, limit: 10 } })
   ).data.data;
 }
 
-export async function fetchMyOrders(): Promise<Paginated<CustomerOrder>> {
+export async function fetchMyOrders(page = 1, limit = 100): Promise<Paginated<CustomerOrder>> {
   return (
     await httpClient.get<Envelope<Paginated<CustomerOrder>>>("/me/orders", {
-      params: { page: 1, limit: 100 },
+      params: { page, limit },
     })
   ).data.data;
 }
 
-export async function fetchProductReviews(productId: string): Promise<Paginated<PublicReview>> {
+export async function fetchProductReviews(productId: string, page: number): Promise<Paginated<PublicReview>> {
   return (
     await httpClient.get<Envelope<Paginated<PublicReview>>>(
       `/products/${encodeURIComponent(productId)}/reviews`,
-      { params: { page: 1, limit: 10 } },
+      { params: { page, limit: 10 } },
     )
   ).data.data;
 }
@@ -137,6 +145,7 @@ export async function submitProductReview(input: {
   orderItemId: string;
   rating: number;
   comment: string;
+  imageFileIds: string[];
 }): Promise<ReviewSubmission> {
   return (
     await httpClient.post<Envelope<ReviewSubmission>>(
@@ -145,4 +154,27 @@ export async function submitProductReview(input: {
       { headers: { "Idempotency-Key": window.crypto.randomUUID() } },
     )
   ).data.data;
+}
+
+export type AddressChange =
+  | { action: "save"; id?: string; input: Omit<UserAddress, "id"> }
+  | { action: "delete" | "default"; id: string };
+
+export async function changeAddress(change: AddressChange) {
+  const path = "/me/addresses";
+  const item = path + "/" + change.id;
+  const response = await httpClient.request<Envelope<UserAddress[]>>(
+    change.action === "save"
+      ? { method: change.id ? "PUT" : "POST", url: change.id ? item : path, data: change.input }
+      : { method: change.action === "delete" ? "DELETE" : "PATCH", url: change.action === "delete" ? item : item + "/default" },
+  );
+  return response.data.data;
+}
+
+export async function uploadReviewImage(file: File) {
+  const body = new FormData();
+  body.append("purpose", "REVIEW");
+  body.append("file", file);
+  const response = await httpClient.post<Envelope<{ id: string }>>("/uploads", body);
+  return response.data.data.id;
 }

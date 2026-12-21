@@ -44,7 +44,7 @@ export function AboutPage() {
   return (
     <div className="min-h-screen bg-white text-neutral-900">
       <a href="#about-main" className="skip-link">Đi đến nội dung chính</a>
-      <HomeHeader />
+      <HomeHeader breadcrumb="Về chúng tôi" />
 
       <main id="about-main" className="content-logo-axis site-shell site-gutter py-10 sm:py-14 lg:py-20">
         <section className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16" aria-labelledby="about-title">
