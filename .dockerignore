@@ -10,3 +10,5 @@ generated/prisma-snapshot-*
 .env
 .env.*
 !.env.example
+database-dumps
+backend/uploads

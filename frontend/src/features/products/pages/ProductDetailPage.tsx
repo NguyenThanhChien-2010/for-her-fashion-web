@@ -1,4 +1,5 @@
 import { ProductSizeGuide } from "../components/ProductSizeGuide";
+import { ProductReviews } from "@/features/customer-account/components/ProductReviews";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useCartAccess } from "@/features/cart/model/useCartAccess";
@@ -521,7 +522,7 @@ function ProductDetail({ slug }: { slug: string }) {
                     </div>
                   )}
                   {activeProductTab === "reviews" && (
-                    <p>Sản phẩm chưa có đánh giá. Hãy là người đầu tiên chia sẻ cảm nhận của bạn.</p>
+                    <ProductReviews productId={product.id} productName={product.name} variantIds={product.variants.map((variant) => variant.id)} />
                   )}
                 </div>
               )}
