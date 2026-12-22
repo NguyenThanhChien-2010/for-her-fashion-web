@@ -1,0 +1,7 @@
+ALTER TABLE `banners`
+  MODIFY `position` ENUM('HOME_HERO', 'HOME_AO_DAI', 'HOME_COLLECTION', 'ABOUT', 'HOME_BLOG') NOT NULL;
+
+UPDATE `banners` SET `position` = 'HOME_BLOG' WHERE `position` = 'HOME_COLLECTION';
+
+ALTER TABLE `banners`
+  MODIFY `position` ENUM('HOME_HERO', 'HOME_AO_DAI', 'HOME_BLOG', 'ABOUT') NOT NULL;

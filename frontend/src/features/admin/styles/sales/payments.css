@@ -1,0 +1,141 @@
+@layer components {
+  .payments-page .accounts-heading h1 {
+    font-size: 28px;
+  }
+  .payment-tabs {
+    display: flex;
+    gap: 22px;
+    border-bottom: 1px solid #ddd;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .payment-tabs button {
+    min-height: 44px;
+    color: #636363;
+    border-bottom: 2px solid transparent;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      color 0.18s,
+      border-color 0.18s;
+  }
+  .payment-tabs button:is(:hover, [aria-pressed="true"]) {
+    color: #b31f29;
+    border-color: currentColor;
+  }
+  .payment-filters {
+    --order-filter-columns: minmax(164px, 1fr) minmax(155px, 1fr)
+      minmax(110px, 0.75fr) auto;
+  }
+  .payment-filters[data-cod="true"] {
+    --order-filter-columns: minmax(165px, 1fr) minmax(120px, 0.75fr) auto;
+  }
+  .payments-page .orders-scroll td:first-child {
+    max-width: 245px;
+  }
+  .payments-page
+    .orders-badge:is([data-status="SUCCEEDED"], [data-status="PAID"]) {
+    color: #087245;
+    background: #e4faef;
+  }
+  .payments-page
+    .orders-badge:is(
+      [data-status="FAILED"],
+      [data-status="UNKNOWN"],
+      [data-status="NEEDS_RECONCILIATION"]
+    ) {
+    color: #aa1e2a;
+    background: #ffeded;
+  }
+  .payments-page .orders-badge[data-status="EXPIRED"] {
+    color: #535866;
+    background: #eef0f4;
+  }
+  .payment-detail {
+    margin: auto;
+    width: min(490px, calc(100vw - 28px));
+    max-height: 90dvh;
+    border: 1px solid #ddd;
+    background: white;
+    color: #262626;
+    border-radius: 14px;
+    padding: 22px;
+    font-size: 13px;
+    box-shadow: 0 14px 60px #0002;
+  }
+  .payment-detail::backdrop {
+    background: #12151c66;
+  }
+  .payment-detail :is(header, footer, .payment-amount) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .payment-detail h2 {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .payment-detail header button {
+    width: 40px;
+    height: 40px;
+    font-size: 22px;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+  .payment-detail header button:hover {
+    background: #eee;
+  }
+  .payment-amount {
+    background: #f7f7f8;
+    border-radius: 8px;
+    margin: 14px 0 20px;
+    padding: 16px;
+  }
+  .payment-amount strong {
+    font-size: 20px;
+  }
+  .payment-detail dl {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 16px;
+  }
+  .payment-detail dt {
+    color: #646464;
+  }
+  .payment-detail dd {
+    text-align: right;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+  .payment-detail footer {
+    justify-content: flex-end;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #eee;
+  }
+  .payment-detail footer a {
+    background: #b31f29;
+    color: white;
+    border-color: #b31f29;
+  }
+  .payment-detail footer a:hover {
+    background: #941922;
+  }
+  @container workspace (width < 520px) {
+    .payment-tabs {
+      gap: 12px;
+    }
+    .payment-tabs button {
+      font-size: 12px;
+    }
+    .payments-page .accounts-heading {
+      flex-wrap: wrap;
+    }
+    .payments-page .accounts-heading h1 {
+      font-size: 24px;
+    }
+  }
+}

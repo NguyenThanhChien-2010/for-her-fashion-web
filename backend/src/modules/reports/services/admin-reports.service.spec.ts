@@ -70,6 +70,27 @@ function makeReturnReceipt(
 }
 
 describe('AdminReportsService', () => {
+  it('counts new customers and groups orders for the same Vietnamese calendar days', async () => {
+    const count = jest.fn().mockResolvedValue(3);
+    const groupBy = jest.fn().mockResolvedValue([
+      { status: 'DELIVERED', _count: { _all: 4 } },
+    ]);
+    const service = new AdminReportsService({
+      user: { count },
+      order: { groupBy },
+    } as unknown as PrismaService);
+    const result = await service.getActivity({ from: '2026-11-30', to: '2026-12-01' });
+    const createdAt = {
+      gte: new Date('2026-11-29T17:00:00Z'),
+      lt: new Date('2026-12-01T17:00:00Z'),
+    };
+    expect(count).toHaveBeenCalledWith({ where: { role: 'CUSTOMER', createdAt } });
+    expect(groupBy).toHaveBeenCalledWith({
+      by: ['status'], where: { createdAt }, _count: { _all: true },
+    });
+    expect(result).toEqual({ newCustomers: 3, orders: [{ status: 'DELIVERED', count: 4 }] });
+  });
+
   let service: AdminReportsService;
   let tx: {
     order: { findMany: jest.Mock };

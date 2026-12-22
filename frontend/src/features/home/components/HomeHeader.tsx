@@ -96,18 +96,16 @@ function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-0.5">
-          <form action="/products" method="get" role="search" className="relative hidden xl:block">
+          <div className="relative hidden xl:block">
             <label htmlFor="site-search" className="sr-only">Tìm kiếm sản phẩm</label>
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500" aria-hidden="true" />
             <input
               id="site-search"
-              name="q"
               type="search" maxLength={100}
               placeholder="Tìm kiếm sản phẩm..."
               className="h-9 w-[311px] rounded-full border border-neutral-300 bg-white pl-10 pr-4 text-[0.7rem] uppercase outline-none transition focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10"
             />
-          </form>
-
+          </div>
           <button type="button" className="icon-control xl:hidden" aria-label="Tìm kiếm" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
             <SearchIcon className="size-5" />
           </button>
@@ -129,10 +127,9 @@ function SiteHeader() {
         <div className="content-logo-axis border-b border-neutral-200" />
       </div>
 
-      {searchOpen && <form action="/products" role="search" className="flex gap-3 border-b border-neutral-200 p-3 xl:hidden">
-        <input type="search" maxLength={100} name="q" aria-label="Tìm kiếm sản phẩm" placeholder="Tìm kiếm sản phẩm..." className="min-w-0 flex-1 rounded-md border border-neutral-300 px-3 text-sm" />
-        <button type="submit" className="rounded-md bg-neutral-900 px-4 py-3 text-sm text-white">Tìm</button>
-      </form>}
+      {searchOpen && <div className="flex border-b border-neutral-200 p-3 xl:hidden">
+        <input type="search" maxLength={100} aria-label="Tìm kiếm sản phẩm" placeholder="Tìm kiếm sản phẩm..." className="h-11 min-w-0 flex-1 rounded-md border border-neutral-300 px-3 text-sm" />
+      </div>}
       {menuOpen && (
         <nav className="border-t border-neutral-200 bg-white px-5 py-3 lg:hidden" aria-label="Điều hướng di động">
           {navigation.map((item) => (

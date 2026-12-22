@@ -12,6 +12,16 @@ export const forgotPasswordSchema = z.object({
   email: z.string().trim().min(1, "Vui lòng nhập email.").email("Email không đúng định dạng."),
 });
 
+export const resetPasswordSchema = z.object({
+  password: z.string().regex(strongPassword, "Mật khẩu cần 8–128 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt (@ $ ! % * ? & .)."),
+  passwordConfirmation: z.string(),
+}).refine(values => values.password === values.passwordConfirmation, {
+  path: ["passwordConfirmation"],
+  message: "Mật khẩu xác nhận không khớp.",
+});
+
+export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
+
 export const registerSchema = z
   .object({
     fullName: z.string().trim().min(1, "Vui lòng nhập họ và tên.").max(100),

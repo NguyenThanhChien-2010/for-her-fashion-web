@@ -85,7 +85,7 @@ export function orderSyncWhere(state: SyncState): Prisma.OrderWhereInput {
 }
 
 // Business dates use contemporary Vietnam time (UTC+07:00).
-function localMidnight(value: string): Date {
+export function localMidnight(value: string): Date {
   if (
     !/^\d{4}-\d{2}-\d{2}$(?![\s\S])/.test(value) ||
     Number(value.slice(0, 4)) < 1000

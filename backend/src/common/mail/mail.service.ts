@@ -7,15 +7,6 @@ import {
   SmtpSettings,
 } from './smtp-settings';
 
-interface OneTimeCodeEmailContent {
-  subject: string;
-  greeting: string;
-  introduction: string;
-  codeLabel: string;
-  expiryNotice: string;
-  fallbackNotice: string;
-}
-
 @Injectable()
 export class MailService {
   private readonly settings: SmtpSettings | null;
@@ -74,52 +65,26 @@ export class MailService {
   }
 
   async sendPasswordResetEmail(to: string, token: string): Promise<void> {
-    await this.sendOneTimeCodeEmail(to, token, {
-      subject: 'Xác nhận yêu cầu đặt lại mật khẩu - For Her',
-      greeting: 'Xin chào Quý khách,',
-      introduction:
-        'Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản For Her của bạn. Vui lòng sử dụng mã dưới đây để tiếp tục:',
-      codeLabel: 'Mã đặt lại mật khẩu',
-      expiryNotice:
-        'Mã có hiệu lực trong 30 phút và chỉ sử dụng một lần. Để bảo vệ tài khoản, Quý khách vui lòng không chia sẻ mã này với người khác.',
-      fallbackNotice:
-        'Nếu Quý khách không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này. Mật khẩu hiện tại của Quý khách sẽ không thay đổi.',
-    });
-  }
-
-  private async sendOneTimeCodeEmail(
-    to: string,
-    token: string,
-    content: OneTimeCodeEmailContent,
-  ): Promise<void> {
     const { transporter, settings } = this.requireTransport();
-    const escapedToken = this.escapeHtml(token);
+    const url = new URL('/reset-password', this.frontendUrl);
+    url.hash = new URLSearchParams({ token }).toString();
+    const intro = 'For Her đã nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn.';
+    const notice = 'Liên kết có hiệu lực trong 30 phút và chỉ dùng được một lần. Vui lòng không chia sẻ liên kết này với người khác.';
+    const fallback = 'Nếu bạn không gửi yêu cầu này, hãy bỏ qua email. Mật khẩu của bạn sẽ không thay đổi.';
 
     await transporter.sendMail({
       from: { name: 'For Her', address: settings.from },
       to,
-      subject: content.subject,
-      text: [
-        content.greeting,
-        '',
-        content.introduction,
-        `${content.codeLabel}:`,
-        token,
-        '',
-        content.expiryNotice,
-        content.fallbackNotice,
-        '',
-        'Trân trọng,',
-        'For Her',
-      ].join('\n'),
+      subject: 'Đặt lại mật khẩu - For Her',
+      text: ['Xin chào bạn,', intro, 'Đặt lại mật khẩu', url.href, notice, fallback, 'For Her'].join('\n\n'),
       html: [
-        `<p>${content.greeting}</p>`,
-        `<p>${content.introduction}</p>`,
-        `<p><strong>${content.codeLabel}</strong></p>`,
-        `<p><strong>${escapedToken}</strong></p>`,
-        `<p>${content.expiryNotice}</p>`,
-        `<p>${content.fallbackNotice}</p>`,
-        '<p>Trân trọng,<br><strong>For Her</strong></p>',
+        '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#292929;max-width:600px">',
+        '<p>Xin chào bạn,</p>',
+        `<p>${intro}</p>`,
+        `<p style="margin:24px 0"><a href="${this.escapeHtml(url.href)}" style="display:inline-block;padding:13px 26px;background:#171717;color:#fff;border-radius:0 16px 0 16px;text-decoration:none;font-weight:bold">Đặt lại mật khẩu</a></p>`,
+        `<p style="font-size:14px;color:#555">${notice}</p>`,
+        `<p>${fallback}</p>`,
+        '<p>Trân trọng,<br><strong>For Her</strong></p></div>',
       ].join(''),
     });
   }

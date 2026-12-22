@@ -12,13 +12,17 @@ import {
   ApiSuccessResponse,
 } from '../../../common/swagger/api-contract.docs';
 import { AdminNotificationsService } from './admin-notifications.service';
-import { AdminNotificationQueryDto } from './dto/admin-notification-query.dto';
 import {
-  AdminNotificationListResponseDto,
+  BellResponseDto,
   AdminNotificationResponseDto,
   MarkAllNotificationsReadDto,
   UnreadNotificationCountDto,
 } from './dto/admin-notification-response.dto';
+
+import {
+  AdminNotificationQueryDto,
+  BellFilterDto,
+} from './dto/admin-notification-query.dto';
 
 @ApiTags('M13')
 @ApiBearerAuth('BearerAuth')
@@ -28,30 +32,38 @@ export class AdminNotificationsController {
   constructor(private readonly notifications: AdminNotificationsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Danh sách thông báo trong ứng dụng của quản trị viên' })
-  @ApiSuccessResponse(200, AdminNotificationListResponseDto)
+  @ApiOperation({
+    summary: 'Chuông đặt may và đơn hàng mới (10 thông báo chưa đọc gần nhất)',
+  })
+  @ApiSuccessResponse(200, BellResponseDto)
   @ApiErrorResponses(400, 401, 403, 429, 500)
-  list(
+  bell(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: AdminNotificationQueryDto,
   ) {
-    return this.notifications.list(user.id, query);
+    return this.notifications.bell(user.id, query);
   }
 
   @Get('unread-count')
   @ApiOperation({ summary: 'Số thông báo quản trị chưa đọc' })
   @ApiSuccessResponse(200, UnreadNotificationCountDto)
-  @ApiErrorResponses(401, 403, 429, 500)
-  unreadCount(@CurrentUser() user: AuthenticatedUser) {
-    return this.notifications.unreadCount(user.id);
+  @ApiErrorResponses(400, 401, 403, 429, 500)
+  unreadCount(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: BellFilterDto,
+  ) {
+    return this.notifications.unreadCount(user.id, query.type);
   }
 
   @Patch('read-all')
   @ApiOperation({ summary: 'Đánh dấu tất cả thông báo quản trị đã đọc' })
   @ApiSuccessResponse(200, MarkAllNotificationsReadDto)
-  @ApiErrorResponses(401, 403, 429, 500)
-  markAllRead(@CurrentUser() user: AuthenticatedUser) {
-    return this.notifications.markAllRead(user.id);
+  @ApiErrorResponses(400, 401, 403, 429, 500)
+  markAllRead(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: BellFilterDto,
+  ) {
+    return this.notifications.markAllRead(user.id, query.type);
   }
 
   @Patch(':notificationId/read')

@@ -43,6 +43,15 @@ import { PricingPolicyPage } from "@/features/policies/pages/PricingPolicyPage";
 import { UsageTermsPage } from "@/features/policies/pages/UsageTermsPage";
 import { ProductDetailPage } from "@/features/products/pages/ProductDetailPage";
 import { RouteLayout } from "./RouteLayout";
+import { paymentMenuItems } from "@/features/admin/paymentMenu";
+import { AdminPaymentsPage } from "@/features/admin/pages/sales/AdminPaymentsPage";
+import { AdminVouchersPage } from "@/features/admin/pages/sales/AdminVouchersPage";
+
+const paymentPages = {
+  transaction: <AdminPaymentsPage />,
+  voucher: <AdminVouchersPage />,
+  refund: <SalesPage group="Thanh toán & ưu đãi" title="Yêu cầu hoàn tiền" />,
+};
 
 export const router = createBrowserRouter([
   {
@@ -50,12 +59,17 @@ export const router = createBrowserRouter([
     element: <AdminLayout />,
     children: [
       { index: true, element: <AdminOverviewPage /> },
+      { path: "reports", lazy: () => import("@/features/admin/pages/operations/BusinessReports") },
       { path: "sales", element: <Navigate to="/admin/orders" replace /> },
       { path: "orders", element: <AdminOrdersPage /> },
       { path: "orders/:orderId", element: <AdminOrderDetailPage /> },
       { path: "tailoring-requests", element: <AdminTailoringPage /> },
       { path: "tailoring-requests/:requestId", element: <AdminTailoringDetailPage /> },
       { path: "returns", element: <SalesPage title="Đổi trả" /> },
+      ...paymentMenuItems.map(({ to, icon }) => ({
+        path: to,
+        element: paymentPages[icon],
+      })),
       { path: "products", element: <AdminProductsPage /> },
       { path: "products/new", element: <AdminProductDetailPage /> },
       { path: "products/:productId/edit", element: <AdminProductDetailPage /> },
@@ -91,6 +105,30 @@ export const router = createBrowserRouter([
       {
         path: "/account",
         element: <AccountPage />,
+      },
+      {
+        path: "/blog/cach-tao-dang-ao-dai",
+        lazy: () => import("@/features/blog/pages/PosingGuidePage"),
+      },
+      {
+        path: "/blog/moc-tam",
+        lazy: () => import("@/features/blog/pages/MocTamPage"),
+      },
+      {
+        path: "/blog/van-an",
+        lazy: () => import("@/features/blog/pages/VanAnPage"),
+      },
+      {
+        path: "/blog/diem-xuan",
+        lazy: () => import("@/features/blog/pages/DiemXuanPage"),
+      },
+      {
+        path: "/blog/nang-tho",
+        lazy: () => import("@/features/blog/pages/NangThoPage"),
+      },
+      {
+        path: "/blog/van-ha",
+        lazy: () => import("@/features/blog/pages/VanHaPage"),
       },
       {
         path: "/about",
@@ -155,6 +193,10 @@ export const router = createBrowserRouter([
       {
         path: "/policies/usage-terms",
         element: <UsageTermsPage />,
+      },
+      {
+        path: "/reset-password",
+        lazy: () => import("@/features/auth/pages/ResetPasswordPage"),
       },
       {
         path: "/forgot-password",

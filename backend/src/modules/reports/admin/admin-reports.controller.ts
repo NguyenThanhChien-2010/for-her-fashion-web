@@ -9,6 +9,7 @@ import {
 import { AdminReportsService } from '../services/admin-reports.service';
 import {
   ReportDateRangeQueryDto,
+  ReportActivityResponseDto,
   ReportSummaryQueryDto,
   ReportSummaryResponseDto,
   RevenueBreakdownResponseDto,
@@ -21,6 +22,14 @@ import {
 @Roles(UserRole.ADMIN)
 export class AdminReportsController {
   constructor(private readonly reports: AdminReportsService) {}
+
+  @Get('activity')
+  @ApiOperation({ summary: 'Khách hàng mới và trạng thái các đơn tạo trong kỳ' })
+  @ApiSuccessResponse(200, ReportActivityResponseDto)
+  @ApiErrorResponses(400, 401, 403, 429, 500)
+  getActivity(@Query() query: ReportDateRangeQueryDto) {
+    return this.reports.getActivity(query);
+  }
 
   // API: GET /admin/reports/summary
   @Get('summary')

@@ -49,13 +49,6 @@
 .admin-stat-grid strong {
   font-size: clamp(19px, 2.35cqi, 24px);
 }
-.admin-chart {
-  gap: clamp(2px, 1cqi, 10px);
-}
-.admin-chart-legend {
-  flex-wrap: wrap;
-}
-
 .admin-products-table-card td {
   overflow-wrap: anywhere;
 }
@@ -244,14 +237,11 @@
   .admin-panel {
     padding: 14px;
   }
-  .admin-chart {
-    padding-inline: 0;
-  }
   .admin-page h1 {
     font-size: 24px;
   }
 }
-@container workspace (width < 380px) {
+@container workspace (width < 320px) {
   .admin-stat-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -261,7 +251,6 @@
 }
 /* Table wrappers measure their own width, including in dialogs. */
 :is(
-  .admin-order-table-wrap,
   .orders-scroll,
   .admin-product-variant-table-wrap,
   .admin-products-table-scroll,

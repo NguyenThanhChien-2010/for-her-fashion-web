@@ -49,7 +49,7 @@ function CloseIcon() {
   );
 }
 
-const ratios = { HOME_HERO: "2.2", HOME_AO_DAI: "1.5", HOME_COLLECTION: "2.4", ABOUT: "4 / 3" };
+const ratios = { HOME_HERO: "2.2", HOME_AO_DAI: "1.5", HOME_BLOG: "2.05", ABOUT: "4 / 3" };
 
 const icons = {
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -469,6 +469,7 @@ function BannerFormModal({
     () => banner ? String(banner.sortOrder + 1) : nextOrder(initialPosition),
   );
   const [linkUrl, setLinkUrl] = useState(banner?.linkUrl ?? "");
+  const supportsLink = position === "HOME_HERO" || position === "HOME_AO_DAI";
   const [caption, setCaption] = useState(banner?.position === "ABOUT" ? banner.buttonText ?? "" : "");
   const [isActive, setIsActive] = useState(banner?.isActive ?? true);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -517,7 +518,7 @@ function BannerFormModal({
       const input: BannerInput = {
         ...(fileId ? { fileId } : {}),
         buttonText: position === "ABOUT" ? caption.trim() || null : banner?.position === "ABOUT" ? null : banner?.buttonText ?? null,
-        linkUrl: position === "ABOUT" ? null : linkUrl.trim() || null,
+        ...(position === "HOME_BLOG" ? {} : { linkUrl: supportsLink ? linkUrl.trim() || null : null }),
         position,
         sortOrder: Number(displayOrder) - 1,
         isActive,
@@ -686,7 +687,7 @@ function BannerFormModal({
             <input type="text" maxLength={100} value={caption} placeholder="Nhập chú thích ảnh"
               onChange={(event) => setCaption(event.target.value)} />
           </label>
-        ) : <label className="admin-form-field">
+        ) : supportsLink && <label className="admin-form-field">
           <span>Liên kết (không bắt buộc)</span>
           <input
             type="text"
@@ -975,7 +976,7 @@ export function AdminBannersPage() {
                   </button>
                   <div className="banner-caption">
                     <strong>{label}</strong>
-                    {banner.position === "ABOUT" ? <span>{banner.buttonText || "Chưa có chú thích"}</span> : <span title={banner.linkUrl || undefined}>
+                    {banner.position === "ABOUT" ? <span>{banner.buttonText || "Chưa có chú thích"}</span> : banner.position !== "HOME_BLOG" && <span title={banner.linkUrl || undefined}>
                       <BannerIcon name="link" />
                       {banner.linkUrl || "Chưa gắn liên kết"}
                     </span>}

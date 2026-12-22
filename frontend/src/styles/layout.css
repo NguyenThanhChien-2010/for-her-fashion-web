@@ -202,3 +202,39 @@
     margin-left: 0.875rem;
   }
 }
+
+.receipt-action {
+  border: 1px solid #171717;
+  background-color: #fff;
+  color: #171717;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.receipt-action-primary {
+  background-color: #171717;
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .receipt-action:not(:disabled):hover {
+    background-color: #171717;
+    color: #fff;
+  }
+
+  .receipt-action-primary:not(:disabled):hover {
+    background-color: #fff;
+    color: #171717;
+  }
+}
+
+main.content-logo-axis:has(> .payment-receipt) {
+  width: 100%;
+  margin-inline: auto;
+  padding-block: 36px 68px;
+}
+
+@media (max-width: 639px) {
+  main.content-logo-axis:has(> .payment-receipt) {
+    padding-block: 26px 40px;
+  }
+}

@@ -7,6 +7,7 @@ import { CartSuccessDialog } from "@/features/cart/components/CartSuccessDialog"
 import { HomeHeader } from "@/features/home/components/HomeHeader";
 import { ProductSection } from "@/features/home/components/ProductSection";
 import { SiteFooter } from "@/features/home/components/SiteFooter";
+import { GalleryArrows } from "@/features/home/components/GalleryArrows";
 import { BagIcon, ChevronRightIcon, HeartIcon } from "@/features/home/components/home.icons";
 import { useHomeData } from "@/features/home/hooks/useHomeData";
 import type { HomeProduct } from "@/features/home/model/home.types";
@@ -260,29 +261,16 @@ function ProductDetail({ slug }: { slug: string }) {
                   />
                 )}
                 {galleryImages.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      className="absolute left-3 top-1/2 z-20 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/85 text-neutral-900 opacity-40 shadow-[0_4px_18px_rgba(0,0,0,0.18)] backdrop-blur-sm transition-opacity duration-300 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 sm:left-4"
-                      aria-label="Xem ảnh trước"
-                      onClick={() => selectGalleryImage((selectedImageIndex - 1 + galleryImages.length) % galleryImages.length)}
-                    >
-                      <ChevronRightIcon className="size-6 rotate-180" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="absolute right-3 top-1/2 z-20 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/85 text-neutral-900 opacity-40 shadow-[0_4px_18px_rgba(0,0,0,0.18)] backdrop-blur-sm transition-opacity duration-300 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 sm:right-4"
-                      aria-label="Xem ảnh tiếp theo"
-                      onClick={() => selectGalleryImage((selectedImageIndex + 1) % galleryImages.length)}
-                    >
-                      <ChevronRightIcon className="size-6" aria-hidden="true" />
-                    </button>
-                  </>
+                  <GalleryArrows
+                    onMove={(direction) => selectGalleryImage(
+                      (selectedImageIndex + direction + galleryImages.length) % galleryImages.length,
+                    )}
+                  />
                 )}
               </div>
 
               <div
-                className="grid grid-cols-3 gap-2 sm:flex sm:max-h-[41.5rem] sm:self-center sm:flex-col sm:overflow-y-auto sm:overscroll-contain sm:pr-1"
+                className="grid min-w-0 grid-flow-col auto-cols-[calc((100%-1.25rem)/6)] gap-1 overflow-x-auto [scrollbar-width:none] sm:flex sm:max-h-[41.5rem] sm:self-center sm:flex-col sm:gap-2 sm:overflow-y-auto sm:overscroll-contain sm:pr-1 sm:[scrollbar-width:auto]"
                 aria-label="Chọn hình ảnh sản phẩm"
               >
                 {galleryImages.map((image, index) => (
@@ -300,7 +288,7 @@ function ProductDetail({ slug }: { slug: string }) {
                     <img
                       src={image}
                       alt=""
-                      className={`block h-auto w-full object-contain transition-opacity duration-300 ${selectedImageIndex === index ? "opacity-100" : "opacity-40"}`}
+                      className={`block h-auto w-full max-sm:aspect-[2/3] max-sm:object-cover sm:object-contain transition-opacity duration-300 ${selectedImageIndex === index ? "opacity-100" : "opacity-40"}`}
                       loading={index === 0 ? "eager" : "lazy"}
                       onError={(event) => {
                         event.currentTarget.hidden = true;

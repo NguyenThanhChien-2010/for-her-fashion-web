@@ -116,6 +116,20 @@ export async function fetchMyMembershipHistory(page: number): Promise<Paginated<
   ).data.data;
 }
 
+interface OrderHistoryEntry {
+  id: string;
+  status: string;
+  occurredAt: string;
+}
+
+export async function fetchMyOrderHistory(orderId: string, page: number) {
+  const response = await httpClient.get<Envelope<Paginated<OrderHistoryEntry>>>(
+    `/me/orders/${encodeURIComponent(orderId)}/history`,
+    { params: { page, limit: 10 } },
+  );
+  return response.data.data;
+}
+
 export async function fetchMyOrders(page = 1, limit = 100): Promise<Paginated<CustomerOrder>> {
   return (
     await httpClient.get<Envelope<Paginated<CustomerOrder>>>("/me/orders", {

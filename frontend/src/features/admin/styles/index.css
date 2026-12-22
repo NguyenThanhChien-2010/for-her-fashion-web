@@ -23,5 +23,7 @@
 @import "./customers/accounts.css";
 @import "./customers/reviews.css";
 @import "./sales/orders.css";
+@import "./sales/payments.css";
+@import "./sales/vouchers.css";
 @import "./sales/tailoring-admin.css";
 @import "./shared/responsive.css";

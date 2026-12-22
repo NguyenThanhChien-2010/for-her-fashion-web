@@ -4,7 +4,7 @@ import { httpClient } from "@/shared/api/httpClient";
 export const BANNER_POSITIONS = [
   "HOME_HERO",
   "HOME_AO_DAI",
-  "HOME_COLLECTION",
+  "HOME_BLOG",
   "ABOUT",
 ] as const;
 
@@ -29,7 +29,7 @@ export interface AdminBanner {
 export interface BannerInput {
   fileId?: string;
   buttonText: string | null;
-  linkUrl: string | null;
+  linkUrl?: string | null;
   position: BannerPosition;
   sortOrder: number;
   isActive: boolean;
@@ -55,7 +55,7 @@ interface UploadedBannerFile {
 export const BANNER_POSITION_LABELS: Record<BannerPosition, string> = {
   HOME_HERO: "Banner chính đầu trang",
   HOME_AO_DAI: "Dấu ấn áo dài",
-  HOME_COLLECTION: "Collection",
+  HOME_BLOG: "BLOG",
   ABOUT: "Giới thiệu",
 };
 

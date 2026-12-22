@@ -41,9 +41,9 @@ describe('M14 Admin Reports HTTP contract (E2E)', () => {
   let prismaStub: {
     onModuleInit: jest.Mock;
     onModuleDestroy: jest.Mock;
-    user: { findUnique: jest.Mock };
+    user: { findUnique: jest.Mock; count: jest.Mock };
     authSession: { findUnique: jest.Mock };
-    order: { findMany: jest.Mock };
+    order: { findMany: jest.Mock; groupBy: jest.Mock };
     returnReceipt: { findMany: jest.Mock };
     paymentReconciliationCase: { count: jest.Mock };
     orderItem: { findMany: jest.Mock };
@@ -86,6 +86,7 @@ describe('M14 Admin Reports HTTP contract (E2E)', () => {
       onModuleInit: jest.fn(),
       onModuleDestroy: jest.fn(),
       user: {
+        count: jest.fn().mockResolvedValue(2),
         findUnique: jest.fn(({ where }: { where: { id: number } }) =>
           Promise.resolve(usersById.get(where.id) ?? null),
         ),
@@ -100,7 +101,10 @@ describe('M14 Admin Reports HTTP contract (E2E)', () => {
           }),
         ),
       },
-      order: { findMany: jest.fn().mockResolvedValue([]) },
+      order: {
+        findMany: jest.fn().mockResolvedValue([]),
+        groupBy: jest.fn().mockResolvedValue([]),
+      },
       returnReceipt: { findMany: jest.fn().mockResolvedValue([]) },
       paymentReconciliationCase: { count: jest.fn().mockResolvedValue(0) },
       orderItem: { findMany: jest.fn().mockResolvedValue([]) },
@@ -144,6 +148,7 @@ describe('M14 Admin Reports HTTP contract (E2E)', () => {
 
   describe('Authentication & RBAC (Admin only, Staff & Customer blocked)', () => {
     const endpoints = [
+      '/api/v1/admin/reports/activity?from=2026-11-17&to=2026-11-25',
       '/api/v1/admin/reports/summary?from=2026-11-17&to=2026-11-25',
       '/api/v1/admin/reports/revenue-breakdown?from=2026-11-17&to=2026-11-25',
       '/api/v1/admin/reports/top-products?from=2026-11-17&to=2026-11-25',
@@ -171,6 +176,14 @@ describe('M14 Admin Reports HTTP contract (E2E)', () => {
         .expect(403);
       expect(response.body.error.code).toBe('FORBIDDEN');
     });
+  });
+
+  it('reports new customers even when no orders were placed', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/admin/reports/activity?from=2026-11-17&to=2026-11-25')
+      .set('Authorization', `Bearer ${signAccessToken(1, UserRole.ADMIN)}`)
+      .expect(200);
+    expect(response.body.data).toEqual({ newCustomers: 2, orders: [] });
   });
 
   describe('Query Validation', () => {

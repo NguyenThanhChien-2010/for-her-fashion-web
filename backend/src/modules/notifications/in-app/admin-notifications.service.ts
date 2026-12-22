@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   AdminNotification,
   AdminNotificationRead,
@@ -9,35 +13,44 @@ import {
 import { apiErrorPayload, ErrorCode } from '../../../common/errors/api-error';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdminNotificationEvent } from './admin-notification.event';
-import {
-  AdminNotificationQueryDto,
-  NotificationReadStatus,
-} from './dto/admin-notification-query.dto';
 import { AdminNotificationResponseDto } from './dto/admin-notification-response.dto';
 
-type NotificationWithReads = AdminNotification & { reads: AdminNotificationRead[] };
+import {
+  AdminNotificationQueryDto,
+  BellFilterDto,
+  bellTypes,
+} from './dto/admin-notification-query.dto';
+
+type NotificationWithReads = AdminNotification & {
+  reads: AdminNotificationRead[];
+};
+
+function unreadFor(
+  userId: number,
+  type?: BellFilterDto['type'],
+): Prisma.AdminNotificationWhereInput {
+  return {
+    type: { in: bellTypes.filter((value) => !type || value === type) },
+    reads: { none: { userId } },
+  };
+}
 
 @Injectable()
 export class AdminNotificationsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(userIdValue: string | number, query: AdminNotificationQueryDto) {
+  async bell(
+    userIdValue: string | number,
+    query: AdminNotificationQueryDto = {},
+  ) {
     const userId = this.parseId(String(userIdValue), 'userId');
-    const page = query.page ?? 1;
-    const limit = query.limit ?? 20;
-    const readFilter = this.readFilter(userId, query.readStatus);
-    const where: Prisma.AdminNotificationWhereInput = {
-      ...(query.type ? { type: query.type } : {}),
-      ...(query.severity ? { severity: query.severity } : {}),
-      ...readFilter,
-    };
-
-    const [items, total] = await this.prisma.$transaction([
+    const where = unreadFor(userId, query.type);
+    const limit = query.limit ?? 10;
+    const [items, count] = await this.prisma.$transaction([
       this.prisma.adminNotification.findMany({
         where,
         include: { reads: { where: { userId } } },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        skip: (page - 1) * limit,
         take: limit,
       }),
       this.prisma.adminNotification.count({ where }),
@@ -45,14 +58,17 @@ export class AdminNotificationsService {
 
     return {
       items: items.map((item) => this.toResponse(item)),
-      pagination: { page, limit, total },
+      pagination: { page: 1, limit, total: count },
     };
   }
 
-  async unreadCount(userIdValue: string | number): Promise<{ count: number }> {
+  async unreadCount(
+    userIdValue: string | number,
+    type?: BellFilterDto['type'],
+  ): Promise<{ count: number }> {
     const userId = this.parseId(String(userIdValue), 'userId');
     const count = await this.prisma.adminNotification.count({
-      where: { reads: { none: { userId } } },
+      where: unreadFor(userId, type),
     });
     return { count };
   }
@@ -65,7 +81,7 @@ export class AdminNotificationsService {
     const notificationId = this.parseId(notificationIdValue, 'notificationId');
 
     const notification = await this.prisma.adminNotification.findUnique({
-      where: { id: notificationId },
+      where: { id: notificationId, type: { in: [...bellTypes] } },
     });
     if (!notification) {
       throw new NotFoundException(
@@ -81,11 +97,14 @@ export class AdminNotificationsService {
     return this.toResponse({ ...notification, reads: [read] });
   }
 
-  async markAllRead(userIdValue: string | number): Promise<{ markedCount: number }> {
+  async markAllRead(
+    userIdValue: string | number,
+    type?: BellFilterDto['type'],
+  ): Promise<{ markedCount: number }> {
     const userId = this.parseId(String(userIdValue), 'userId');
     return this.prisma.$transaction(async (tx) => {
       const unread = await tx.adminNotification.findMany({
-        where: { reads: { none: { userId } } },
+        where: unreadFor(userId, type),
         select: { id: true },
       });
       if (!unread.length) return { markedCount: 0 };
@@ -126,20 +145,9 @@ export class AdminNotificationsService {
     }
   }
 
-  private readFilter(
-    userId: number,
-    status: NotificationReadStatus,
-  ): Prisma.AdminNotificationWhereInput {
-    if (status === NotificationReadStatus.READ) {
-      return { reads: { some: { userId } } };
-    }
-    if (status === NotificationReadStatus.UNREAD) {
-      return { reads: { none: { userId } } };
-    }
-    return {};
-  }
-
-  private toResponse(item: NotificationWithReads): AdminNotificationResponseDto {
+  private toResponse(
+    item: NotificationWithReads,
+  ): AdminNotificationResponseDto {
     const read = item.reads[0];
     return {
       id: String(item.id),
@@ -165,7 +173,10 @@ export class AdminNotificationsService {
     const result = Number(value);
     if (!Number.isSafeInteger(result) || result > 2147483647) {
       throw new BadRequestException(
-        apiErrorPayload(ErrorCode.VALIDATION_ERROR, `${field} vượt phạm vi cho phép.`),
+        apiErrorPayload(
+          ErrorCode.VALIDATION_ERROR,
+          `${field} vượt phạm vi cho phép.`,
+        ),
       );
     }
     return result;

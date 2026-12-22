@@ -6,6 +6,7 @@ import {
   Prisma,
   RefundStatus,
   ReturnStatus,
+  UserRole,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -17,6 +18,7 @@ import {
 } from '../constants/report.constants';
 import {
   ReportDateRangeQueryDto,
+  ReportActivityResponseDto,
   ReportSummaryQueryDto,
   ReportSummaryResponseDto,
   RevenueBreakdownResponseDto,
@@ -62,6 +64,23 @@ const orderReconciliationSelect = {
 @Injectable()
 export class AdminReportsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async getActivity(query: ReportDateRangeQueryDto): Promise<ReportActivityResponseDto> {
+    const range = resolveReportDateRange(query.from, query.to, REPORT_MAX_DAY_RANGE_DAYS);
+    const createdAt = { gte: range.startUtc, lt: range.endExclusiveUtc };
+    const [newCustomers, groups] = await Promise.all([
+      this.prisma.user.count({ where: { role: UserRole.CUSTOMER, createdAt } }),
+      this.prisma.order.groupBy({
+        by: ['status'],
+        where: { createdAt },
+        _count: { _all: true },
+      }),
+    ]);
+    return {
+      newCustomers,
+      orders: groups.map(({ status, _count }) => ({ status, count: _count._all })),
+    };
+  }
 
   async getSummary(
     query: ReportSummaryQueryDto,

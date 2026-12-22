@@ -29,6 +29,7 @@ describe("M06 Order Persistence Service", () => {
   const create = jest.fn();
 
   const tx = {
+    adminNotification: { create: jest.fn() },
     order: {
       create,
     },
@@ -217,6 +218,14 @@ describe("M06 Order Persistence Service", () => {
   it("PS-01 returns the persisted order", async () => {
     const result = await service.create(makeContext());
 
+    expect(tx.adminNotification.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        type: "ORDER_CREATED",
+        refId: "999",
+        actionUrl: "/admin/orders/999",
+        dedupeKey: "order-created:999",
+      }),
+    });
     expect(result).toBe(savedOrder);
 
     expect(create).toHaveBeenCalledTimes(1);

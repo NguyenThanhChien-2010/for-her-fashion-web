@@ -101,7 +101,7 @@ export class CustomerOrderHistoryService {
           where,
           skip,
           take: limit,
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         });
         return {
           items: rows.map((row) => mapOrderHistory(row, id)),

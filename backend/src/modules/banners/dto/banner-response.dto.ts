@@ -11,6 +11,9 @@ export class BannerResponseDto {
   @ApiProperty({ example: "/uploads/home-hero.jpg" })
   imageUrl!: string;
 
+  @ApiPropertyOptional({ example: "van-ha" })
+  articleSlug?: string;
+
   @ApiPropertyOptional({ example: "Khám phá bộ sưu tập", nullable: true })
   buttonText!: string | null;
 

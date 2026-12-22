@@ -1,11 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { AdminNotificationSeverity, AdminNotificationType } from '@prisma/client';
+import {
+  AdminNotificationSeverity,
+  AdminNotificationType,
+} from '@prisma/client';
+
+import { bellTypes } from './admin-notification-query.dto';
 
 export class AdminNotificationResponseDto {
   @ApiProperty({ example: '123' })
   id!: string;
 
-  @ApiProperty({ enum: AdminNotificationType, example: 'ORDER_CREATED' })
+  @ApiProperty({ enum: [...bellTypes], example: 'ORDER_CREATED' })
   type!: AdminNotificationType;
 
   @ApiProperty({ enum: AdminNotificationSeverity, example: 'INFO' })
@@ -14,13 +19,13 @@ export class AdminNotificationResponseDto {
   @ApiProperty({ example: 'Có đơn hàng mới' })
   title!: string;
 
-  @ApiProperty({ example: 'Đơn FH202612050001 vừa được tạo.' })
+  @ApiProperty({ example: 'Đơn COD · 550.000 đ' })
   message!: string;
 
   @ApiPropertyOptional({ nullable: true, example: 'ORDER' })
   refType!: string | null;
 
-  @ApiPropertyOptional({ nullable: true, example: 'FH202612050001' })
+  @ApiPropertyOptional({ nullable: true, example: '123' })
   refId!: string | null;
 
   @ApiPropertyOptional({ nullable: true, example: '/admin/orders/123' })
@@ -36,11 +41,11 @@ export class AdminNotificationResponseDto {
   createdAt!: string;
 }
 
-export class AdminNotificationListResponseDto {
+export class BellResponseDto {
   @ApiProperty({ type: [AdminNotificationResponseDto] })
   items!: AdminNotificationResponseDto[];
 
-  @ApiProperty({ example: { page: 1, limit: 20, total: 1 } })
+  @ApiProperty({ example: { page: 1, limit: 10, total: 3 } })
   pagination!: { page: number; limit: number; total: number };
 }
 

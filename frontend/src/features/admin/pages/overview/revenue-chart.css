@@ -1,0 +1,153 @@
+.revenue-chart {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.revenue-heading,
+.revenue-legend,
+.revenue-tooltip div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.revenue-heading p {
+  margin: 7px 0 0;
+  font-size: 11px;
+  color: #70717b;
+}
+.revenue-legend {
+  gap: 18px;
+  font-size: 12px;
+}
+.revenue-legend i,
+.revenue-tooltip i {
+  display: inline-block;
+  margin-right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.revenue-plot {
+  position: relative;
+  flex: 1;
+  min-height: 185px;
+  margin: 28px 12px 28px 46px;
+  font-size: 11px;
+  color: #646875;
+}
+.revenue-gridline {
+  position: absolute;
+  width: 100%;
+  border-top: 1px dashed #e4e5eb;
+}
+.revenue-gridline span {
+  position: absolute;
+  right: calc(100% + 12px);
+  transform: translateY(-50%);
+}
+.revenue-plot svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.revenue-day {
+  position: absolute;
+  height: 100%;
+  top: 0;
+  transform: translateX(-50%);
+  cursor: crosshair;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+}
+.revenue-day:first-of-type {
+  clip-path: inset(-12px 0 -36px calc(50% - 10px));
+}
+.revenue-day:last-of-type {
+  clip-path: inset(-12px calc(50% - 10px) -36px 0);
+}
+.revenue-day i,
+.revenue-day span {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.revenue-day i {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid white;
+  border-radius: 50%;
+}
+.revenue-day span {
+  top: calc(100% + 22px);
+}
+.revenue-day[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  border-left: 1px dashed #818491;
+}
+.revenue-day[data-active="true"] i {
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 4px #242b3912;
+}
+.revenue-day[data-active="true"] span {
+  color: #b31f29;
+  font-weight: 700;
+}
+.revenue-tooltip {
+  position: absolute;
+  top: -18px;
+  pointer-events: none;
+  width: min(190px, 100%);
+  padding: 12px;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid #e5e5e5;
+  color: #20222a;
+  box-shadow: 0 5px 20px #2526371a;
+}
+.revenue-tooltip div {
+  margin-top: 6px;
+  gap: 3px;
+}
+@container (width < 420px) {
+  .revenue-plot {
+    font-size: 10px;
+    margin-left: 36px;
+    min-height: 158px;
+  }
+  .revenue-gridline span {
+    right: calc(100% + 6px);
+  }
+}
+.revenue-date {
+  position: absolute;
+  top: calc(100% + 14px);
+  transform: translateX(-50%);
+}
+.revenue-plot {
+  margin-right: 20px;
+  margin-left: 60px;
+}
+.revenue-gridline span {
+  white-space: nowrap;
+}
+.revenue-plot[data-dense="true"] .revenue-day:not([data-active="true"]) i {
+  display: none;
+}
+@container (width < 420px) {
+  .revenue-date:nth-of-type(even) {
+    display: none;
+  }
+  .revenue-plot {
+    margin-left: 48px;
+  }
+}

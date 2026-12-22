@@ -14,9 +14,10 @@ export interface PaginatedResponse<T> {
   pagination: Pagination;
 }
 
-export type BannerPosition = "HOME_HERO" | "HOME_AO_DAI" | "HOME_COLLECTION" | "ABOUT";
+export type BannerPosition = "HOME_HERO" | "HOME_AO_DAI" | "HOME_BLOG" | "ABOUT";
 
 export interface HomeBanner {
+  articleSlug?: string;
   id: string;
   imageUrl: string;
   buttonText: string | null;
@@ -79,7 +80,7 @@ export interface HomeProduct {
 export interface HomeData {
   heroBanners: HomeBanner[];
   aoDaiBanners: HomeBanner[];
-  collectionBanners: HomeBanner[];
+  blogBanners: HomeBanner[];
   newArrivals: HomeProduct[];
   aoDaiProducts: HomeProduct[];
   aoDaiCategorySlug?: string;

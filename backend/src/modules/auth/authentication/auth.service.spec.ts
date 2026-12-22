@@ -412,6 +412,23 @@ describe('AuthService', () => {
     );
   });
 
+  it('checks without consuming the link and rejects reuse after a reset', async () => {
+    const d = deps();
+    const record = authTokenRecord(AuthTokenType.RESET_PASSWORD);
+    d.prisma.authToken.findUnique.mockResolvedValue(record);
+    await expect(d.service.checkPasswordReset('raw')).resolves.toEqual({ valid: true });
+    expect(d.tx.authToken.updateMany).not.toHaveBeenCalled();
+    const dto = { token: 'raw', password: 'NewPassword1!', passwordConfirmation: 'NewPassword1!' };
+    await d.service.resetPassword(dto);
+    expect(d.tx.authToken.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { usedAt: expect.any(Date) } }),
+    );
+    d.prisma.authToken.findUnique.mockResolvedValue({ ...record, usedAt: new Date() });
+    await expect(d.service.checkPasswordReset('raw')).resolves.toEqual({ valid: false });
+    await expect(d.service.resetPassword(dto)).rejects.toBeInstanceOf(BadRequestException);
+    expect(d.tx.user.update).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects reset when password confirmation does not match', async () => {
     const d = deps();
     await expect(

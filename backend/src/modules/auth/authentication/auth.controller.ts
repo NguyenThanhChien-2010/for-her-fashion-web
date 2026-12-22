@@ -151,6 +151,15 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('auth/password/reset/check')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Kiểm tra hiệu lực liên kết đặt lại mật khẩu' })
+  checkPasswordReset(@Body() dto: TokenDto) {
+    return this.authService.checkPasswordReset(dto.token);
+  }
+
+  @Public()
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   // API: POST /auth/password/reset
   @Post('auth/password/reset')

@@ -8,7 +8,7 @@ import { AdminSelect } from "@/features/admin/components/shared/AdminSelect";
 import { ProductFilters } from "../components/ProductFilters";
 import { shopError } from "@/features/cart/model/customer";
 
-const fields = ["q", "sort", "minPrice", "maxPrice", "minDiscountPercent", "inStock", "isNew", "isBestSeller"];
+const fields = ["sort", "minPrice", "maxPrice", "minDiscountPercent", "inStock", "isNew", "isBestSeller"];
 
 export function Component() {
   const [params, setParams] = useSearchParams();
@@ -37,7 +37,7 @@ export function Component() {
       page * limit < total ? page + 1 : undefined,
   });
   const items = products.data?.pages.flatMap(page => page.items) ?? [];
-  const title = criteria.q ? "Kết quả cho “" + criteria.q + "”" : category?.name ?? "Bộ sưu tập";
+  const title = category?.name ?? "Bộ sưu tập";
   return <>
     <HomeHeader breadcrumb={title} />
     <main className="content-logo-axis site-shell site-gutter min-h-[55vh] pb-12 pt-12 sm:pt-[21px]">
@@ -81,7 +81,7 @@ export function Component() {
             : slug && categories.isSuccess && !category ? <p>Không tìm thấy danh mục.</p>
             : products.isPending ? <p role="status">Đang tải sản phẩm…</p>
             : !items.length && <p role="status" className="grid min-h-[40svh] place-items-center text-center">Không tìm thấy sản phẩm phù hợp.</p>}
-          <div className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-3 max-md:-mt-9 max-md:[&>article]:mt-9 md:gap-y-9 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
             {items.map(product => <ProductCard key={product.id} product={product} />)}
           </div>
           {products.hasNextPage && <div className="mt-8 text-center">

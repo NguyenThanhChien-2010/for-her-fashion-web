@@ -21,7 +21,7 @@ import {
 } from "./dto/banner-query.dto";
 import { BannerResponseDto } from "./dto/banner-response.dto";
 
-type BannerWithFile = Banner & { file: { storageKey: string } };
+type BannerWithFile = Banner & { file: { storageKey: string; originalName: string } };
 type FileLookupClient = Pick<Prisma.TransactionClient, "file">;
 
 export interface BannerRequester {
@@ -35,7 +35,7 @@ export interface PaginatedBanners {
 }
 
 const bannerInclude = {
-  file: { select: { storageKey: true } },
+  file: { select: { storageKey: true, originalName: true } },
 } satisfies Prisma.BannerInclude;
 
 @Injectable()
@@ -160,6 +160,9 @@ export class BannersService {
         if (!existing) this.notFound();
 
         const data = this.normalizePatch(dto);
+        if ((dto.position ?? existing.position) === "HOME_BLOG") {
+          data.linkUrl = null;
+        }
         if (dto.fileId !== undefined) {
           const fileId = this.parseId(dto.fileId);
           await this.assertBannerFile(tx, fileId);
@@ -236,7 +239,7 @@ export class BannersService {
   ): Omit<Prisma.BannerUncheckedCreateInput, "fileId"> {
     return {
       buttonText: this.normalizeNullable(dto.buttonText),
-      linkUrl: this.normalizeNullable(dto.linkUrl),
+      linkUrl: dto.position === "HOME_BLOG" ? null : this.normalizeNullable(dto.linkUrl),
       position: dto.position,
       sortOrder: dto.sortOrder ?? 0,
       isActive: dto.isActive ?? true,
@@ -309,12 +312,16 @@ export class BannersService {
   }
 
   private toResponse(banner: BannerWithFile): BannerResponseDto {
+    const articleSlug = banner.position === "HOME_BLOG"
+      ? /^(van-ha|nang-tho|diem-xuan|van-an|moc-tam|cach-tao-dang-ao-dai)\.(png|jpe?g|webp|avif)$/i.exec(banner.file.originalName)?.[1].toLowerCase()
+      : undefined;
     return {
       id: String(banner.id),
       fileId: String(banner.fileId),
       imageUrl: banner.file.storageKey.startsWith("assets/about/")
         ? `/${banner.file.storageKey}`
         : `/uploads/${banner.file.storageKey}`,
+      ...(articleSlug ? { articleSlug } : {}),
       buttonText: banner.buttonText,
       linkUrl: banner.linkUrl,
       position: banner.position as BannerPositionValue,

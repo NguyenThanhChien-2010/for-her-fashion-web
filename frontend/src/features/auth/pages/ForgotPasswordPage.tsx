@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { HomeHeader } from "@/features/home/components/HomeHeader";
@@ -22,6 +23,13 @@ export function ForgotPasswordPage() {
     defaultValues: { email: "" },
   });
   const mutation = useMutation({ mutationFn: requestPasswordReset });
+  const { isSuccess, reset } = mutation;
+
+  useEffect(() => {
+    if (!isSuccess) return;
+    const timer = window.setTimeout(reset, 3000);
+    return () => window.clearTimeout(timer);
+  }, [isSuccess, reset]);
 
   const handleSubmit = form.handleSubmit((values) => {
     mutation.reset();
@@ -32,7 +40,7 @@ export function ForgotPasswordPage() {
     <div className="min-h-screen bg-white text-neutral-800">
       <a href="#forgot-password-content" className="skip-link">Đi đến nội dung chính</a>
       <div className="min-h-screen bg-white">
-        <HomeHeader breadcrumb="Quên mật khẩu" />
+        <HomeHeader />
         <main id="forgot-password-content" className="forgot-password-main site-shell site-gutter">
           <section className="forgot-password-card" aria-labelledby="forgot-password-title">
             <div className="forgot-password-heading">
@@ -70,9 +78,20 @@ export function ForgotPasswordPage() {
                 </label>
               </div>
 
-              <div aria-live="polite">
+              <div className="auth-width" aria-live="polite" aria-atomic="true">
                 {mutation.isError && <p className="auth-alert auth-alert--error">{getAuthErrorMessage(mutation.error)}</p>}
-                {mutation.isSuccess && <p className="auth-alert auth-alert--success">{mutation.data.message}</p>}
+                {isSuccess && (
+                  <div role="status" className="mt-3 flex items-start gap-2.5 rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2.5 text-[13px] leading-5 text-emerald-900">
+                    <svg aria-hidden="true" className="size-5 shrink-0 text-emerald-700" viewBox="0 0 20 20" fill="none">
+                      <circle cx="10" cy="10" r="9" fill="currentColor" />
+                      <path d="m6 10 2.5 2.5L14 7" stroke="white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <div>
+                      <p className="font-bold">Đã nhận yêu cầu đặt lại mật khẩu</p>
+                      <p className="mt-0.5">Hãy kiểm tra hộp thư đến và thư rác để tìm liên kết đặt lại mật khẩu.</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button type="submit" className="forgot-password-submit" disabled={mutation.isPending}>

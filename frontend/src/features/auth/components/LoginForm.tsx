@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getAuthErrorMessage, login } from "../api/auth.api";
@@ -10,6 +11,14 @@ import { PasswordField } from "./PasswordField";
 export function LoginForm({ onRegister }: { onRegister: () => void }) {
   const navigate = useNavigate();
   const location = useLocation();
+  useEffect(() => {
+    if (!location.state?.passwordReset) return;
+    const timer = window.setTimeout(() => {
+      navigate(location, { replace: true, state: { ...location.state, passwordReset: false } });
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [location, navigate]);
+
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { identifier: "", password: "", rememberMe: false },
@@ -52,6 +61,11 @@ export function LoginForm({ onRegister }: { onRegister: () => void }) {
         </p>
       </div>
 
+      {location.state?.passwordReset && (
+        <p role="status" className="auth-alert auth-alert--success auth-width mb-4">
+          Đã đặt lại mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.
+        </p>
+      )}
       <div className="auth-fields space-y-3.5">
         <label htmlFor="login-identifier" className="auth-field">
           <span className="auth-control">

@@ -66,32 +66,35 @@
     scroll-snap-align: start;
   }
 
-  .collection-carousel {
+  .blog-carousel {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: calc((100% - 0.75rem) / 2);
+    grid-auto-columns: 100%;
     gap: 0.75rem;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-behavior: smooth;
+    overflow-x: hidden;
     scroll-snap-type: inline mandatory;
-    scrollbar-width: none;
-    cursor: grab;
-    touch-action: pan-y;
     user-select: none;
   }
 
-  .collection-carousel::-webkit-scrollbar {
-    display: none;
-  }
-
-  .collection-carousel > * {
+  .blog-carousel > * {
     scroll-snap-align: start;
   }
 
-  .collection-carousel--dragging {
-    scroll-behavior: auto;
+  .blog-carousel[data-draggable="true"] {
+    cursor: grab;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .blog-carousel > a {
+    cursor: pointer;
+  }
+
+  .blog-carousel[data-dragging="true"] {
     scroll-snap-type: none;
+  }
+
+  .blog-carousel[data-dragging="true"],
+  .blog-carousel[data-dragging="true"] > * {
     cursor: grabbing;
   }
 
@@ -173,7 +176,71 @@
   }
 }
 
+@media (width < 768px) {
+  :where(#new-arrivals, #collections, #design-dresses) .outline-button {
+    min-width: 132px;
+    min-height: 40px;
+    padding: 6px 18px;
+    font-size: 12px;
+    border-width: 1px;
+    border-radius: 0 16px;
+    box-shadow: 4px 4px 0 #d4d4d4;
+  }
+
+  .carousel-arrow {
+    border: 0;
+    background-color: rgb(255 255 255 / 40%);
+    color: #171717;
+    opacity: 1;
+    transition: background-color 300ms ease;
+
+    &:enabled:is(:hover, :focus-visible, :active) {
+      background-color: rgb(255 255 255 / 85%);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+    }
+
+    width: 32px;
+    height: 32px;
+    box-shadow: 0 4px 18px rgb(0 0 0 / 14%);
+    backdrop-filter: blur(4px);
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  .product-carousel {
+    grid-template-rows: repeat(6, auto);
+    row-gap: 0;
+  }
+
+  .product-ribbon {
+    font-size: 10px;
+  }
+}
+
 @media (min-width: 768px) {
+  :is(#new-arrivals, #collections, #office-outfits, #design-dresses) .product-carousel-arrow {
+    border: 0;
+    background-color: rgb(255 255 255 / 40%);
+    color: #171717;
+    opacity: 1;
+    transition: background-color 300ms ease;
+
+    &:enabled:is(:hover, :focus-visible, :active) {
+      background-color: rgb(255 255 255 / 85%);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+
+
   .product-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2.25rem 1.25rem;
@@ -189,7 +256,7 @@
     gap: 1rem;
   }
 
-  .collection-carousel {
+  .blog-carousel {
     grid-auto-columns: calc((100% - 1.25rem) / 2);
     gap: 1.25rem;
   }
