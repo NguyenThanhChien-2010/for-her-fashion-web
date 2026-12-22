@@ -117,7 +117,7 @@ export class OrderPersistenceService {
     };
 
     try {
-      return await tx.order.create({
+      const order = await tx.order.create({
         data: {
           ...data,
           statusHistory: {
@@ -126,6 +126,19 @@ export class OrderPersistenceService {
         },
         include: orderPersistenceInclude,
       });
+      const amount = placement.financial.totalAmount.toLocaleString("vi-VN");
+      await tx.adminNotification.create({
+        data: {
+          type: "ORDER_CREATED",
+          title: "Đơn hàng mới",
+          message: `Đơn ${data.paymentMethod} · ${amount} đ`,
+          refType: "ORDER",
+          refId: String(order.id),
+          actionUrl: `/admin/orders/${order.id}`,
+          dedupeKey: `order-created:${order.id}`,
+        },
+      });
+      return order;
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         const field = identifyUniqueConflict(error);

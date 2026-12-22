@@ -4,6 +4,7 @@ import type {
   ForgotPasswordFormValues,
   LoginFormValues,
   RegisterFormValues,
+  ResetPasswordValues,
 } from "../model/auth.schemas";
 import type { AuthAccount } from "../model/auth.session";
 
@@ -61,6 +62,21 @@ export async function requestPasswordReset(payload: ForgotPasswordFormValues): P
   const response = await httpClient.post<ActionResult | ApiEnvelope<ActionResult>>(
     "/auth/password/forgot",
     payload,
+  );
+  return unwrap(response.data);
+}
+
+export async function checkPasswordReset(token: string, signal: AbortSignal) {
+  type Result = { valid: boolean };
+  const response = await httpClient.post<Result | ApiEnvelope<Result>>(
+    "/auth/password/reset/check", { token }, { signal },
+  );
+  return unwrap(response.data).valid;
+}
+
+export async function resetPassword(token: string, values: ResetPasswordValues) {
+  const response = await httpClient.post<ActionResult | ApiEnvelope<ActionResult>>(
+    "/auth/password/reset", { token, ...values },
   );
   return unwrap(response.data);
 }

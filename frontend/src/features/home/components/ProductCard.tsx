@@ -12,18 +12,17 @@ import { BagIcon, HeartIcon } from "./home.icons";
 const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
 interface ProductCardProps {
+  readonly wishlist?: boolean;
   readonly product: Omit<HomeProduct, "baseCode" | "categoryId" | "isWishlisted" | "variants"> & { variants?: HomeProduct["variants"] };
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, wishlist = false }: ProductCardProps) {
   const [sizePickerOpen, setSizePickerOpen] = useState(false);
   const [cartDialogOpen, setCartDialogOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [selectedColorId, setSelectedColorId] = useState<string | null>(null);
   const sizePickerRef = useRef<HTMLDivElement>(null);
   const { canShop, addCartItem, cartError, wishlisted, toggleFavorite, favoritePending } = useCartAccess(product.id);
-  const activeColorId = selectedColorId ?? product.images[0]?.colorId ?? product.colors[0]?.id;
-  const primaryImage = (product.images.find((image) => image.colorId === activeColorId) ?? product.images[0])?.url;
   const isDiscounted =
     product.discountPercent > 0 && product.salePrice < product.price;
   // Wishlist items include color availability but no size or variant IDs.
@@ -33,6 +32,30 @@ export function ProductCard({ product }: ProductCardProps) {
     queryFn: async () => (await httpClient.get<{data: HomeProduct}>("/products/" + product.id)).data.data,
   });
   const variants = product.variants ?? detail.data?.variants;
+  const imageColorOrder = new Map<string, number>();
+  for (const image of product.images) {
+    if (image.colorId && !imageColorOrder.has(image.colorId)) {
+      imageColorOrder.set(image.colorId, imageColorOrder.size);
+    }
+  }
+  const displayColors = [...product.colors]
+    .sort((left, right) => (imageColorOrder.get(left.id) ?? Infinity) - (imageColorOrder.get(right.id) ?? Infinity))
+    .map((color) => ({
+    ...color,
+    ...resolveProductColor(product.name, color),
+  }));
+
+  const firstAvailable = displayColors.find((color) =>
+    variants
+      ? variants.some((variant) => variant.colorId === color.id && variant.available && variant.sizeCode.trim())
+      : color.available,
+  );
+  const activeColorId = selectedColorId ?? firstAvailable?.id ?? displayColors[0]?.id ?? product.images[0]?.colorId;
+  const primaryImage = (product.images.find((image) => image.colorId === activeColorId) ?? product.images[0])?.url;
+  // Keep the selected swatch visible even if the first four colors are sold out.
+  const visibleColors = firstAvailable && displayColors.indexOf(firstAvailable) >= 4
+    ? [...displayColors.slice(0, 3), firstAvailable]
+    : displayColors.slice(0, 4);
   const availableVariants = (variants ?? []).filter(
     (variant) => variant.available && (!activeColorId || variant.colorId === activeColorId),
   );
@@ -53,19 +76,6 @@ export function ProductCard({ product }: ProductCardProps) {
   const soldOut = variants ? availableSizes.length === 0
     : !product.colors.some(color => color.id === activeColorId && color.available);
   const label = product.isNew ? "NEW" : product.isBestSeller ? "BEST SELLER" : null;
-  const imageColorOrder = new Map<string, number>();
-  for (const image of product.images) {
-    if (image.colorId && !imageColorOrder.has(image.colorId)) {
-      imageColorOrder.set(image.colorId, imageColorOrder.size);
-    }
-  }
-  const displayColors = [...product.colors]
-    .sort((left, right) => (imageColorOrder.get(left.id) ?? Infinity) - (imageColorOrder.get(right.id) ?? Infinity))
-    .map((color) => ({
-    ...color,
-    ...resolveProductColor(product.name, color),
-  }));
-
   useEffect(() => {
     if (!sizePickerOpen) return;
 
@@ -100,7 +110,7 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <article className="group min-w-0">
+    <article className={wishlist ? "group min-w-0 mt-8 grid row-span-6 grid-rows-subgrid" : "group min-w-0 max-md:grid max-md:row-span-6 max-md:grid-rows-subgrid"}>
       <div className="relative bg-[#f3f1ed]">
         <a
           href={`/products/${product.slug}`}
@@ -125,7 +135,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <button
           type="button"
-          className={`absolute right-2 top-2 flex size-10 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors duration-500 hover:text-[#b31f29] ${wishlisted ? "text-[#b31f29]" : "text-neutral-700"}`}
+          className={`absolute right-2 top-2 flex size-10 max-md:size-8 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors duration-500 hover:text-[#b31f29] ${wishlisted ? "text-[#b31f29]" : "text-neutral-700"}`}
           aria-label={
             wishlisted
               ? `Bỏ yêu thích ${product.name}`
@@ -134,16 +144,16 @@ export function ProductCard({ product }: ProductCardProps) {
           aria-pressed={wishlisted}
           disabled={favoritePending} onClick={toggleFavorite}
         >
-          <HeartIcon className="size-5" filled={wishlisted} />
+          <HeartIcon className="size-5 max-md:size-4" filled={wishlisted} />
         </button>
       </div>
 
-      <div className="pt-3">
+      <div className={wishlist ? "grid row-span-4 grid-rows-subgrid pt-3" : "pt-3 max-md:pt-2 max-md:grid max-md:row-span-4 max-md:grid-rows-subgrid"}>
         <div
-          className="mb-3 flex min-h-6 items-center gap-1"
+          className="mb-3 max-md:mb-2 flex min-h-6 items-center gap-1"
           aria-label={`Màu sắc: ${displayColors.map((color) => color.name).join(", ")}`}
         >
-          {displayColors.slice(0, 4).map((color) => (
+          {visibleColors.map((color) => (
             <button
               type="button"
               key={color.id}
@@ -169,14 +179,14 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <a
           href={`/products/${product.slug}`}
-          className="line-clamp-2 min-h-6 text-[0.95rem] font-semibold leading-5 text-neutral-700 capitalize"
+          className={`line-clamp-2 font-semibold text-neutral-700 capitalize ${wishlist ? "text-[clamp(0.8125rem,calc(var(--card-width)*0.054),0.95rem)] leading-snug wrap-anywhere" : "md:min-h-6 md:text-[0.95rem] md:leading-5 text-[13px] leading-snug wrap-anywhere"}`}
         >
           {product.name}
         </a>
 
-        <div className="mt-2 min-h-8 tabular-nums">
+        <div className={`mt-1 tabular-nums ${wishlist ? "min-h-8" : "md:min-h-8 md:mt-2"}`}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <span className="text-[16px] font-bold text-neutral-950">
+            <span className={`font-bold text-neutral-950 ${wishlist ? "text-[clamp(0.875rem,calc(var(--card-width)*0.06),1rem)]" : "text-sm md:text-[16px]"}`}>
               {formatCurrency(product.salePrice)}
             </span>
             {isDiscounted && (
@@ -192,7 +202,7 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-[1fr_48px] gap-2">
+        <div className={`mt-3 grid gap-2 ${wishlist ? "grid-cols-[minmax(0,1fr)_clamp(40px,calc(var(--card-width)*0.22),48px)] [&>:first-child]:px-1 [&>:first-child]:text-center [&>:first-child]:text-[clamp(0.6875rem,calc(var(--card-width)*0.05),0.75rem)]" : "grid-cols-[minmax(0,1fr)_40px] md:grid-cols-[1fr_48px] max-md:[&>:first-child]:px-1 max-md:[&>:first-child]:text-[11px] max-md:[&>:first-child]:min-h-10 max-md:[&>div>button]:min-h-10 max-md:[&>div>button>svg]:size-5"}`}>
           {soldOut ? (
             <button type="button" disabled className="min-h-12 cursor-not-allowed border border-neutral-300 bg-neutral-200 px-3 text-xs font-bold uppercase tracking-wide text-neutral-400">
               Hết hàng

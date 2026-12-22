@@ -52,7 +52,7 @@ export function AoDaiFeature({ banners, products, categorySlug }: Readonly<AoDai
     >
       <h2
         id="ao-dai-title"
-        className="mb-6 text-center text-[1.35rem] font-extrabold uppercase tracking-[0.02em] sm:text-2xl"
+        className="mb-6 text-center text-[clamp(14px,4.4vw,20px)] font-extrabold uppercase tracking-[0.02em] text-balance sm:text-2xl"
       >
         For Her Fashion | Dấu ấn áo dài
       </h2>
@@ -86,7 +86,7 @@ export function AoDaiFeature({ banners, products, categorySlug }: Readonly<AoDai
               <CroppedBannerImage
                 banner={banner}
                 alt={`Dấu ấn áo dài For Her ${index + 1}`}
-                loading="lazy"
+                loading="eager"
               />
             );
             const className =

@@ -72,6 +72,7 @@
     .ao-dai-banner-carousel { grid-auto-columns: calc((100% - 12px) / 2); gap: 12px; }
   }
   @media (max-width: 639px) {
-    .ao-dai-banner-carousel { grid-auto-columns: 88%; gap: 10px; }
+    .ao-dai-banner-carousel { grid-auto-columns: 100%; gap: 10px; }
+    .ao-dai-banner-carousel > * { scroll-snap-stop: always; }
   }
 }

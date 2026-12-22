@@ -167,9 +167,8 @@
   .admin-nav-group-trigger--open {
     position: relative;
     z-index: 1;
-    border: 1px solid #dde1e5;
     background: #fff;
-    box-shadow: 0 5px 14px rgb(0 0 0 / 7%);
+    box-shadow: inset 0 0 0 1px #dde1e5, 0 5px 14px rgb(0 0 0 / 7%);
   }
   .admin-nav-group-trigger--open > svg {
     transform: rotate(90deg);
@@ -266,8 +265,8 @@
     outline: 2px solid #b31f29;
     outline-offset: 1px;
   }
-  .admin-nav-item--without-chevron {
-    grid-template-columns: 25px 1fr;
+  .admin-nav-item--without-chevron .admin-nav-label {
+    grid-column: 2 / -1;
   }
   .admin-nav-item:hover {
     background: #f7f7f7;

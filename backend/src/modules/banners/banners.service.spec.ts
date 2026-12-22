@@ -25,6 +25,24 @@ const bannerRow = {
 };
 
 describe("BannersService", () => {
+  it("links published blog images regardless of their display order", async () => {
+    const rows = ["other.png", "van-ha.png", "nang-tho.png", "diem-xuan.png", "van-an.png", "moc-tam.png", "cach-tao-dang-ao-dai.png"].map((originalName, index) => ({
+      ...bannerRow, id: index + 5, position: "HOME_BLOG",
+      file: { originalName, storageKey: `${index}.png` },
+    }));
+    const prisma = { banner: { findMany: jest.fn().mockResolvedValue(rows) } } as unknown as PrismaService;
+    const service = new BannersService(prisma, {} as IdempotencyService);
+    const [other, vanHa, nangTho, diemXuan, vanAn, mocTam, guide] = await service.listPublic({ position: "HOME_BLOG" });
+    expect(guide.articleSlug).toBe("cach-tao-dang-ao-dai");
+    expect(mocTam.articleSlug).toBe("moc-tam");
+    expect(vanAn.articleSlug).toBe("van-an");
+    expect(diemXuan.articleSlug).toBe("diem-xuan");
+    expect(nangTho.articleSlug).toBe("nang-tho");
+    expect(other.articleSlug).toBeUndefined();
+    expect(vanHa.articleSlug).toBe("van-ha");
+    expect(vanHa.linkUrl).toBeNull();
+  });
+
   it("lists existing About assets and new uploads in the same gallery", async () => {
     const rows = [
       { ...bannerRow, position: "ABOUT", file: { storageKey: "assets/about/for-her-team.png" } },
@@ -44,14 +62,18 @@ describe("BannersService", () => {
     const tx = {
       banner: {
         findUnique: jest.fn().mockResolvedValue(bannerRow),
-        update: jest.fn().mockResolvedValue({ ...bannerRow, position: "HOME_GALLERY", sortOrder: 4 }),
+        update: jest.fn().mockResolvedValue({ ...bannerRow, position: "HOME_BLOG", sortOrder: 4 }),
         findMany: jest.fn().mockResolvedValue([{ id: 2, sortOrder: 1 }]),
       },
       auditLog: { create: jest.fn() },
     };
     const prisma = { $transaction: (fn: (value: typeof tx) => unknown) => fn(tx) } as unknown as PrismaService;
     const service = new BannersService(prisma, {} as IdempotencyService);
-    await service.update("1", { position: "HOME_COLLECTION", sortOrder: 4 }, { id: "2", role: UserRole.ADMIN });
+    await service.update("1", { position: "HOME_BLOG", linkUrl: "/products", sortOrder: 4 }, { id: "2", role: UserRole.ADMIN });
+    expect(tx.banner.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 1 },
+      data: expect.objectContaining({ position: "HOME_BLOG", linkUrl: null }),
+    }));
     expect(tx.banner.update).toHaveBeenCalledWith({ where: { id: 2 }, data: { sortOrder: 0 } });
     expect(tx.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ action: "BANNER_REORDER", entityId: "2" }) }));
   });

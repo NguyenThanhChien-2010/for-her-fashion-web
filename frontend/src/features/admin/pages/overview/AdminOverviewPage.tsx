@@ -1,71 +1,232 @@
-const highlights = [
-  { name: "Áo dài Mộc Tâm", value: 18, width: "100%" },
-  { name: "Áo kiểu cổ đức", value: 14, width: "78%" },
-  { name: "Đầm thiết kế dáng A", value: 11, width: "61%" },
-  { name: "Chân váy xếp ly", value: 8, width: "44%" },
-  { name: "Áo bà ba", value: 6, width: "33%" },
-] as const;
+import { Icon, Stat } from "./Stat";
+import { TopProducts } from "./TopProducts";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { getAuthAccount } from "@/features/auth/model/auth.session";
+import { formatCurrency } from "@/shared/lib/formatCurrency";
+import { listOrders, orderStatuses } from "../../api/sales/orders.api";
+import { AdminSelect } from "../../components/shared/AdminSelect";
+import {
+  exportReport,
+  loadReport,
+  orderDate,
+  period,
+  shortDate,
+  todayVN,
+  type Report,
+} from "./overview";
+import { RevenueChart } from "./RevenueChart";
 
-const recentOrders = [
-  ["FH202611250001", "Nguyễn Phát Đạt", "850.000 đ", "Chờ xác nhận", "waiting"],
-  ["FH202611250002", "Nguyễn Thành Đạt", "1.410.500 đ", "Đang giao", "shipping"],
-  ["FH202611250003", "Lê Đức Quang Huy", "850.000 đ", "Chờ thanh toán", "payment"],
-] as const;
+const number = (n: number) =>
+  n.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
+
+function ReportPanels({ report }: Readonly<{ report: Report }>) {
+  const { products, statuses, total } = report;
+  return (
+    <>
+      {report.pending && (
+        <p role="status">Một số giao dịch trong hai kỳ đang chờ đối chiếu.</p>
+      )}
+      <div className="admin-stat-grid">
+        {report.cards.map((card, index) => (
+          <Stat
+            key={card.label}
+            card={card}
+            index={index}
+            unit={index === 0 ? "money" : index === 3 ? "rate" : "count"}
+            lowerIsBetter={index === 3}
+          />
+        ))}
+      </div>
+      <div className="admin-overview-grid">
+        <RevenueChart key={report.range.from} days={report.days} />
+        <TopProducts products={products} />
+      </div>
+      <article className="admin-panel ov-status">
+        <div className="ov-line">
+          <h2>Trạng thái đơn hàng</h2>
+          <span>{number(total)} đơn</span>
+        </div>
+        <div className="ov-strip" aria-hidden="true">
+          {statuses.map((s) => (
+            <span
+              key={s.status}
+              style={{ flex: s.count, background: s.color }}
+            />
+          ))}
+        </div>
+        <div className="ov-key">
+          {statuses.map((s) => (
+            <span key={s.status}>
+              <i style={{ background: s.color }} />
+              {s.label} <b>{s.count}</b> ({number((100 * s.count) / total)}%)
+            </span>
+          ))}
+        </div>
+        {!total && <p>Chưa có đơn hàng trong kỳ.</p>}
+      </article>
+    </>
+  );
+}
 
 export function AdminOverviewPage() {
+  const [days, setDays] = useState(30);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const account = getAuthAccount();
+  const admin = account?.role === "ADMIN";
+  const end = todayVN();
+  const { from, to } = period(end, days);
+  const report = useQuery({
+    queryKey: ["overview", account?.id, end, days],
+    queryFn: ({ signal }) => loadReport(end, days, signal),
+    enabled: admin,
+    staleTime: 60000,
+    retry: 1,
+  });
+  const recent = useQuery({
+    queryKey: ["overview-orders", account?.id, from, to],
+    queryFn: ({ signal }) =>
+      listOrders(
+        {
+          createdFrom: from,
+          createdTo: to,
+          sort: "NEWEST",
+          status: "",
+          paymentMethod: "",
+          syncStatus: "",
+          q: "",
+        },
+        1,
+        signal,
+      ),
+    staleTime: 60000,
+    retry: 1,
+  });
+  const orders = recent.data?.items.slice(0, 5) ?? [];
+  async function download() {
+    if (!report.data || !recent.data) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await exportReport(report.data, orders);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
   return (
-    <section className="admin-page">
-      <p className="admin-breadcrumb">For Her / Tổng quan</p>
-      <h1>Tổng quan</h1>
-      <p className="admin-period">1 - 30/11/2026 <span /> Báo cáo theo kỳ</p>
-
-      <div className="admin-stat-grid">
-        <article><small>Doanh thu ròng</small><strong>8.200.000 đ</strong><p>Đã giao − nhận hoàn</p></article>
-        <article><small>Giá trị đã giao</small><strong>10.000.000 đ</strong><p>Trong kỳ báo cáo</p></article>
-        <article><small>Giá trị nhận hoàn</small><strong>1.800.000 đ</strong><p>Trong kỳ báo cáo</p></article>
-        <article><small>Đơn đã giao</small><strong>24</strong><p>Đơn giao thành công</p></article>
-      </div>
-
-      <div className="admin-overview-grid">
-        <article className="admin-panel admin-chart-panel">
-          <h2>Giá trị giao và nhận hoàn</h2>
-          <p>1 – 30/11 <span /> Đơn vị: VNĐ</p>
-          <div className="admin-chart" aria-label="Biểu đồ giá trị giao và nhận hoàn">
-            {[58, 80, 65, 100, 44, 88, 65, 91, 125, 72].map((height, index) => (
-              <span className="admin-bar-group" key={`${height}-${index}`}>
-                <i style={{ height }} />
-                <b style={{ height: index % 3 === 1 ? 18 : index % 4 === 0 ? 8 : 0 }} />
-                <small>{17 + index}</small>
-              </span>
-            ))}
+    <section className="admin-page ov">
+      <header className="ov-line">
+        <div>
+          <h1>Tổng quan</h1>
+          <p>
+            {shortDate(from)} – {shortDate(to)}
+          </p>
+        </div>
+        <div className="ov-actions">
+          <div className="ov-period">
+            <Icon index={4} />
+            <AdminSelect
+              id="overview-period"
+              ariaLabel="Kỳ báo cáo"
+              value={String(days)}
+              options={[7, 14, 30, 90].map((n) => ({
+                value: String(n),
+                label: `${n} ngày qua`,
+              }))}
+              onChange={(value) => {
+                setDays(Number(value));
+                setFailed(false);
+              }}
+            />
           </div>
-          <div className="admin-chart-legend"><span className="delivered">Đã giao</span><span className="returned">Nhận hoàn</span></div>
-        </article>
-
-        <article className="admin-panel admin-highlights">
-          <h2>Sản phẩm nổi bật</h2>
-          <p>Top 5 sản phẩm</p>
-          {highlights.map((item) => (
-            <div className="admin-highlight" key={item.name}>
-              <span><strong>{item.name}</strong><b>{item.value}</b></span>
-              <i><b style={{ width: item.width }} /></i>
-            </div>
-          ))}
-        </article>
-      </div>
-
-      <h2 className="admin-section-title">Đơn hàng gần đây</h2>
-      <div className="admin-order-table-wrap">
-        <table className="admin-order-table">
-          <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Tổng tiền</th><th>Trạng thái</th></tr></thead>
-          <tbody>
-            {recentOrders.map(([code, customer, total, status, tone]) => (
-              <tr key={code}><td data-label="Mã đơn">{code}</td><td data-label="Khách hàng">{customer}</td><td data-label="Tổng tiền">{total}</td><td data-label="Trạng thái"><span className={`admin-status admin-status--${tone}`}>{status}</span></td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="admin-footnote">Doanh thu ròng không gồm phí vận chuyển.</p>
+          {admin && (
+            <button
+              disabled={saving || !report.isSuccess || !recent.isSuccess}
+              onClick={download}
+            >
+              <Icon index={5} />
+              {saving ? "Đang xuất…" : "Xuất Excel"}
+            </button>
+          )}
+        </div>
+      </header>
+      {failed && <p role="alert">Không thể xuất Excel. Vui lòng thử lại.</p>}
+      {admin && report.isPending && (
+        <div className="admin-panel ov-empty" role="status">
+          Đang tải báo cáo…
+        </div>
+      )}
+      {admin && report.isError && (
+        <p role="alert">
+          Không thể tải báo cáo.{" "}
+          <button onClick={() => report.refetch()}>Thử lại</button>
+        </p>
+      )}
+      {admin && report.isSuccess && <ReportPanels report={report.data} />}
+      <article className="admin-panel ov-recent">
+        <div className="ov-line">
+          <h2>Đơn hàng gần đây</h2>
+          <Link to={"/admin/orders?createdFrom=" + from + "&createdTo=" + to}>
+            Xem tất cả →
+          </Link>
+        </div>
+        {recent.isError && (
+          <p role="alert">
+            Không thể tải đơn hàng.{" "}
+            <button onClick={() => recent.refetch()}>Thử lại</button>
+          </p>
+        )}
+        {recent.isPending && <p role="status">Đang tải đơn hàng…</p>}
+        {recent.isSuccess && !orders.length && (
+          <div className="ov-empty">Chưa có đơn hàng trong kỳ.</div>
+        )}
+        {!!orders.length && (
+          <table>
+            <thead>
+              <tr>
+                {[
+                  "Mã đơn hàng",
+                  "Khách hàng",
+                  "Ngày đặt",
+                  "Trạng thái",
+                  "Tổng tiền",
+                ].map((t) => (
+                  <th key={t}>{t}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr key={o.id}>
+                  <td>
+                    <Link to={"/admin/orders/" + o.id}>
+                      {o.kiotOrderCode || o.code}
+                    </Link>
+                  </td>
+                  <td>{o.customerName}</td>
+                  <td>{orderDate(o)}</td>
+                  <td>
+                    <span data-status={o.status}>
+                      {orderStatuses[o.status] ?? o.status}
+                    </span>
+                  </td>
+                  <td>{formatCurrency(o.totalAmount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </article>
+      {admin && (
+        <p className="ov-note">
+          Doanh thu ròng không gồm phí vận chuyển. Tỷ lệ hoàn tính theo số sản
+          phẩm nhận hoàn trên số sản phẩm đã giao trong kỳ.
+        </p>
+      )}
     </section>
   );
 }

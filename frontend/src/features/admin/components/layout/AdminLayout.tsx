@@ -13,6 +13,8 @@ import {
   getAuthAccount,
 } from "@/features/auth/model/auth.session";
 
+import { paymentMenuItems } from "../../paymentMenu";
+
 interface AdminMenuItem {
   number: string;
   label: string;
@@ -26,7 +28,7 @@ const menuItems: AdminMenuItem[] = [
   { number: "3", label: "Sản phẩm & kho", to: "/admin/products" },
   { number: "4", label: "Khách hàng", to: "/admin/customers" },
   { number: "5", label: "Thanh toán & ưu đãi", to: "/admin/payments" },
-  { number: "6", label: "Vận hành & báo cáo", to: "/admin/reports" },
+  { number: "6", label: "Báo cáo kinh doanh", to: "/admin/reports" },
   { number: "7", label: "Quản lý banner", to: "/admin/banners" },
   { number: "8", label: "Quản lý tuyển dụng", to: "/admin/careers" },
 ];
@@ -55,9 +57,18 @@ const groups = [
   { number: "2", items: salesMenuItems },
   { number: "3", items: productMenuItems },
   { number: "4", items: customerMenuItems },
+  { number: "5", items: paymentMenuItems },
 ] as const;
 
 function SubmenuIcon({ type }: { type: (typeof groups)[number]["items"][number]["icon"] }) {
+  if (type === "transaction" || type === "refund" || type === "voucher") {
+    const paths = {
+      transaction: "M3 5h18v14H3z M3 10h18 M7 15h4",
+      refund: "M8 4 3 9l5 5 M3 9h12a5 5 0 0 1 0 10H9",
+      voucher: "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M9 15l6-6 M9 9h.1 M15 15h.1",
+    };
+    return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[type]} /></svg>;
+  }
   if (type === "order" || type === "tailoring" || type === "return") {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -218,7 +229,7 @@ export function AdminLayout() {
         </div>
 
         <nav className="admin-nav" aria-label="Điều hướng quản trị">
-          {menuItems.map((item) => {
+          {menuItems.filter(item => item.to !== "/admin/reports" || account.role === "ADMIN").map((item, index) => {
             const group = groups.find(({ number }) => number === item.number);
             if (group) {
               const expanded = openGroup === group.number;
@@ -265,12 +276,11 @@ export function AdminLayout() {
                 onClick={closeMobileMenu}
                 end={item.end}
                 className={({ isActive }) =>
-                  `admin-nav-item${["7", "8"].includes(item.number) ? " admin-nav-item--without-chevron" : ""}${isActive ? " admin-nav-item--active" : ""}`
+                  `admin-nav-item admin-nav-item--without-chevron${isActive ? " admin-nav-item--active" : ""}`
                 }
               >
-                <span className="admin-nav-number">{item.number}</span>
+                <span className="admin-nav-number">{index + 1}</span>
                 <span className="admin-nav-label">{item.label}</span>
-                {!["7", "8"].includes(item.number) && <ChevronIcon />}
               </NavLink>
             );
           })}

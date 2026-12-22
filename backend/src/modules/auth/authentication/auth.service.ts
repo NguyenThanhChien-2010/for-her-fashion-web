@@ -434,6 +434,20 @@ export class AuthService {
     return response;
   }
 
+  private async activeResetToken(token: string) {
+    const record = await this.prisma.authToken.findUnique({
+      where: { tokenHash: this.hashToken(token) },
+      select: { id: true, userId: true, type: true, usedAt: true, revokedAt: true, expiresAt: true },
+    });
+    return record?.type === AuthTokenType.RESET_PASSWORD &&
+      !record.usedAt && !record.revokedAt && record.expiresAt > new Date()
+      ? record : null;
+  }
+
+  async checkPasswordReset(token: string) {
+    return { valid: Boolean(await this.activeResetToken(token)) };
+  }
+
   async resetPassword(dto: ResetPasswordDto): Promise<ActionResult> {
     if (dto.password !== dto.passwordConfirmation) {
       throw new BadRequestException(
@@ -443,20 +457,12 @@ export class AuthService {
       );
     }
 
-    const record = await this.prisma.authToken.findUnique({
-      where: { tokenHash: this.hashToken(dto.token) },
-      select: { id: true, userId: true, type: true, usedAt: true, revokedAt: true, expiresAt: true },
-    });
-    if (
-      record?.type !== AuthTokenType.RESET_PASSWORD ||
-      record.usedAt ||
-      record.revokedAt ||
-      record.expiresAt <= new Date()
-    ) {
+    const record = await this.activeResetToken(dto.token);
+    if (!record) {
       throw new BadRequestException(
         apiErrorPayload(
           ErrorCode.BAD_REQUEST,
-          'Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
+          'Liên kết không hợp lệ, đã được sử dụng hoặc đã hết hạn.',
         ),
       );
     }
@@ -472,7 +478,7 @@ export class AuthService {
         throw new BadRequestException(
           apiErrorPayload(
             ErrorCode.BAD_REQUEST,
-            'Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
+            'Liên kết không hợp lệ, đã được sử dụng hoặc đã hết hạn.',
           ),
         );
       }

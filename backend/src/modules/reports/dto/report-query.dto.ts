@@ -8,6 +8,22 @@ import {
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+class OrderStatusCountDto {
+  @ApiProperty()
+  status!: string;
+
+  @ApiProperty()
+  count!: number;
+}
+
+export class ReportActivityResponseDto {
+  @ApiProperty()
+  newCustomers!: number;
+
+  @ApiProperty({ type: [OrderStatusCountDto] })
+  orders!: OrderStatusCountDto[];
+}
+
 export class ReportDateRangeQueryDto {
   @ApiProperty({
     format: 'date',

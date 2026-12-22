@@ -119,14 +119,14 @@ export async function fetchHomeData(): Promise<HomeData> {
   const aoDaiBanners = banners.filter(
     (banner) => banner.position === "HOME_AO_DAI",
   );
-  const collectionBanners = banners.filter(
-    (banner) => banner.position === "HOME_COLLECTION",
+  const blogBanners = banners.filter(
+    (banner) => banner.position === "HOME_BLOG",
   );
 
   return {
     heroBanners,
     aoDaiBanners,
-    collectionBanners,
+    blogBanners,
     newArrivals,
     aoDaiProducts,
     aoDaiCategorySlug: aoDaiCategory?.slug,

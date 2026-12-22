@@ -115,6 +115,9 @@
     border-bottom: 1px solid #ececec;
     padding: 18px 20px;
   }
+  .orders-sync-row {
+    align-items: center;
+  }
   .orders-count {
     border-radius: 30px;
     padding: 6px 12px;
@@ -211,13 +214,15 @@
     background: #eaf3ff;
     color: #235a97;
   }
-  .orders-badge[data-status="DELIVERED"] {
+  .orders-badge[data-status="DELIVERED"],
+  .orders-badge[data-sync="CONFIRMED"] {
     background: #e4faef;
     color: #087245;
   }
   .orders-badge:is(
     [data-status="CANCELLED"],
-    [data-status="DELIVERY_UNSUCCESSFUL"]
+    [data-status="DELIVERY_UNSUCCESSFUL"],
+    [data-sync="NEEDS_RECONCILIATION"]
   ) {
     background: #ffeded;
     color: #ad202d;

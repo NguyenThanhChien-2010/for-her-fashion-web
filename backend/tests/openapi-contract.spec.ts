@@ -344,18 +344,9 @@ describe("OpenAPI contract", () => {
     const type = contract.components.schemas.AdminNotificationType as {
       enum?: string[];
     };
-    expect(type.enum).toEqual(
-      expect.arrayContaining([
-        "ORDER_CREATED",
-        "ORDER_CANCELLED",
-        "PAYMENT_FAILED",
-        "TAILORING_REQUESTED",
-        "LOW_STOCK",
-        "OUT_OF_STOCK",
-        "KIOTVIET_SYNC_FAILED",
-        "EMAIL_DELIVERY_FAILED",
-      ]),
-    );
+    expect(type.enum).toEqual(["ORDER_CREATED", "TAILORING_REQUESTED"]);
+    expect(contract.paths["/admin/notifications"]).toBeUndefined();
+    expect(contract.paths["/admin/notification-templates"]).toBeUndefined();
   });
 
   it("documents the VNPay Sandbox payment and callback contract", () => {

@@ -1,0 +1,87 @@
+@layer components {
+  .vouchers-page .accounts-heading h1 {
+    font-size: 28px;
+  }
+  .vouchers-page .accounts-heading {
+    flex-wrap: wrap;
+  }
+  .vouchers-page .voucher-create {
+    background: #b31f29;
+    color: white;
+    border-color: #b31f29;
+    min-height: 44px;
+    opacity: 1;
+  }
+  .voucher-filters {
+    --order-filter-columns: minmax(160px, 1fr) minmax(205px, 1.1fr) auto;
+  }
+  .voucher-code {
+    color: #a51b27;
+    letter-spacing: 0.4px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+    max-width: 175px;
+    overflow-wrap: anywhere;
+    min-height: 36px;
+  }
+  .voucher-code:hover {
+    text-decoration: underline;
+  }
+  .voucher-actions {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .voucher-actions .orders-button {
+    padding-inline: 12px;
+  }
+  .voucher-actions .voucher-delete {
+    color: #b31f29;
+    border-color: #efc6ca;
+  }
+  .voucher-actions .voucher-delete:hover {
+    background: #b31f29;
+    color: white;
+  }
+  .vouchers-page .orders-badge[data-status="ACTIVE"] {
+    color: #087245;
+    background: #e4faef;
+  }
+  .vouchers-page .orders-badge[data-status="EXPIRED"] {
+    color: #a71b2a;
+    background: #fff0f1;
+  }
+  .vouchers-page .orders-badge[data-status="INACTIVE"] {
+    color: #545965;
+    background: #eeeef1;
+  }
+  .voucher-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .account-editor .voucher-enabled {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .account-editor .voucher-enabled input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: #b31f29;
+  }
+  @container workspace (width < 520px) {
+    .vouchers-page .accounts-heading h1 {
+      font-size: 24px;
+    }
+  }
+  @media (max-width: 600px) {
+    .voucher-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

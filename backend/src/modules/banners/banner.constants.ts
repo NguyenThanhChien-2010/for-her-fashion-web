@@ -1,7 +1,7 @@
 export const BANNER_POSITIONS = [
   'HOME_HERO',
   'HOME_AO_DAI',
-  'HOME_COLLECTION',
+  'HOME_BLOG',
   'ABOUT',
 ] as const;
 

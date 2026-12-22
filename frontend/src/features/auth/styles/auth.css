@@ -80,6 +80,11 @@
     transition: border-color 180ms ease, box-shadow 180ms ease;
   }
 
+  /* Keep iOS from zooming the page when a sign-in field receives focus. */
+  @media (width < 768px), (pointer: coarse) {
+    .auth-input { font-size: max(1rem, 16px); }
+  }
+
   .auth-input:focus {
     border-color: #525252;
     background: #fff;

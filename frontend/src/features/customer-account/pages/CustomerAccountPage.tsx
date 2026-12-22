@@ -82,8 +82,12 @@ export function CustomerAccountPage({ wishlist }: Readonly<{ wishlist?: ReactEle
           <section className="min-w-0 rounded-2xl border border-neutral-200 bg-white p-5 shadow-[0_10px_36px_rgba(25,20,18,0.04)] sm:p-7 data-[section=addresses]:flex data-[section=addresses]:flex-wrap data-[section=addresses]:items-center data-[section=addresses]:content-start data-[section=addresses]:gap-4 [&_#account-section-title]:capitalize" data-section={section} aria-labelledby="account-section-title">
             {section === "tailoring" ? (
               <TailoringHistory key={authAccount.id} userId={authAccount.id} title={sectionLabels.tailoring} titleId="account-section-title" />
+            ) : section === "orders" ? (
+              <h2 id="account-section-title" className="flex min-h-11 items-center text-xl font-bold sm:text-2xl">
+                {sectionLabels.orders}
+              </h2>
             ) : (
-              <h2 id="account-section-title" className={`text-xl font-bold sm:text-2xl ${section === "orders" ? "flex min-h-11 items-center" : ""}`}>{sectionLabels[section]}</h2>
+              <h2 id="account-section-title" className="text-xl font-bold sm:text-2xl">{sectionLabels[section]}</h2>
             )}
             {wishlist}
             {section === "profile" && <ProfilePanel query={accountQuery} />}

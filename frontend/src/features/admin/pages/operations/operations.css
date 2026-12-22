@@ -1,0 +1,206 @@
+@layer components {
+  .ops-filter {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+    align-items: end;
+    gap: 16px;
+  }
+  .ops-filter label,
+  .ops-filter > div {
+    position: relative;
+    display: grid;
+    min-width: 0;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .ops-filter input {
+    height: 44px;
+    min-width: 0;
+    width: 100%;
+    border: 1px solid #d5d5d5;
+    border-radius: 8px;
+    padding: 0 12px;
+    background: white;
+    font: inherit;
+  }
+  .ops-filter .ops-date-text {
+    padding-right: 44px;
+  }
+  .ops-calendar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+  }
+  .ops-calendar:focus-within {
+    outline: 2px solid var(--accent);
+  }
+  .ops-calendar input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  .ops-calendar input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .ops-filter [role="alert"] {
+    grid-column: 1/-1;
+    color: var(--accent);
+  }
+  .ops-filter .ov-actions > button {
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .ops-action,
+  .ops-pager button {
+    cursor: pointer;
+    border: 1px solid var(--edge);
+    padding: 0 18px;
+    height: 44px;
+    border-radius: 8px;
+    font-weight: 600;
+    background: white;
+  }
+  .ops-action {
+    background: #202129;
+    color: white;
+  }
+  .ops-action:hover {
+    background: #393a44;
+  }
+  .ops-note {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .ops-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 24px;
+    font-weight: 600;
+    color: #855200;
+    background: #fff6dc;
+    white-space: nowrap;
+  }
+  .ops-status:before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .ops-status[data-sync="CONFIRMED"] {
+    color: #087245;
+    background: #e4faef;
+  }
+  .ops-status[data-sync="NEEDS_RECONCILIATION"] {
+    color: #ad202d;
+    background: #ffeded;
+  }
+  .ops-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    margin-top: 20px;
+  }
+  .ops-table :is(td, th) {
+    padding: 15px 12px;
+    overflow-wrap: anywhere;
+  }
+  .ops-table th {
+    background: var(--subtle);
+    color: #555b68;
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .ops-table tbody tr {
+    border-bottom: 1px solid var(--edge);
+  }
+  .ops-table tbody tr:hover {
+    background: #fafafa;
+  }
+  .ops-table td:first-child {
+    font-weight: 600;
+  }
+  .ops-amounts :is(td, th):not(:first-child),
+  .ops-table :is(td, th):last-child {
+    text-align: right;
+  }
+  .ops-pager {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    margin-top: 20px;
+  }
+  .ops-pager button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .ops-pager button:enabled:hover {
+    color: var(--accent);
+    border-color: currentColor;
+  }
+  @container workspace (width < 850px) {
+    .ops .admin-overview-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ops-filter {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ops-filter > div:nth-child(3) {
+      grid-column: 1 / -1;
+    }
+    .ops-table thead {
+      display: none;
+    }
+    .ops-table tbody,
+    .ops-table tr {
+      display: grid;
+      gap: 12px;
+    }
+    .ops-table tr {
+      padding: 12px 0 18px;
+    }
+    .ops-table td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: right;
+      gap: 10px;
+      padding: 0;
+    }
+    .ops-table td[data-label]:before {
+      content: attr(data-label);
+      color: var(--muted);
+      text-align: left;
+    }
+  }
+  @container workspace (width < 480px) {
+    .ops-filter {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ops-pager {
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 12px;
+    }
+    .ops-pager button {
+      padding-inline: 8px;
+    }
+    .ops h1 {
+      font-size: 23px;
+    }
+  }
+}

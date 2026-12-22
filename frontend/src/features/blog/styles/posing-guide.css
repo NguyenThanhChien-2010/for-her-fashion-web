@@ -1,0 +1,29 @@
+.guide-photo { display: block; width: 100%; height: auto; }
+.posing-guide {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 32px 0 64px;
+  font-size: clamp(15px, 1.3vw, 16px);
+  line-height: 1.85;
+}
+.posing-guide > p:first-child { margin-top: 0; }
+.posing-guide h2 {
+  margin-top: 48px;
+  border-top: 1px solid var(--line);
+  padding-top: 36px;
+  font-size: clamp(28px, 3vw, 40px);
+}
+.posing-guide h3 {
+  margin-top: 36px;
+  font-size: clamp(18px, 2vw, 21px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.posing-guide p { margin-top: 16px; }
+.posing-guide .guide-photo { margin-top: 24px; }
+.guide-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 2vw, 24px);
+  align-items: start;
+}

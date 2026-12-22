@@ -4,7 +4,7 @@ const targets = [
   "main > section > h2",
   "main .product-carousel",
   "main .ao-dai-banner-carousel",
-  "main .collection-carousel",
+  "main .blog-carousel",
   "main .outline-button",
   "footer section",
 ].join(", ");

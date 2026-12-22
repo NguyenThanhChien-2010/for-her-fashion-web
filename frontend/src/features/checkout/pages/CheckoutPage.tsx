@@ -74,7 +74,7 @@ export function CheckoutPage() {
   const {search} = useLocation();
   const orderId = new URLSearchParams(search).get("orderId");
   return <>
-    <HomeHeader breadcrumb={orderId ? "Chi tiết đơn hàng" : "Thanh toán"} />
+    <HomeHeader breadcrumb={orderId ? "Kết quả thanh toán" : "Thanh toán"} />
     <main className="content-logo-axis site-shell site-gutter min-h-[55vh] pt-[21px] pb-10 sm:pb-14">
       {!customer ? <Link className="underline" to="/account" state={{cartReturnTo: "/checkout" + search}}>Đăng nhập để thanh toán</Link>
         : orderId ? <OrderReceipt key={customer + ":" + orderId} customer={customer} orderId={orderId} />

@@ -1,42 +1,31 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { AdminNotificationSeverity, AdminNotificationType } from '@prisma/client';
+import { AdminNotificationType } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 
-export enum NotificationReadStatus {
-  ALL = 'ALL',
-  READ = 'READ',
-  UNREAD = 'UNREAD',
+export const bellTypes = [
+  AdminNotificationType.ORDER_CREATED,
+  AdminNotificationType.TAILORING_REQUESTED,
+] as const;
+
+export class BellFilterDto {
+  @ApiPropertyOptional({ enum: [...bellTypes] })
+  @IsOptional()
+  @IsIn(bellTypes)
+  type?: (typeof bellTypes)[number];
 }
 
-export class AdminNotificationQueryDto {
-  @ApiPropertyOptional({ enum: AdminNotificationType })
+export class AdminNotificationQueryDto extends BellFilterDto {
+  @ApiPropertyOptional({ enum: ['UNREAD'] })
   @IsOptional()
-  @IsEnum(AdminNotificationType)
-  type?: AdminNotificationType;
+  @IsIn(['UNREAD'])
+  readStatus?: 'UNREAD';
 
-  @ApiPropertyOptional({ enum: AdminNotificationSeverity })
-  @IsOptional()
-  @IsEnum(AdminNotificationSeverity)
-  severity?: AdminNotificationSeverity;
-
-  @ApiPropertyOptional({ enum: NotificationReadStatus, default: NotificationReadStatus.ALL })
-  @IsOptional()
-  @IsEnum(NotificationReadStatus)
-  readStatus: NotificationReadStatus = NotificationReadStatus.ALL;
-
-  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @ApiPropertyOptional({ default: 10, minimum: 1, maximum: 10 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  page = 1;
-
-  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  limit = 20;
+  @Max(10)
+  limit?: number;
 }

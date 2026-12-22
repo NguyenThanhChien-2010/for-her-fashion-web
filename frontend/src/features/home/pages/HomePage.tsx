@@ -1,5 +1,5 @@
 import { AoDaiFeature } from "../components/AoDaiFeature";
-import { CollectionSection } from "../components/CollectionSection";
+import { BlogSection } from "../components/BlogSection";
 import { HeroBanner } from "../components/HeroBanner";
 import { HomeHeader } from "../components/HomeHeader";
 import { ProductSection } from "../components/ProductSection";
@@ -94,7 +94,7 @@ export function HomePage() {
                 categorySlug={home.dressCategorySlug}
                 compactTop
               />
-              <CollectionSection banners={home.collectionBanners} />
+              <BlogSection banners={home.blogBanners} />
             </>
           )}
         </main>

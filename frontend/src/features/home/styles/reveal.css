@@ -7,7 +7,7 @@
     animation: home-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
-  .home-reveal:where(.product-carousel, .ao-dai-banner-carousel, .collection-carousel) > * {
+  .home-reveal:where(.product-carousel, .ao-dai-banner-carousel, .blog-carousel) > * {
     animation: home-card-in 640ms cubic-bezier(0.22, 1, 0.36, 1) 240ms backwards;
 
     &:nth-child(1) { animation-delay: 0ms; }
