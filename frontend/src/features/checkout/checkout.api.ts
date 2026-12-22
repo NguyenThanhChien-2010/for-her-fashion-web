@@ -3,7 +3,7 @@ import { postOnce } from "@/features/cart/model/customer";
 import { httpClient } from "@/shared/api/httpClient";
 import type { ApiEnvelope } from "@/features/home/model/home.types";
 
-export type PaymentMethod = "VNPAY" | "MOMO" | "COD";
+export type PaymentMethod = "VNPAY" | "COD";
 export type Promotion = "NONE" | "MEMBER" | "BIRTHDAY" | "VOUCHER";
 type Benefits = Partial<Record<"MEMBER" | "BIRTHDAY", number>>;
 
@@ -31,7 +31,7 @@ interface Order {
   code: string;
   kiotOrderCode: string | null;
   syncStatus: string;
-  paymentMethod: PaymentMethod;
+  paymentMethod: PaymentMethod | "MOMO";
   paymentStatus: string;
   status: string;
   totalAmount: number;
@@ -68,9 +68,12 @@ export async function readOrder(id: string) {
 }
 
 export function startPayment(order: Order, key: string) {
-  const method = order.paymentMethod === "MOMO" ? "momo" : "vnpay";
+  if (order.paymentMethod === "COD") {
+    throw new Error("Phương thức này không hỗ trợ thanh toán trực tuyến.");
+  }
+  const gateway = order.paymentMethod === "MOMO" ? "momo" : "vnpay";
   return postOnce<{ paymentUrl: string | null; status: string; expiresAt: string }>(
-    "/orders/" + order.id + "/" + method + "-attempts", {}, key,
+    "/orders/" + order.id + "/" + gateway + "-attempts", {}, key,
   );
 }
 
@@ -83,4 +86,10 @@ export async function confirmDemoPayment(orderId: string, key: string) {
     "/orders/" + orderId + "/vnpay-test-confirm", { transactionNo: "DEMO-" + key }, "confirm-" + key,
   );
   return result.RspCode === "00";
+}
+
+export function switchOrderToCod(orderId: string, key: string) {
+  return postOnce<{ paymentMethod: string }>(
+    "/orders/" + encodeURIComponent(orderId) + "/switch-to-cod", {}, key,
+  );
 }
