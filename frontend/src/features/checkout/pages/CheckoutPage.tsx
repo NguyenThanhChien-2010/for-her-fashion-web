@@ -266,7 +266,6 @@ function CheckoutForm({context, customer, addresses = []}: Readonly<{
               <div className="mt-5 space-y-3">
                 {([
                   ["COD", "Thanh toán khi nhận hàng (COD)", "Thanh toán cho nhân viên giao hàng khi nhận đơn."],
-                  ["MOMO", "Ví MoMo", "Chuyển đến MoMo để hoàn tất thanh toán."],
                   ["VNPAY", "Thanh toán qua VNPay", "Thanh toán an toàn qua cổng VNPay."],
                 ] as const).map(([method, title, description]) => (
                   <label key={method} className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-md border p-3 transition-colors ${paymentMethod === method ? "border-neutral-900 bg-neutral-50" : "border-neutral-200 hover:border-neutral-400"}`}>

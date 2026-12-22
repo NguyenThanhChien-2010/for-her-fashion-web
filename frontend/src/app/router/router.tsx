@@ -30,6 +30,7 @@ import { AccountPage, ForgotPasswordPage, VerifyEmailPage } from "@/features/aut
 import { CareersPage } from "@/features/careers/pages/CareersPage";
 import { CartPage } from "@/features/cart/pages/CartPage";
 import { CheckoutPage } from "@/features/checkout/pages/CheckoutPage";
+import { PaymentResultPage } from "@/features/checkout/pages/PaymentResultPage";
 import { HomePage } from "@/features/home";
 import { PrivacyPolicyPage } from "@/features/policies/pages/PrivacyPolicyPage";
 import { WarrantyPolicyPage } from "@/features/policies/pages/WarrantyPolicyPage";
@@ -114,6 +115,10 @@ export const router = createBrowserRouter([
       {
         path: "/checkout",
         element: <CheckoutPage />,
+      },
+      {
+        path: "/payment-result",
+        element: <PaymentResultPage />,
       },
       {
         path: "/policies/privacy",
