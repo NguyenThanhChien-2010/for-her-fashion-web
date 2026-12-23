@@ -23,11 +23,11 @@ import {
   MomoAttemptRequestDto,
   MomoIpnDto,
   SwitchToCodDto,
-} from "../dto/momo-payment.dto";
+} from "./dto/momo-payment.dto";
 import {
   enqueueOrderPush,
   markAwaitingPaymentOrderAsPaid,
-} from "../payment-order-transition";
+} from "../shared/payment-order-transition";
 import {
   CreateMomoPaymentResult,
   MomoGatewayClient,

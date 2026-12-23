@@ -149,8 +149,17 @@ export class KiotVietOrderService {
     const snapshot = link.kiotvietOrderId
       ? await this.getById(link.kiotvietOrderId)
       : await this.getByCode(link.kiotvietCode!);
+    // KiotViet retail returns Vietnam wall time with up to seven fractional digits.
+    // Preserve explicit offsets and never substitute the current time for a missing date.
+    const modifiedDate = snapshot.modifiedDate
+      ?.replace(/(\.\d{3})\d{1,4}(?=Z$|[+-]\d{2}:\d{2}$|$)/, "$1")
+      .replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?)$/, "$1+07:00");
+    const cancellation = snapshot.status === 4 && snapshot.statusValue === "Đã hủy";
     return this.prisma.$transaction((tx) =>
-      this.orderStatus.apply(tx, orderId, branchId, snapshot),
+      this.orderStatus.apply(
+        tx, orderId, branchId, { ...snapshot, modifiedDate },
+        cancellation ? { kind: "CANCELLED", reason: "Đơn hàng đã được hủy trên KiotViet." } : undefined,
+      ),
     );
   }
 

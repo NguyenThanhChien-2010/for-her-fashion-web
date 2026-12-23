@@ -18,7 +18,7 @@ import { apiErrorPayload, ErrorCode } from "../../../common/errors/api-error";
 
 import { POSITIVE_INT32_ID_PATTERN } from "../../../common/validators/positive-int32-id";
 
-import { cartVariantSelect, toCartItem } from "../../cart/cart-item.mapper";
+import { cartVariantSelect, toCartItem } from "../../shopping/cart/cart-item.mapper";
 
 import { MAX_VND_AMOUNT } from "../../vouchers/voucher.rules";
 

@@ -13,6 +13,7 @@ import { RolesGuard } from '../../../common/guards/roles.guard';
 import { validationExceptionFactory } from '../../../common/errors/api-error';
 import { TransformResponseInterceptor } from '../../../common/interceptors/transform-response.interceptor';
 import { CustomerOrdersController } from './customer-orders.controller';
+import { RestartCheckoutService } from './restart-checkout.service';
 import { CustomerOrderListService } from './customer-order-list.service';
 import { CustomerOrderDetailService } from './customer-order-detail.service';
 import { CustomerOrderHistoryService } from './customer-order-history.service';
@@ -27,6 +28,7 @@ describe('M06 customer tracking HTTP boundary', () => {
   const list = jest.fn();
   const detail = jest.fn();
   const history = jest.fn();
+  const restart = jest.fn().mockResolvedValue({ id: '77' });
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -35,6 +37,7 @@ describe('M06 customer tracking HTTP boundary', () => {
         { provide: CustomerOrderListService, useValue: { list } },
         { provide: CustomerOrderDetailService, useValue: { detail } },
         { provide: CustomerOrderHistoryService, useValue: { history } },
+        { provide: RestartCheckoutService, useValue: { execute: restart } },
       ],
     }).compile();
     app = moduleRef.createNestApplication();
@@ -64,6 +67,15 @@ describe('M06 customer tracking HTTP boundary', () => {
     history.mockReset().mockResolvedValue(page);
   });
   afterAll(async () => { if (app) await app.close(); });
+
+  it('only restarts checkout for an authenticated customer and a valid order id', async () => {
+    const url = root + '/42/restart-checkout';
+    await request(app.getHttpServer()).post(url).set('x-test-role', 'STAFF').expect(403);
+    await request(app.getHttpServer()).post(root + '/0/restart-checkout').set('x-test-role', 'CUSTOMER').expect(400);
+    await request(app.getHttpServer()).post(url).set('x-test-role', 'CUSTOMER').expect(201);
+    expect(restart).toHaveBeenCalledTimes(1);
+    expect(restart).toHaveBeenCalledWith(7, 42);
+  });
   function get(path: string, role: UserRole | null = UserRole.CUSTOMER) {
     const req = request(app.getHttpServer()).get(path);
     if (role !== null) req.set('x-test-role', role);

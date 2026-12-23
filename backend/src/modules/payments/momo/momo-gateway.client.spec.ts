@@ -2,7 +2,7 @@ import "reflect-metadata";
 
 import { ConfigService } from "@nestjs/config";
 
-import { MomoPaymentChannel } from "../dto/momo-payment.dto";
+import { MomoPaymentChannel } from "./dto/momo-payment.dto";
 import { MomoGatewayClient } from "./momo-gateway.client";
 import { MomoSignatureService } from "./momo-signature.service";
 

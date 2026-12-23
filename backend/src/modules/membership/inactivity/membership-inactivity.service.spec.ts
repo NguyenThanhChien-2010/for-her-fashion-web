@@ -1,4 +1,4 @@
-import { defaultTierRules } from '../membership.rules';
+import { defaultTierRules } from '../shared/membership.rules';
 import { LoyaltyEntryType, Prisma } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';

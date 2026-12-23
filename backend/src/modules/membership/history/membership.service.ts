@@ -13,7 +13,7 @@ import { MembershipPolicyService } from '../policy/membership-policy.service';
 import type {
   AdminMembershipHistoryQueryDto,
   MembershipPageDto,
-} from '../dto/membership.dto';
+} from '../shared/dto/membership.dto';
 import {
   birthdayEventPrefix,
   discountRates,
@@ -22,11 +22,11 @@ import {
   tierCode,
   tierNames,
   vietnamDateStart,
-} from '../membership.rules';
+} from '../shared/membership.rules';
 import type {
   MembershipHistoryType,
   MembershipSyncStatus,
-} from '../membership.rules';
+} from '../shared/membership.rules';
 
 const birthdayEvents: Prisma.LoyaltyEntryWhereInput = {
   sourceEventKey: { startsWith: birthdayEventPrefix },

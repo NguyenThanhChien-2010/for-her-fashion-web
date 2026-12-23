@@ -84,7 +84,7 @@ export function CustomerAccountPage({ wishlist }: Readonly<{ wishlist?: ReactEle
               <TailoringHistory key={authAccount.id} userId={authAccount.id} title={sectionLabels.tailoring} titleId="account-section-title" />
             ) : section === "orders" ? (
               <h2 id="account-section-title" className="flex min-h-11 items-center text-xl font-bold sm:text-2xl">
-                {sectionLabels.orders}
+                {params.get("orderId") ? "Chi tiết đơn hàng" : sectionLabels.orders}
               </h2>
             ) : (
               <h2 id="account-section-title" className="text-xl font-bold sm:text-2xl">{sectionLabels[section]}</h2>

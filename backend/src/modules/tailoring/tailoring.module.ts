@@ -4,8 +4,8 @@ import { KiotVietClientModule } from "../kiotviet/client/kiotviet-client.module"
 import { AdminTailoringController } from "./admin/admin-tailoring.controller";
 import { CustomerTailoringController } from "./customer/customer-tailoring.controller";
 import { TailoringService } from "./services/tailoring.service";
-import { TailoringPriceController } from "./tailoring-price.controller";
-import { TailoringVideoController } from "./tailoring-video.controller";
+import { TailoringPriceController } from "./pricing/tailoring-price.controller";
+import { TailoringVideoController } from "./video/tailoring-video.controller";
 
 @Module({
   imports: [KiotVietClientModule],

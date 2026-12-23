@@ -38,6 +38,7 @@ import { AdminInventoryController } from './admin/admin-inventory.controller';
   ],
 
   exports: [
+    PendingInventoryEffectService,
     InventoryService,
     OrderInventoryService,
     ReturnInventoryService,

@@ -2,6 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } fro
 import { ConfigService } from "@nestjs/config";
 import { Prisma, SyncState } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
+import { PendingInventoryEffectService } from "../../inventory/reconciliation/pending-inventory-effect.service";
 import { KiotVietCatalogService } from "../catalog/kiotviet-catalog.service";
 import { KiotVietApiError } from "../client/kiotviet-api.error";
 import type { KiotVietProduct } from "../kiotviet.types";
@@ -26,6 +27,7 @@ export class KiotVietInventorySyncService implements OnApplicationBootstrap, OnA
     private readonly prisma: PrismaService,
     private readonly catalog: KiotVietCatalogService,
     private readonly config: ConfigService,
+    private readonly effects: PendingInventoryEffectService,
   ) {}
 
   onApplicationBootstrap() {
@@ -116,7 +118,13 @@ export class KiotVietInventorySyncService implements OnApplicationBootstrap, OnA
         where: { id: variantId },
         select: {
           ...selection, inventory: true,
-          pendingEffects: { where: { OR: [{ releasedAt: null }, { status: { not: "CONFIRMED" } }] }, take: 1 },
+          pendingEffects: {
+            where: { OR: [{ releasedAt: null }, { status: { not: "CONFIRMED" } }] },
+            include: { order: { select: {
+              status: true, deliveryStatus: true, kiotvietLink: true,
+              items: { where: { variantId }, select: { sku: true, quantity: true } },
+            } } },
+          },
           adjustments: { where: { status: { not: "CONFIRMED" } }, take: 1 },
         },
       });
@@ -127,8 +135,31 @@ export class KiotVietInventorySyncService implements OnApplicationBootstrap, OnA
       const previous = live.inventory;
       if (previous?.version !== variant.inventory?.version || previous?.syncStatus === SyncState.NEEDS_RECONCILIATION ||
           (previous?.lastConfirmedAt && previous.lastConfirmedAt >= observedAt)) return;
-      // A stock snapshot cannot prove that an order or return was acknowledged.
-      if (live.pendingEffects.length || live.adjustments.length) return;
+      if (live.adjustments.length) return;
+      // Only a verified cancellation followed by a fresh branch snapshot can
+      // settle an order deduction. Never clear unrelated holds from a stock count.
+      const cancellations = [];
+      for (const effect of live.pendingEffects) {
+        const order = effect.order;
+        const link = order?.kiotvietLink;
+        if (!previous || live.kiotvietVariantId !== sourceId || live.sku !== sku ||
+            !previous.sourceVersion?.startsWith(`kiot:${branchId}:${sourceId}:`) ||
+            effect.status !== "PENDING" || effect.releasedAt || !effect.orderId || effect.delta >= 0 ||
+            effect.operationKey !== `M03-ORDER-${effect.orderId}-SKU-${variantId}-DEDUCT` ||
+            order?.status !== "CANCELLED" || order.deliveryStatus !== "NOT_SHIPPED" ||
+            !link?.kiotvietOrderId || link.lastKvStatus !== "Đã hủy" || !link.lastSourceModifiedAt ||
+            !link.lastSyncedAt || link.lastSyncedAt >= observedAt ||
+            order.items.some(item => item.sku !== sku) ||
+            order.items.reduce((sum, item) => sum + item.quantity, 0) !== -effect.delta) return;
+        cancellations.push({ effect, orderId: effect.orderId, document: link.kiotvietOrderId,
+          acknowledgedAt: link.lastSourceModifiedAt });
+      }
+      for (const { effect, document, acknowledgedAt } of cancellations) {
+        await this.effects.releaseConfirmed(tx, {
+          variantId, operationKey: effect.operationKey, expectedVersion: effect.version,
+          sourceDocumentId: document, acknowledgedAt,
+        });
+      }
       if (!live.kiotvietVariantId || live.sku !== sku) {
         await tx.productVariant.update({
           where: { id: variantId },
@@ -141,7 +172,7 @@ export class KiotVietInventorySyncService implements OnApplicationBootstrap, OnA
         } });
       }
       const sourceVersion = `kiot:${branchId}:${sourceId}:${observedAt.getTime()}`;
-      if (previous?.syncStatus === SyncState.CONFIRMED && previous.quantity === stock.quantity &&
+      if (!cancellations.length && previous?.syncStatus === SyncState.CONFIRMED && previous.quantity === stock.quantity &&
           previous.sourceQuantity === stock.sourceQuantity && previous.sourceVersion?.startsWith(`kiot:${branchId}:${sourceId}:`)) {
         await tx.inventory.update({ where: { variantId }, data: { lastConfirmedAt: observedAt } });
         return;
@@ -152,7 +183,16 @@ export class KiotVietInventorySyncService implements OnApplicationBootstrap, OnA
         update: { ...data, version: { increment: 1 } },
       });
       const delta = stock.quantity - (previous?.quantity ?? 0);
-      if (delta !== 0) await tx.inventoryMovement.create({
+      // Record the actual change only. The source quantity already includes released stock.
+      if (cancellations.length && delta === cancellations.reduce((sum, c) => sum - c.effect.delta, 0)) {
+        for (const { effect, orderId, document } of cancellations) {
+          await tx.inventoryMovement.create({ data: {
+            variantId, delta: -effect.delta, inventoryVersion: saved.version, reason: "ORDER_CANCELLED",
+            refType: "ORDER", refId: orderId, sourceDocumentId: document,
+            operationKey: `M03-ORDER-${orderId}-SKU-${variantId}-RELEASE`,
+          } });
+        }
+      } else if (delta !== 0) await tx.inventoryMovement.create({
         data: {
           variantId, delta, inventoryVersion: saved.version, reason: "KIOTVIET_SYNC",
           refType: "KIOTVIET_PRODUCT", sourceDocumentId: sourceId,

@@ -9,9 +9,9 @@ import {
   MembershipAccountParamsDto,
   MembershipPageDto,
   MembershipPolicyUpdateDto,
-} from '../dto/membership.dto';
+} from '../shared/dto/membership.dto';
 import { MembershipPolicyService } from '../policy/membership-policy.service';
-import type { MembershipPolicyView } from '../membership.rules';
+import type { MembershipPolicyView } from '../shared/membership.rules';
 import { MembershipService } from '../history/membership.service';
 
 function toMembershipPolicyResponse({

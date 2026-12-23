@@ -8,7 +8,7 @@ import { Prisma } from "@prisma/client";
 
 import { apiErrorPayload, ErrorCode } from "../../../common/errors/api-error";
 import { PrismaService } from "../../prisma/prisma.service";
-import type { MembershipPolicyUpdateDto } from "../dto/membership.dto";
+import type { MembershipPolicyUpdateDto } from "../shared/dto/membership.dto";
 import {
   defaultTierRules,
   initialPolicy,
@@ -16,11 +16,11 @@ import {
   maxMembershipThreshold,
   rankedTiers,
   tierNames,
-} from "../membership.rules";
+} from "../shared/membership.rules";
 import type {
   MembershipPolicyView,
   MembershipTierRule,
-} from "../membership.rules";
+} from "../shared/membership.rules";
 
 type TierRuleFields = Partial<Record<keyof MembershipTierRule, unknown>>;
 

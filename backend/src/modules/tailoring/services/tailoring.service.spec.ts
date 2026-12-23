@@ -5,7 +5,7 @@ import type { AuthenticatedUser } from "../../../common/decorators/current-user.
 import type { IdempotencyService } from "../../../common/services/idempotency.service";
 import type { KiotVietClient } from "../../kiotviet/client/kiotviet-client.service";
 import type { PrismaService } from "../../prisma/prisma.service";
-import { toTailoringDetailsJson } from "../mappers/tailoring.mapper";
+import { toTailoringDetailsJson } from "../shared/mappers/tailoring.mapper";
 import { TailoringService } from "./tailoring.service";
 
 const actor = {

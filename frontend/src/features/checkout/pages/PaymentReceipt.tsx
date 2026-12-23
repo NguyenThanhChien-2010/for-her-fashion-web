@@ -65,7 +65,7 @@ export function PaymentReceipt({ code, total, syncing, method, state, demoMode, 
       <h1 data-compact={showSecondaryLinks} className="mt-[17px] mb-2.5 text-[26px] data-[compact=true]:max-sm:text-[23px] leading-[1.3] font-bold tracking-[-.035em] sm:leading-[1.3] sm:text-[32px]">
         {heading}
       </h1>
-      <p className="px-3 text-sm leading-[1.7] text-[#585858] sm:px-0">
+      <p className={`px-3 text-sm leading-[1.7] text-[#585858] sm:px-0 ${state === "pending" && !demoMode ? "sm:text-[13px] text-balance" : ""}`}>
         {{
           cancelled: children ? "Bạn có thể thử lại hoặc đổi sang thanh toán khi nhận hàng." : "Vui lòng xem chi tiết đơn hàng để kiểm tra trạng thái hiện tại.",
           verifying: <>FOR HER đang kiểm tra giao dịch với {method}.<br />Vui lòng không thanh toán lại để tránh bị trừ tiền hai lần.</>,
@@ -98,7 +98,7 @@ export function PaymentReceipt({ code, total, syncing, method, state, demoMode, 
         </dl>
       </section>
       {children}
-      {demoMode ? null : showSecondaryLinks ? (
+      {demoMode || state === "pending" ? null : showSecondaryLinks ? (
         <nav aria-label="Liên kết đơn hàng" className="mt-[26px] flex flex-wrap justify-center gap-6 text-[13px] font-semibold underline underline-offset-4">
           <Link to="/account?section=orders">Xem chi tiết đơn</Link>
           <Link to="/products">Tiếp tục mua sắm</Link>

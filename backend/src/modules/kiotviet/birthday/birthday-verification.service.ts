@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
-import { membershipSyncStatus } from '../../membership/membership.rules';
+import { membershipSyncStatus } from '../../membership/shared/membership.rules';
 import { KiotVietClient } from '../client/kiotviet-client.service';
 import { KIOT_ENDPOINTS } from '../kiotviet.constants';
 import type { KiotVietPage } from '../kiotviet.types';

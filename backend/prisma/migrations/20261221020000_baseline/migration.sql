@@ -1692,3 +1692,16 @@ ALTER TABLE member_profiles
 
 -- 20261221010000_product_image_code
 ALTER TABLE `product_images` ADD COLUMN `imageCode` VARCHAR(80) NULL;
+
+-- 20261222010000_home_blog
+ALTER TABLE `banners`
+  MODIFY `position` ENUM('HOME_HERO', 'HOME_AO_DAI', 'HOME_COLLECTION', 'ABOUT', 'HOME_BLOG') NOT NULL;
+
+UPDATE `banners` SET `position` = 'HOME_BLOG' WHERE `position` = 'HOME_COLLECTION';
+
+ALTER TABLE `banners`
+  MODIFY `position` ENUM('HOME_HERO', 'HOME_AO_DAI', 'HOME_BLOG', 'ABOUT') NOT NULL;
+
+-- 20261222020000_remove_blog_banner_links
+UPDATE `banners` SET `linkUrl` = NULL
+WHERE `position` = 'HOME_BLOG' AND `linkUrl` IS NOT NULL;

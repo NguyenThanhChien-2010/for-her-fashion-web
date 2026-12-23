@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { isAxiosError } from "axios";
-import { getAccessToken, getAuthAccount } from "@/features/auth/model/auth.session";
+import { getAccessToken, getAuthAccount, subscribeAuthSession } from "@/features/auth/model/auth.session";
 import { httpClient } from "@/shared/api/httpClient";
 import type { ApiEnvelope } from "@/features/home/model/home.types";
 
@@ -9,17 +9,8 @@ function customerId() {
   return getAccessToken() && account?.role === "CUSTOMER" ? account.id : null;
 }
 
-function subscribe(update: () => void) {
-  window.addEventListener("storage", update);
-  window.addEventListener("forher-session", update);
-  return () => {
-    window.removeEventListener("storage", update);
-    window.removeEventListener("forher-session", update);
-  };
-}
-
 export function useCustomerId() {
-  return useSyncExternalStore(subscribe, customerId);
+  return useSyncExternalStore(subscribeAuthSession, customerId);
 }
 
 export function shopError(error: unknown) {

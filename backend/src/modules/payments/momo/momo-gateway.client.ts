@@ -5,7 +5,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
-import { MomoIpnDto, MomoPaymentChannel } from "../dto/momo-payment.dto";
+import { MomoIpnDto, MomoPaymentChannel } from "./dto/momo-payment.dto";
 import { MomoSignatureService } from "./momo-signature.service";
 
 export interface CreateMomoPaymentInput {

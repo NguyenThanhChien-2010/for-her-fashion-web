@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { initialPolicy } from '../membership.rules';
+import { initialPolicy } from '../shared/membership.rules';
 import { MembershipBenefitsService } from './membership-benefits.service';
 
 describe('Birthday discount using the registered date', () => {

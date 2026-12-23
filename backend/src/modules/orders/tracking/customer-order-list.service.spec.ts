@@ -35,8 +35,10 @@ describe('M06 customer order list', () => {
 
   it('scopes count and rows to customer and uses a consistent snapshot', async () => {
     const result = await service.list(2, { page: 2, limit: 20 });
-    expect(count).toHaveBeenCalledWith({ where: { userId: 2 } });
-    expect(findMany).toHaveBeenCalledWith({ where: { userId: 2 }, skip: 20, take: 20,
+    const where = { userId: 2, OR: [{ status: { not: "CANCELLED" } }, { cancelReason: null },
+      { cancelReason: { not: "Khách quay lại trang thanh toán" } }] };
+    expect(count).toHaveBeenCalledWith({ where });
+    expect(findMany).toHaveBeenCalledWith({ where, skip: 20, take: 20,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], include: orderReadInclude });
     expect(transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: 'RepeatableRead' });
     expect(result.pagination).toEqual({ page: 2, limit: 20, total: 21 });

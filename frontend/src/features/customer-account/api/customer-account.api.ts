@@ -42,6 +42,7 @@ export interface MembershipHistoryEntry {
 }
 
 export interface OrderItem {
+  unitPrice: number;
   id: string;
   netAmount: number;
   variantId: string;
@@ -54,6 +55,8 @@ export interface OrderItem {
 }
 
 export interface CustomerOrder {
+  subtotal: number;
+  discountAmount: number;
   id: string;
   code: string;
   createdAt: string;
@@ -120,6 +123,11 @@ interface OrderHistoryEntry {
   id: string;
   status: string;
   occurredAt: string;
+}
+
+export async function fetchMyOrder(orderId: string) {
+  const response = await httpClient.get<Envelope<CustomerOrder>>(`/me/orders/${encodeURIComponent(orderId)}`);
+  return response.data.data;
 }
 
 export async function fetchMyOrderHistory(orderId: string, page: number) {

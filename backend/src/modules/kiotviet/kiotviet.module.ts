@@ -1,3 +1,4 @@
+import { InventoryModule } from "../inventory/inventory.module";
 import { MembershipModule } from "../membership/membership.module";
 import { CustomerRemovalService } from "./sync/customer-removal.service";
 import { CustomerSyncService } from "./sync/customer-sync.service";
@@ -14,10 +15,12 @@ import { KiotVietOrderService } from "./orders/kiotviet-order.service";
 import { KiotVietOutboxService } from "./sync/kiotviet-outbox.service";
 import { KiotVietSyncLogService } from "./sync/kiotviet-sync-log.service";
 import { KiotVietWorkerService } from "./sync/kiotviet-worker.service";
+import { KiotVietOrderPoller } from "./sync/kiotviet-order-poller";
 import { KiotVietInventorySyncService } from "./sync/kiotviet-inventory-sync.service";
 
 @Module({
   imports: [
+    InventoryModule,
     MembershipModule,
     ConfigModule,
     KiotVietClientModule,
@@ -32,6 +35,7 @@ import { KiotVietInventorySyncService } from "./sync/kiotviet-inventory-sync.ser
     CustomerRemovalService,
     CustomerSyncService,
     KiotVietWorkerService,
+    KiotVietOrderPoller,
     KiotVietInventorySyncService,
     KiotVietSyncJobsService,
   ],

@@ -45,6 +45,7 @@ function InventoryHistory({ item, onClose }: { item: InventoryItem; onClose: () 
   const history = useQuery({
     queryKey: ["admin", "inventory", item.variantId, "movements", page],
     queryFn: () => fetchInventoryMovements(item.variantId, page),
+    refetchInterval: 30_000,
     placeholderData: keepPreviousData,
   });
   useEffect(() => {

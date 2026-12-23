@@ -1,4 +1,5 @@
 import { ConfigService } from "@nestjs/config";
+import type { PendingInventoryEffectService } from "../../inventory/reconciliation/pending-inventory-effect.service";
 import type { PrismaService } from "../../prisma/prisma.service";
 import type { KiotVietCatalogService } from "../catalog/kiotviet-catalog.service";
 import { branchStock, matchInventoryProduct, matchesOptions } from "./kiotviet-inventory-match";
@@ -30,9 +31,11 @@ describe("KiotViet inbound stock", () => {
     inventoryMovement: { create: jest.fn() },
   };
   const db = { ...tx, $transaction: jest.fn() };
+  const releaseConfirmed = jest.fn();
   const service = new KiotVietInventorySyncService(
     db as unknown as PrismaService, catalog as unknown as KiotVietCatalogService,
     new ConfigService({ KIOT_BRANCH_ID: 2 }),
+    { releaseConfirmed } as unknown as PendingInventoryEffectService,
   );
   const current = { ...variant, pendingEffects: [], adjustments: [] };
   beforeEach(() => {
@@ -107,6 +110,29 @@ describe("KiotViet inbound stock", () => {
     expect(tx.productVariant.update).not.toHaveBeenCalled();
     expect(tx.inventory.upsert).not.toHaveBeenCalled();
   });
+
+  it.each([["Đã hủy", 3, true], ["Đã hủy", 2, true], ["Phiếu tạm", 3, false]] as const)(
+    "checks the cancellation and applies absolute stock (%s, %i)", async (lastKvStatus, onHand, verified) => {
+      const linked = { ...current, sku: black.code, kiotvietVariantId: "52",
+        inventory: { version: 3, syncStatus: "PENDING", quantity: 2, sourceVersion: "kiot:2:52:1" },
+        pendingEffects: [{ orderId: 7, operationKey: "M03-ORDER-7-SKU-11-DEDUCT", version: 1, delta: -1,
+          status: "PENDING", order: { status: "CANCELLED", deliveryStatus: "NOT_SHIPPED",
+            items: [{ sku: black.code, quantity: 1 }],
+            kiotvietLink: { lastKvStatus, kiotvietOrderId: "72", lastSyncedAt: new Date(1), lastSourceModifiedAt: new Date(1) },
+          } }],
+      };
+      tx.productVariant.findMany.mockResolvedValue([linked]);
+      tx.productVariant.findUnique.mockResolvedValue(linked);
+      catalog.getInventoryProduct.mockResolvedValue({ ...black, inventories: [{ branchId: 2, onHand }] });
+      await service.syncBatch();
+      expect(releaseConfirmed).toHaveBeenCalledTimes(verified ? 1 : 0);
+      expect(tx.inventory.upsert).toHaveBeenCalledTimes(verified ? 1 : 0);
+      if (verified) expect(tx.inventory.upsert.mock.calls[0][0].update.quantity).toBe(onHand);
+      if (verified && onHand === 3) expect(tx.inventoryMovement.create.mock.calls[0][0].data)
+        .toMatchObject({ reason: "ORDER_CANCELLED", delta: 1, refId: 7 });
+      else expect(tx.inventoryMovement.create).not.toHaveBeenCalled();
+    },
+  );
 
   it("does not duplicate ledger entries on repeated reads", async () => {
     const linked = { ...current, sku: black.code, kiotvietVariantId: "52",

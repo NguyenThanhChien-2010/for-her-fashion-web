@@ -30,6 +30,15 @@ export function saveAuthSession(session: StoredAuthSession, rememberMe: boolean)
   window.dispatchEvent?.(new Event("forher-session"));
 }
 
+export function subscribeAuthSession(update: () => void) {
+  window.addEventListener("storage", update);
+  window.addEventListener("forher-session", update);
+  return () => {
+    window.removeEventListener("storage", update);
+    window.removeEventListener("forher-session", update);
+  };
+}
+
 export function getAccessToken(): string | null {
   return window.sessionStorage.getItem(ACCESS_TOKEN_KEY)
     ?? window.localStorage.getItem(ACCESS_TOKEN_KEY);

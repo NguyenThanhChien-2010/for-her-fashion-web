@@ -1,4 +1,5 @@
 import type { CartLine } from "@/features/cart/model/cart.store";
+import type { CustomerOrder } from "@/features/customer-account/api/customer-account.api";
 import { postOnce } from "@/features/cart/model/customer";
 import { httpClient } from "@/shared/api/httpClient";
 import type { ApiEnvelope } from "@/features/home/model/home.types";
@@ -63,8 +64,14 @@ export function placeOrder(quote: Quote) {
   }, "storefront-quote-" + quote.id);
 }
 
+export function restartCheckout(id: string) {
+  return postOnce<Context & { source: "BUY_NOW" | "CART" }>(
+    "/me/orders/" + encodeURIComponent(id) + "/restart-checkout", {}, "restart-checkout-" + id,
+  );
+}
+
 export async function readOrder(id: string) {
-  return (await httpClient.get<ApiEnvelope<Order>>("/me/orders/" + encodeURIComponent(id))).data.data;
+  return (await httpClient.get<ApiEnvelope<Order & CustomerOrder & { promotionType: Promotion }>>("/me/orders/" + encodeURIComponent(id))).data.data;
 }
 
 export function startPayment(order: Order, key: string) {
