@@ -24,7 +24,7 @@ import {
   TailoringListQueryDto,
   TailoringRequestParamsDto,
   TailoringUpdateDto,
-} from "../dto/tailoring.dto";
+} from "../shared/dto/tailoring.dto";
 import { TailoringService } from "../services/tailoring.service";
 
 @ApiTags("M12")

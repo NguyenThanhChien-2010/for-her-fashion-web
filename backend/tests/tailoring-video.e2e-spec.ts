@@ -11,7 +11,7 @@ import { CatalogTestAuthGuard, createCatalogTestApp } from "./helpers/catalog-e2
 import { RolesGuard } from "../src/common/guards/roles.guard";
 import { TransformResponseInterceptor } from "../src/common/interceptors/transform-response.interceptor";
 import { PrismaService } from "../src/modules/prisma/prisma.service";
-import { TailoringVideoController } from "../src/modules/tailoring/tailoring-video.controller";
+import { TailoringVideoController } from "../src/modules/tailoring/video/tailoring-video.controller";
 
 describe("Tailoring guide video", () => {
   let app: INestApplication<App>;

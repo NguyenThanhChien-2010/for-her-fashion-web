@@ -39,7 +39,7 @@ export function LoginForm({ onRegister }: { onRegister: () => void }) {
         });
         return;
       }
-      navigate(opensAdmin ? "/admin" : "/", {
+      navigate(opensAdmin ? "/admin" : "/account", {
         replace: true,
         state: opensAdmin ? { showAdminIntro: true } : null,
       });

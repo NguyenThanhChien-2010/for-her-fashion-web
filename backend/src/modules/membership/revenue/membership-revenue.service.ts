@@ -22,8 +22,8 @@ import {
   sourceChannel,
   tierCode,
   tierNames,
-} from '../membership.rules';
-import type { MembershipTierRule } from '../membership.rules';
+} from '../shared/membership.rules';
+import type { MembershipTierRule } from '../shared/membership.rules';
 
 const profileWithTier = {
   tier: true,

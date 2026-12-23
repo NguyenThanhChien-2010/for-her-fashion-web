@@ -15,7 +15,7 @@ import {
   membershipInactivityCutoff,
   tierCode,
   tierNames,
-} from '../membership.rules';
+} from '../shared/membership.rules';
 
 const batchSize = 100;
 const dailyIntervalMs = 24 * 60 * 60 * 1000;

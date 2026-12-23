@@ -36,7 +36,7 @@ export class CustomerOrderDetailService {
         if (row?.userId !== userId || row.id !== id) {
           throw new NotFoundException("Order not found.");
         }
-        return mapOrderReadRow(row);
+        return { ...mapOrderReadRow(row), promotionType: row.promotionType };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );

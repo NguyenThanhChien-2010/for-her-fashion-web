@@ -14,7 +14,7 @@ import type {
   MembershipDiscountResult,
 } from "../../membership/benefits/membership-benefits.service";
 
-import type { MembershipTierCode } from "../../membership/membership.rules";
+import type { MembershipTierCode } from "../../membership/shared/membership.rules";
 
 import type { CheckoutQuoteDto } from "./checkout-quote.dto";
 

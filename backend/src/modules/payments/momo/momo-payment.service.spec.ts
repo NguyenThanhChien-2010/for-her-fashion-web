@@ -2,7 +2,7 @@ import "reflect-metadata";
 
 import { Prisma, TransactionStatus } from "@prisma/client";
 
-import { MomoPaymentChannel } from "../dto/momo-payment.dto";
+import { MomoPaymentChannel } from "./dto/momo-payment.dto";
 import { MomoPaymentService } from "./momo-payment.service";
 
 describe("MomoPaymentService", () => {

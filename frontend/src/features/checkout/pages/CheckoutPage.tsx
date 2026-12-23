@@ -7,45 +7,12 @@ import { AddressForm } from "@/features/customer-account/components/AddressBook"
 import { cartKey, mapLine } from "@/features/cart/model/cart.store";
 import { useCustomerId, shopError } from "@/features/cart/model/customer";
 import { createContext, getCheckoutBenefits, requestQuote, placeOrder, type Context, type PaymentMethod, type Promotion } from "../checkout.api";
-import { OrderReceipt } from "./OrderReceipt";
+import { OrderReceipt, type ExistingCheckout } from "./OrderReceipt";
 import { HomeHeader } from "@/features/home/components/HomeHeader";
 import { SiteFooter } from "@/features/home/components/SiteFooter";
 import { PaymentLogo } from "@/shared/components/PaymentLogo";
 import { formatCurrency } from "@/shared/lib/formatCurrency";
-import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
-
-function SelectedProducts({ items }: Readonly<{ items: ReturnType<typeof mapLine>[] }>) {
-  return (
-    <div className="rounded-lg border border-neutral-200 p-5">
-      <table className="w-full text-left text-sm">
-        <caption className="pb-4 text-center text-base font-bold uppercase">Sản phẩm đã chọn</caption>
-        <thead className="border-b border-neutral-200 text-xs text-neutral-500">
-          <tr>
-            <th scope="col" className="pb-3 font-semibold">Sản phẩm</th>
-            <th scope="col" className="whitespace-nowrap pb-3 text-right font-semibold">Thành tiền</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-neutral-200">
-          {items.map(item => (
-            <tr key={item.variantId}>
-              <td className="py-4 pr-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  {item.imageUrl && <img src={resolveAssetUrl(item.imageUrl)} alt="" className="h-20 w-15 shrink-0 object-cover" />}
-                  <div className="min-w-0 flex-[1_1_8rem] [overflow-wrap:anywhere]">
-                    <p className="font-semibold">{item.name}</p>
-                    <p className="mt-1 text-xs text-neutral-500">{item.colorName} / Size {item.size}</p>
-                    <p className="mt-1 text-xs text-neutral-500">{formatCurrency(item.unitPrice)} × {item.quantity}</p>
-                  </div>
-                </div>
-              </td>
-              <td className="whitespace-nowrap text-right font-bold tabular-nums">{formatCurrency(item.unitPrice * item.quantity)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+import { SelectedProducts } from "./SelectedProducts";
 
 function SectionNumber({ children }: { children: string }) {
   return <span className="flex size-7 shrink-0 items-center justify-center rounded border border-neutral-200 bg-neutral-50 text-[0.65rem] font-bold">{children}</span>;
@@ -74,17 +41,28 @@ export function CheckoutPage() {
   const {search} = useLocation();
   const orderId = new URLSearchParams(search).get("orderId");
   return <>
-    <HomeHeader breadcrumb={orderId ? "Kết quả thanh toán" : "Thanh toán"} />
+    <HomeHeader breadcrumb="Thanh toán" />
     <main className="content-logo-axis site-shell site-gutter min-h-[55vh] pt-[21px] pb-10 sm:pb-14">
       {!customer ? <Link className="underline" to="/account" state={{cartReturnTo: "/checkout" + search}}>Đăng nhập để thanh toán</Link>
-        : orderId ? <OrderReceipt key={customer + ":" + orderId} customer={customer} orderId={orderId} />
+        : orderId ? <OrderReceipt key={customer + ":" + orderId} customer={customer} orderId={orderId}
+            renderCheckout={existing => <CheckoutForm customer={customer} existing={existing} />} />
         : <CheckoutSession key={customer + search} customer={customer} />}
     </main>
     <SiteFooter />
   </>;
 }
 
+type RestoredCheckout = {
+  customer: string;
+  context: Context;
+  paymentMethod: PaymentMethod | "MOMO";
+  address: Pick<UserAddress, "recipientName" | "phone" | "addressLine">;
+  promotion: Promotion;
+};
+
 function CheckoutSession({customer}: Readonly<{customer: string}>) {
+  const state = useLocation().state as { restored?: RestoredCheckout } | null;
+  const restored = state?.restored?.customer === customer ? state.restored : undefined;
   const [params] = useSearchParams();
   const variantId = params.get("variantId");
   const quantity = Number(params.get("quantity") ?? 1);
@@ -97,15 +75,17 @@ function CheckoutSession({customer}: Readonly<{customer: string}>) {
   });
   const session = useQuery({
     queryKey: ["checkout", customer, variantId, quantity, key],
+    enabled: !restored,
     queryFn: () => createContext(variantId, quantity, key),
     staleTime: Infinity, retry: false,
   });
-  if (!session.data) return <div className="text-center">
+  const context = restored?.context ?? session.data;
+  if (!context) return <div className="text-center">
     <p role="status">{session.isLoading ? "Đang kiểm tra sản phẩm…" : shopError(session.error)}</p>
     <Link to="/cart" className="mt-5 block underline">Quay lại giỏ hàng</Link>
   </div>;
   if (addresses.isLoading) return <p role="status" className="text-center">Đang tải thông tin nhận hàng…</p>;
-  return <CheckoutForm context={session.data} customer={customer} addresses={addresses.data} />;
+  return <CheckoutForm key={context.id} context={context} customer={customer} addresses={addresses.data} restored={restored} />;
 }
 
 const addressButton = "ml-auto min-h-9 shrink-0 rounded-bl-xl rounded-tr-xl border border-neutral-900 bg-neutral-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-white hover:text-black sm:px-4";
@@ -127,33 +107,40 @@ function quoteForm(recipient: UserAddress, method: PaymentMethod, promotion: Pro
   return form;
 }
 
-function CheckoutForm({context, customer, addresses = []}: Readonly<{
-  context: Context;
-  customer: string;
-  addresses?: UserAddress[];
-}>) {
+type CheckoutProps = { customer: string; restored?: RestoredCheckout } & (
+  | { context: Context; addresses?: UserAddress[]; existing?: never }
+  | { existing: ExistingCheckout; context?: never; addresses?: never }
+);
+
+function CheckoutForm({context, customer, addresses = [], existing, restored}: Readonly<CheckoutProps>) {
+  const saved = existing?.order;
   const dialog = useRef<HTMLDialogElement>(null);
   const [adding, setAdding] = useState(false);
   const showList = addresses.length > 0 && !adding;
   const [recipient, setRecipient] = useState<UserAddress | undefined>(
-    () => addresses.find(item => item.isDefault) ?? addresses[0],
+    () => saved ? { ...saved.address, id: saved.id, isDefault: false }
+      : addresses.find(item => item.addressLine === restored?.address.addressLine &&
+        item.phone === restored.address.phone && item.recipientName === restored.address.recipientName)
+        ?? addresses.find(item => item.isDefault) ?? addresses[0],
   );
 
   const navigate = useNavigate();
   const client = useQueryClient();
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("COD");
-  const [promotionChoice, setPromotionChoice] = useState<Promotion>("NONE");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "MOMO">(saved?.paymentMethod ?? (restored?.paymentMethod === "VNPAY" ? "VNPAY" : "COD"));
+  const [promotionChoice, setPromotionChoice] = useState<Promotion>(saved?.promotionType ?? restored?.promotion ?? "NONE");
   const [confirmed, setConfirmed] = useState(false);
   const benefits = useQuery({
-    queryKey: ["checkout-benefits", customer, context.id],
-    queryFn: () => getCheckoutBenefits(context.id),
+    queryKey: ["checkout-benefits", customer, context?.id],
+    enabled: !!context,
+    queryFn: () => getCheckoutBenefits(context!.id),
     retry: false,
   });
-  const pricing = useMutation({mutationFn: (form: FormData) => requestQuote(context.id, form)});
+  const pricing = useMutation({mutationFn: (form: FormData) => requestQuote(context!.id, form)});
   const lastAutoQuote = useRef<FormData | null>(null);
   const { mutate: calculate } = pricing;
-  const formData = useMemo(() => recipient && quoteForm(recipient, paymentMethod, promotionChoice),
-    [recipient, paymentMethod, promotionChoice]);
+  const formData = useMemo(() => !saved && recipient && paymentMethod !== "MOMO"
+    ? quoteForm(recipient, paymentMethod, promotionChoice) : undefined,
+    [saved, recipient, paymentMethod, promotionChoice]);
   useEffect(() => {
     if (!formData || promotionChoice === "VOUCHER" || lastAutoQuote.current === formData) return;
     lastAutoQuote.current = formData;
@@ -162,10 +149,11 @@ function CheckoutForm({context, customer, addresses = []}: Readonly<{
 
   const placement = useMutation({
     mutationFn: placeOrder,
-    onSuccess: order => {
+    onSuccess: async order => {
       void client.invalidateQueries({ queryKey: cartKey(customer) });
+      void client.invalidateQueries({ queryKey: ["customer-orders", customer] });
       client.setQueryData(["customer-order", customer, order.id], order);
-      navigate("/checkout?orderId=" + order.id, {replace: true});
+      await navigate("/payment-result?orderId=" + encodeURIComponent(order.id), { replace: true });
     },
     onError: error => {
       if (isAxiosError(error) && (error.response?.status === 409 ||
@@ -176,11 +164,14 @@ function CheckoutForm({context, customer, addresses = []}: Readonly<{
     },
   });
   const pendingVerification = pricing.data?.requiresVerification;
-  const quote = pendingVerification ? undefined : pricing.data;
-  const selectedItems = (quote?.items ?? context.items).map(mapLine);
+  const quote = saved ?? (pendingVerification ? undefined : pricing.data);
+  const selectedItems = existing ? existing.order.items.map(item => ({
+    variantId: item.variantId, name: item.productName, imageUrl: item.image.url,
+    colorName: item.colorName, size: item.sizeCode, unitPrice: item.unitPrice, quantity: item.quantity,
+  })) : (pricing.data?.items ?? context.items).map(mapLine);
   const subtotal = quote?.subtotal ?? selectedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const shipping = quote ? formatCurrency(quote.shippingFee) : pricing.isPending ? "Đang tính phí…" : "Chưa tính phí";
-  const busy = pricing.isPending || placement.isPending;
+  const busy = existing?.busy || pricing.isPending || placement.isPending;
   const error = pricing.error ?? placement.error;
 
   function invalidateQuote() {
@@ -215,10 +206,15 @@ function CheckoutForm({context, customer, addresses = []}: Readonly<{
   function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !recipient) return;
-    if (quote) {
-      if (confirmed) placement.mutate(quote);
+    if (existing) {
+      if (confirmed) existing.submit(paymentMethod);
       return;
     }
+    if (pricing.data && !pendingVerification) {
+      if (confirmed) placement.mutate(pricing.data);
+      return;
+    }
+    if (paymentMethod === "MOMO") return;
     const form = quoteForm(recipient, paymentMethod, promotionChoice);
     if (!form) return;
     if (promotionChoice === "VOUCHER") {
@@ -231,7 +227,9 @@ function CheckoutForm({context, customer, addresses = []}: Readonly<{
     <>
         <header>
           <h1 className="text-3xl font-bold tracking-[-0.02em]">Thanh toán</h1>
-          <p className="mt-2 text-sm text-neutral-500">Kiểm tra thông tin trước khi đặt hàng.</p>
+          <p className="mt-2 text-sm text-neutral-500">{saved
+            ? "Đơn hàng đã được tạo. Địa chỉ và ưu đãi được giữ nguyên."
+            : "Kiểm tra thông tin trước khi đặt hàng."}</p>
         </header>
 
         <form className="mt-[26px] grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(19rem,0.9fr)]" onSubmit={submitOrder}>
@@ -240,9 +238,9 @@ function CheckoutForm({context, customer, addresses = []}: Readonly<{
               <div className="flex items-center gap-3">
                 <SectionNumber>01</SectionNumber>
                 <h2 id="shipping-info-title" className="text-base font-bold">Thông tin nhận hàng</h2>
-                <button type="button" onClick={() => dialog.current?.showModal()} className={addressButton}>
+                {!saved && <button type="button" onClick={() => dialog.current?.showModal()} className={addressButton}>
                   {addresses.length ? "Chọn địa chỉ" : "+ Thêm địa chỉ"}
-                </button>
+                </button>}
               </div>
               {recipient && (
                 <div className="mt-4 text-sm">
@@ -252,7 +250,7 @@ function CheckoutForm({context, customer, addresses = []}: Readonly<{
                     {recipient.isDefault && <span className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">Mặc định</span>}
                   </div>
                   <p className="mt-2 break-words text-neutral-600">{recipient.addressLine}</p>
-                  {!formData && (
+                  {!saved && !formData && (
                     <p role="alert" className="mt-2 text-red-700">
                       Vui lòng chọn địa chỉ có tỉnh/thành phố sau dấu phẩy hoặc <Link className="underline" to="/account?section=addresses">sửa địa chỉ đã lưu</Link>.
                     </p>
@@ -266,7 +264,9 @@ function CheckoutForm({context, customer, addresses = []}: Readonly<{
               <div className="mt-5 space-y-3">
                 {([
                   ["COD", "Thanh toán khi nhận hàng (COD)", "Thanh toán cho nhân viên giao hàng khi nhận đơn."],
-                  ["VNPAY", "Thanh toán qua VNPay", "Thanh toán an toàn qua cổng VNPay."],
+                  saved?.paymentMethod === "MOMO"
+                    ? ["MOMO", "Thanh toán qua MoMo", "Thanh toán an toàn qua ví MoMo."] as const
+                    : ["VNPAY", "Thanh toán qua VNPay", "Thanh toán an toàn qua cổng VNPay."] as const,
                 ] as const).map(([method, title, description]) => (
                   <label key={method} className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-md border p-3 transition-colors ${paymentMethod === method ? "border-neutral-900 bg-neutral-50" : "border-neutral-200 hover:border-neutral-400"}`}>
                     <input type="radio" name="paymentMethod" value={method} checked={paymentMethod === method} onChange={() => setPaymentMethod(method)} className="size-4 accent-neutral-900" />
@@ -279,7 +279,7 @@ function CheckoutForm({context, customer, addresses = []}: Readonly<{
 
             <section className="rounded-lg border border-neutral-200 p-5" aria-labelledby="promotion-title">
               <div className="flex items-center gap-3"><SectionNumber>03</SectionNumber><h2 id="promotion-title" className="text-base font-bold">Ưu đãi cho đơn hàng</h2></div>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <fieldset disabled={!!saved} className="mt-5 grid gap-4 sm:grid-cols-2 disabled:[&_label]:cursor-default">
                 {([
                   ["NONE", "Không áp dụng ưu đãi", "Giữ giá bán hiện tại của sản phẩm."],
                   ["MEMBER", "Ưu đãi thành viên", "Kiểm tra quyền lợi được áp dụng cho tài khoản."],
@@ -293,8 +293,8 @@ function CheckoutForm({context, customer, addresses = []}: Readonly<{
                       <BenefitBadge birthday={choice === "BIRTHDAY"} percent={benefits.data?.[choice]} />}
                   </label>
                 ))}
-                {promotionChoice === "VOUCHER" && <input name="voucherCode" required aria-label="Mã ưu đãi" placeholder="Nhập mã ưu đãi" className="min-h-11 w-full border border-neutral-200 px-3 text-sm" />}
-              </div>
+                {!saved && promotionChoice === "VOUCHER" && <input name="voucherCode" required aria-label="Mã ưu đãi" placeholder="Nhập mã ưu đãi" className="min-h-11 w-full border border-neutral-200 px-3 text-sm" />}
+              </fieldset>
             </section>
           </fieldset>
 
@@ -322,10 +322,10 @@ function CheckoutForm({context, customer, addresses = []}: Readonly<{
                 <Link to="/cart" className="flex min-h-12 min-w-0 items-center justify-center rounded-bl-xl rounded-tr-xl border border-neutral-900 bg-white px-2 py-2 text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white">Quay lại giỏ hàng</Link>
                 <button type="submit" disabled={!recipient || busy || (!!quote && !confirmed)}
                   className="min-h-12 min-w-0 cursor-pointer rounded-bl-xl rounded-tr-xl border border-neutral-900 bg-neutral-900 px-2 py-2 uppercase text-white transition-colors enabled:hover:bg-white enabled:hover:text-black disabled:cursor-not-allowed disabled:opacity-50">
-                  {!recipient ? "Đặt hàng" : busy ? "Đang xử lý…" : pendingVerification ? "Xác minh lại ưu đãi" : quote ? "Đặt hàng · " + formatCurrency(quote.totalAmount) : "Tính tổng tiền"}
+                  {!recipient ? "Đặt hàng" : busy ? "Đang xử lý…" : saved ? paymentMethod === "COD" ? "Đổi sang COD" : "Thanh toán · " + formatCurrency(saved.totalAmount) : pendingVerification ? "Xác minh lại ưu đãi" : quote ? "Đặt hàng · " + formatCurrency(quote.totalAmount) : "Tính tổng tiền"}
                 </button>
               </div>
-              {error && <p className="mt-4 text-xs leading-5 text-[#b31f29]" role="alert">{shopError(error)}</p>}
+              {(existing?.error || error) && <p className="mt-4 text-xs leading-5 text-[#b31f29]" role="alert">{existing?.error ?? shopError(error)}</p>}
             </section>
             <SelectedProducts items={selectedItems} />
           </aside>

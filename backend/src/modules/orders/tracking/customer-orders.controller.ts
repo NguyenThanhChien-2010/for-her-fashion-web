@@ -1,4 +1,5 @@
-import { Controller, Get, Param, Query } from "@nestjs/common";
+import { Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { RestartCheckoutService } from "./restart-checkout.service";
 import { UserRole } from "@prisma/client";
 
 import { CurrentUser } from "../../../common/decorators/current-user.decorator";
@@ -21,7 +22,13 @@ export class CustomerOrdersController {
     private readonly listService: CustomerOrderListService,
     private readonly detailService: CustomerOrderDetailService,
     private readonly historyService: CustomerOrderHistoryService,
+    private readonly restart: RestartCheckoutService,
   ) {}
+
+  @Post(":orderId/restart-checkout")
+  restartCheckout(@CurrentUser() user: AuthenticatedUser, @Param() params: CustomerOrderParamsDto) {
+    return this.restart.execute(user.id, Number(params.orderId));
+  }
 
   @Get()
   list(

@@ -24,8 +24,8 @@ import {
   membershipSyncStatus,
   sourceChannel,
   tierCode,
-} from '../membership.rules';
-import type { MembershipTierCode } from '../membership.rules';
+} from '../shared/membership.rules';
+import type { MembershipTierCode } from '../shared/membership.rules';
 
 // M08 cung cấp kết quả đối chiếu nguồn cho đúng hồ sơ và kỳ sinh nhật.
 export interface BirthdaySourceVerification {

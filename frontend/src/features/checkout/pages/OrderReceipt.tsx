@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { Navigate, useNavigate } from "react-router-dom";
+import type { ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { cartKey } from "@/features/cart/model/cart.store";
+import { restartCheckout } from "../checkout.api";
 import { shopError } from "@/features/cart/model/customer";
 import { PaymentReceipt } from "./PaymentReceipt";
 import { confirmDemoPayment, isDemoPayment, readOrder, startPayment, switchOrderToCod } from "../checkout.api";
@@ -34,15 +38,35 @@ function ReceiptLoading({ loading, error, onRetry }: Readonly<{ loading: boolean
 }
 
 function PaymentControls({
-  state, awaiting, payment, switchCod, order, onRefresh,
+  state, awaiting, payment, switchCod, order, customer, refresh,
 }: Readonly<{
+  customer: string;
+  refresh: () => void;
   state: ReceiptState;
   awaiting: boolean;
   payment: ReturnType<typeof useMutation<Awaited<ReturnType<typeof startPayment>>, Error, Order>>;
   switchCod: ReturnType<typeof useMutation<Awaited<ReturnType<typeof switchOrderToCod>>, Error, void>>;
   order: Order;
-  onRefresh: () => void;
 }>) {
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const restart = useMutation({
+    mutationFn: () => restartCheckout(order.id),
+    onError: refresh,
+    onSuccess: context => {
+      for (const queryKey of [cartKey(customer), ["customer-orders", customer],
+        ["customer-order", customer, order.id], ["customer-order-history", customer, order.id]]) {
+        void client.invalidateQueries({ queryKey, refetchType: "none" });
+      }
+      const [item] = context.items;
+      const checkoutUrl = context.source === "BUY_NOW" && item
+        ? "/checkout?" + new URLSearchParams({ variantId: item.variantId, quantity: String(item.quantity) })
+        : "/checkout";
+      void navigate(checkoutUrl, { replace: true, state: { restored: {
+        customer, context, paymentMethod: order.paymentMethod, address: order.address, promotion: order.promotionType,
+      } } });
+    },
+  });
   if (!awaiting) return null;
 
   if (state === "failed" || state === "cancelled") {
@@ -66,26 +90,40 @@ function PaymentControls({
   }
 
   return <div className="grid gap-3 text-center text-sm sm:grid-cols-2 sm:gap-4 sm:[&>p]:col-span-2">
-    <button disabled={payment.isPending} onClick={() => payment.mutate(order)}
+    <button disabled={payment.isPending || restart.isPending} onClick={() => payment.mutate(order)}
       className="flex items-center justify-center gap-3 rounded-tr-[18px] rounded-bl-[18px] receipt-action receipt-action-primary py-3.5 font-bold uppercase disabled:opacity-50 sm:py-[13px]">
       {payment.isPending ? "Đang kết nối…" : "Thanh toán qua " + paymentName(order.paymentMethod)}
       <svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5">
         <path d="M1 9h15m-6-6 6 6-6 6" />
       </svg>
     </button>
-    <button className="rounded-tr-[18px] rounded-bl-[18px] receipt-action py-3.5 font-bold uppercase sm:py-[13px]" onClick={onRefresh}>Kiểm tra thanh toán</button>
+    <button type="button" disabled={payment.isPending || restart.isPending}
+      className="flex items-center justify-center rounded-tr-[18px] rounded-bl-[18px] receipt-action py-3.5 font-bold uppercase sm:py-[13px]"
+      onClick={() => restart.mutate()}>{restart.isPending ? "Đang quay lại…" : "Kiểm tra thanh toán"}</button>
+    {restart.isError && <p role="alert" className="text-red-700">{shopError(restart.error)}</p>}
     {payment.isError && <p role="alert" className="text-red-700">{shopError(payment.error)}</p>}
     {payment.isSuccess && (payment.data.status === "FAILED" || payment.data.status === "CANCELLED" || !payment.data.paymentUrl?.startsWith("https://")) && <p role="alert" className="text-red-700">Chưa nhận được liên kết thanh toán. Vui lòng kiểm tra lại trạng thái đơn.</p>}
   </div>;
 }
 
-export function OrderReceipt({ orderId, customer, paymentResult }: Readonly<{ orderId: string; customer: string; paymentResult?: string | null }>) {
+export interface ExistingCheckout {
+  order: Order;
+  busy: boolean;
+  error: string | null;
+  submit: (method: Order["paymentMethod"]) => void;
+}
+
+export function OrderReceipt({ orderId, customer, paymentResult, renderCheckout }: Readonly<{
+  orderId: string; customer: string; paymentResult?: string | null;
+  renderCheckout?: (checkout: ExistingCheckout) => ReactNode;
+}>) {
   const demoStorage = "vnpay-demo:" + customer + ":" + orderId;
   const [demoAttempt, setDemoAttempt] = useState(() => Number(sessionStorage.getItem(demoStorage)) || 0);
   const [attempt, setAttempt] = useState(demoAttempt || 1);
   const key = `storefront-payment-${orderId}-${attempt}`;
   const query = useQuery({
     queryKey: ["customer-order", customer, orderId],
+    refetchOnMount: "always",
     queryFn: () => readOrder(orderId),
     refetchOnWindowFocus: "always",
     refetchInterval: q => getRefreshInterval(q.state.data, q.state.dataUpdateCount),
@@ -119,11 +157,29 @@ export function OrderReceipt({ orderId, customer, paymentResult }: Readonly<{ or
   useEffect(() => {
     if (order && !confirmingDemo) sessionStorage.removeItem(demoStorage);
   }, [order, confirmingDemo, demoStorage]);
-  if (!order) return <ReceiptLoading loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()} />;
+  if (!order || (renderCheckout && (!query.isFetchedAfterMount || query.isError))) {
+    return <ReceiptLoading loading={query.isFetching} error={query.error} onRetry={() => void query.refetch()} />;
+  }
 
   const state = getReceiptState(order, paymentResult);
   const method = paymentName(order.paymentMethod);
   const awaiting = order.status === "AWAITING_PAYMENT" && order.paymentStatus === "UNPAID";
+  const controls = <PaymentControls state={state} awaiting={awaiting} payment={payment} switchCod={switchCod}
+    order={order} customer={customer} refresh={() => void query.refetch()} />;
+  if (renderCheckout) {
+    if (!awaiting || state !== "pending" || confirmingDemo) {
+      return <Navigate replace to={`/payment-result?orderId=${encodeURIComponent(orderId)}`} />;
+    }
+    return renderCheckout({
+      order,
+      busy: payment.isPending || switchCod.isPending,
+      error: payment.error || switchCod.error ? shopError(payment.error ?? switchCod.error)
+        : payment.data && payment.data.status !== "SUCCEEDED" &&
+          (payment.data.status === "FAILED" || payment.data.status === "CANCELLED" || !payment.data.paymentUrl?.startsWith("https://"))
+          ? "Chưa nhận được liên kết thanh toán. Vui lòng thử lại." : null,
+      submit: method => method === "COD" ? switchCod.mutate() : payment.mutate(order),
+    });
+  }
   if (confirmingDemo && (state === "pending" || state === "failed" || state === "cancelled")) {
     return (
       <PaymentReceipt state="pending" method={method} code={order.kiotOrderCode ?? order.code}
@@ -138,7 +194,6 @@ export function OrderReceipt({ orderId, customer, paymentResult }: Readonly<{ or
       </PaymentReceipt>
     );
   }
-  const controls = <PaymentControls state={state} awaiting={awaiting} payment={payment} switchCod={switchCod} order={order} onRefresh={() => void query.refetch()} />;
   if (state === "verifying") {
     return (
       <PaymentReceipt state={state} method={method} code={order.kiotOrderCode ?? order.code}

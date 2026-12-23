@@ -1,3 +1,4 @@
+import { RESTART_REASON } from "./restart-reason";
 import {
   BadRequestException,
   Injectable,
@@ -112,7 +113,10 @@ export class CustomerOrderListService {
     const skip = (page - 1) * limit;
     return await this.prisma.$transaction(
       async (tx) => {
-        const where = { userId };
+        const where = {
+          userId,
+          OR: [{ status: { not: "CANCELLED" } }, { cancelReason: null }, { cancelReason: { not: RESTART_REASON } }],
+        };
         const total = await tx.order.count({ where });
         if (skip >= total) {
           return { items: [], pagination: { page, limit, total } };

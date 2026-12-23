@@ -6,6 +6,8 @@ import { Module } from "@nestjs/common";
 
 import { PrismaModule } from "../prisma/prisma.module";
 import { InventoryModule } from "../inventory/inventory.module";
+import { CheckoutModule } from "../shopping/checkout/checkout.module";
+import { RestartCheckoutService } from "./tracking/restart-checkout.service";
 import { VouchersModule } from "../vouchers/vouchers.module";
 import { MembershipModule } from "../membership/membership.module";
 
@@ -67,6 +69,7 @@ import { OrderLifecycleReplayService } from "./lifecycle/order-lifecycle-replay.
   imports: [
     PrismaModule,
     InventoryModule,
+    CheckoutModule,
     VouchersModule,
     MembershipModule,
     KiotVietClientModule,
@@ -133,6 +136,7 @@ import { OrderLifecycleReplayService } from "./lifecycle/order-lifecycle-replay.
 
     // M06 Customer Order Tracking.
     CustomerOrderListService,
+    RestartCheckoutService,
     CustomerOrderDetailService,
     CustomerOrderHistoryService,
 

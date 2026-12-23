@@ -1,4 +1,4 @@
-import { PANTS_MEASUREMENTS } from "../tailoring.types";
+import { PANTS_MEASUREMENTS } from "../shared/tailoring.types";
 import {
   ConflictException,
   Injectable,
@@ -27,7 +27,7 @@ import {
   TailoringListQueryDto,
   AdminTailoringListQueryDto,
   TailoringUpdateDto,
-} from "../dto/tailoring.dto";
+} from "../shared/dto/tailoring.dto";
 import {
   mapTailoring,
   parseHistorySnapshot,
@@ -38,7 +38,7 @@ import {
   TailoringHistoryAction,
   TailoringRecord,
   toTailoringDetailsJson,
-} from "../mappers/tailoring.mapper";
+} from "../shared/mappers/tailoring.mapper";
 
 type TailoringDatabase = Pick<
   Prisma.TransactionClient,

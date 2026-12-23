@@ -8,7 +8,7 @@ import { RolesGuard } from "../src/common/guards/roles.guard";
 import { TransformResponseInterceptor } from "../src/common/interceptors/transform-response.interceptor";
 import { FileUploadService } from "../src/common/services/file-upload.service";
 import { PrismaService } from "../src/modules/prisma/prisma.service";
-import { TailoringPriceController } from "../src/modules/tailoring/tailoring-price.controller";
+import { TailoringPriceController } from "../src/modules/tailoring/pricing/tailoring-price.controller";
 
 describe("Tailoring price sheet", () => {
   let app: INestApplication<App>;

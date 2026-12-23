@@ -18,7 +18,7 @@ import { RolesGuard } from "./common/guards/roles.guard";
 import { TransformResponseInterceptor } from "./common/interceptors/transform-response.interceptor";
 
 import { AuthModule } from "./modules/auth/auth.module";
-import { CartModule } from "./modules/cart/cart.module";
+import { ShoppingModule } from "./modules/shopping/shopping.module";
 import { CategoriesModule } from "./modules/categories/categories.module";
 import { ProductsModule } from "./modules/products/products.module";
 import { InventoryModule } from "./modules/inventory/inventory.module";
@@ -107,7 +107,7 @@ import { TailoringModule } from "./modules/tailoring/tailoring.module";
     InventoryModule,
 
     // BE-03: Cart (M04)
-    CartModule,
+    ShoppingModule,
 
     // BE-03: Vouchers (M05)
     VouchersModule,

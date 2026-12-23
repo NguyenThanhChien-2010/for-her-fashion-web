@@ -18,8 +18,8 @@ import { PrismaService } from "../../prisma/prisma.service";
 import {
   VnpayAttemptRequestDto,
   VnpayMockConfirmRequestDto,
-} from "../dto/vnpay-payment.dto";
-import { markAwaitingPaymentOrderAsPaid } from "../payment-order-transition";
+} from "./dto/vnpay-payment.dto";
+import { markAwaitingPaymentOrderAsPaid } from "../shared/payment-order-transition";
 import { VnpayGatewayClient } from "./vnpay-gateway.client";
 
 export interface VnpayCallbackResult {
