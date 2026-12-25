@@ -192,7 +192,11 @@ export function AdminVouchersPage() {
           <p>Quản lý mức giảm, điều kiện đơn hàng và thời gian áp dụng.</p>
         </div>
         {admin && (
-          <button type="button" className="orders-button voucher-create" disabled>
+          <button
+            type="button"
+            className="orders-button voucher-create"
+            onClick={() => setAction({ mode: "create" })}
+          >
             <span aria-hidden="true">＋</span> Tạo mã ưu đãi
           </button>
         )}
