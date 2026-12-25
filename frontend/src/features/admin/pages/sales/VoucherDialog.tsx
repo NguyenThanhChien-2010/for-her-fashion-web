@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { formatCurrency } from "@/shared/lib/formatCurrency";
 import { AccountDialog } from "../../components/shared/AccountDialog";
 import {
+  createVoucher,
   updateVoucher,
   deleteVoucher,
   getVoucher,
@@ -12,11 +13,11 @@ import {
   type VoucherInput,
 } from "../../api/sales/vouchers.api";
 
-export type VoucherAction = {
-  mode: "view" | "edit" | "delete" | "toggle";
-  item: Voucher;
-};
+export type VoucherAction =
+  | { mode: "create"; item?: never }
+  | { mode: "view" | "edit" | "delete" | "toggle"; item: Voucher };
 const titles = {
+  create: "Tạo mã ưu đãi",
   edit: "Sửa mã ưu đãi",
   view: "Chi tiết mã ưu đãi",
   delete: "Xóa mã ưu đãi",
@@ -169,7 +170,8 @@ interface Props {
 }
 export function VoucherDialog({ action, close, done }: Readonly<Props>) {
   const { mode, item: original } = action;
-  const id = original.id;
+  const id = original?.id;
+  const attempt = useRef<{ body: string; key: string } | null>(null);
   const load = mode === "view" || mode === "edit";
   const detail = useQuery({
     queryKey: ["admin", "voucher", id],
@@ -183,7 +185,7 @@ export function VoucherDialog({ action, close, done }: Readonly<Props>) {
   const item = load ? detail.data : original;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const editing = mode === "edit";
+  const editing = mode === "edit" || mode === "create";
   const toggle = item?.isActive ? "Ẩn mã" : "Hiện mã";
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -202,7 +204,14 @@ export function VoucherDialog({ action, close, done }: Readonly<Props>) {
     setBusy(true);
     setError("");
     try {
-      if (item && mode === "edit" && input) {
+      if (mode === "create" && input) {
+        const body = JSON.stringify(input);
+        if (attempt.current?.body !== body) {
+          attempt.current = { body, key: crypto.randomUUID() };
+        }
+        await createVoucher(input, attempt.current.key);
+        done("Đã tạo mã " + input.code);
+      } else if (item && mode === "edit" && input) {
         const changes = Object.fromEntries(
           Object.entries(input).filter(
             ([key, value]) => item[key as keyof VoucherInput] !== value,
@@ -274,7 +283,9 @@ export function VoucherDialog({ action, close, done }: Readonly<Props>) {
                     ? toggle
                     : mode === "delete"
                       ? "Xác nhận xóa"
-                      : "Lưu thay đổi"}
+                      : mode === "create"
+                        ? "Tạo mã"
+                        : "Lưu thay đổi"}
               </button>
             )}
           </footer>
