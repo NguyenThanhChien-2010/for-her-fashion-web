@@ -17,7 +17,7 @@ import { POSITIVE_INT32_ID_PATTERN } from "../../../../common/validators/positiv
 import {
   MAX_VND_AMOUNT,
   VOUCHER_CODE_PATTERN,
-} from "../../../vouchers/voucher.rules";
+} from "../../../vouchers/rules/voucher.rules";
 
 import { calculateQuoteTotals } from "../../checkout/checkout-quote.service";
 

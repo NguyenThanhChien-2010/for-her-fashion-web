@@ -6,8 +6,9 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { AdminSelect } from "../../components/shared/AdminSelect";
 import { fetchAdminCategories } from "../../api/products/categories.api";
 import { AdminToast } from "../../components/shared/AdminToast";
-import { productCodes, variantCodeWithSize } from "../../productCodes";
-import { fetchProductInventory, fetchInventory, fetchInventoryMovements, type ProductInventoryItem, type InventoryItem, type InventoryQuery, type InventorySyncStatus } from "../../api/products/inventory.api";
+import { productCodes, variantCodeWithSize } from "../../lib/productCodes";
+import { fetchProductInventory, fetchInventory, fetchInventoryMovements } from "../../api/products/inventory.api";
+import type { ProductInventoryItem, InventoryItem, InventoryQuery, InventorySyncStatus } from "../../types/products/inventory.types";
 
 const LIMIT = 10;
 const syncLabels: Record<InventorySyncStatus, string> = {

@@ -1,4 +1,4 @@
-import type { HomeProduct } from "../model/home.types";
+import type { HomeProduct } from "../types/home.types";
 import { ProductCarousel } from "./ProductCarousel";
 
 interface ProductSectionProps {

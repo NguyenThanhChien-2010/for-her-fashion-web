@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios";
 import { httpClient } from "@/shared/api/httpClient";
-import type { Pagination } from "./orders.api";
+import type { Pagination } from "../../types/sales/orders.types";
+import type { VoucherInput, Voucher } from "../../types/sales/vouchers.types";
 
 export const voucherStatuses = {
   ACTIVE: "Đang áp dụng",
@@ -8,20 +9,6 @@ export const voucherStatuses = {
   EXPIRED: "Đã hết hạn",
   INACTIVE: "Đã ẩn",
 };
-export interface VoucherInput {
-  code: string;
-  percent: number;
-  maxDiscountAmount: number;
-  minSubtotal: number;
-  startsAt: string;
-  endsAt: string;
-  isActive: boolean;
-}
-export interface Voucher extends VoucherInput {
-  id: string;
-  version: number;
-  status: keyof typeof voucherStatuses;
-}
 const base = "/admin/vouchers";
 export async function listVouchers(
   params: Record<string, string | number>,

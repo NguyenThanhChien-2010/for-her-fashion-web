@@ -23,8 +23,8 @@ import {
   VOUCHER_CODE_PATTERN,
   VOUCHER_SORT_COLUMNS,
   VOUCHER_STATUSES,
-} from '../../voucher.rules';
-import type { VoucherStatus } from '../../voucher.rules';
+} from '../../rules/voucher.rules';
+import type { VoucherStatus } from '../../rules/voucher.rules';
 
 const datePattern = /^[1-9]\d{3}-\d{2}-\d{2}$/;
 const dateTimePattern =
@@ -121,6 +121,14 @@ export class VoucherCreateDto {
 
   @IsBoolean()
   isActive!: boolean;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsBoolean()
+  showAtCheckout?: boolean;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsBoolean()
+  showInWallet?: boolean;
 }
 
 export class VoucherPatchDto extends PartialType(VoucherCreateDto, {

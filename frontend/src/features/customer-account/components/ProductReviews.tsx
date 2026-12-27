@@ -4,14 +4,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { getAccessToken, getAuthAccount } from "@/features/auth/model/auth.session";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
-import {
-  fetchMyOrders,
-  fetchProductReviewStats,
-  fetchProductReviews,
-  submitProductReview,
-  uploadReviewImage,
-  type ReviewSubmission,
-} from "../api/customer-account.api";
+import { fetchMyOrders, fetchProductReviewStats, fetchProductReviews, submitProductReview, uploadReviewImage } from "../api/customer-account.api";
+import type { ReviewSubmission } from "../types/customer-account.types";
 
 function RatingStars({ rating, label }: { rating: number; label: string }) {
   return (

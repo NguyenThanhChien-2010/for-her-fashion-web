@@ -11,14 +11,8 @@ import {
   fetchAdminProducts,
   fetchAdminSizes,
 } from "../../api/products/products.api";
-import {
-  deleteSizeChart,
-  getSizeChart,
-  listSizeCharts,
-  saveSizeChart,
-  type SizeChart,
-  type SizeChartInput,
-} from "../../api/products/size-charts.api";
+import { deleteSizeChart, getSizeChart, listSizeCharts, saveSizeChart } from "../../api/products/size-charts.api";
+import type { SizeChart, SizeChartInput } from "../../types/products/size-charts.types";
 
 const defaultColumns = [
   ["shoulder", "Vai"],

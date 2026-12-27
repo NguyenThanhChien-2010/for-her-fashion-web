@@ -4,29 +4,15 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
-import {
-  createAdminProduct,
-  createAdminVariant,
-  fetchAdminColors,
-  fetchAdminProduct,
-  fetchAdminSizeCharts,
-  fetchAdminSizes,
-  getConflictingProductId,
-  setAdminVariantActive,
-  updateAdminProduct,
-  uploadProductImage,
-  type AdminProductImage,
-  type AdminProductVariant,
-  type ProductInput,
-  type ProductStatus,
-} from "../../api/products/products.api";
+import { createAdminProduct, createAdminVariant, fetchAdminColors, fetchAdminProduct, fetchAdminSizeCharts, fetchAdminSizes, getConflictingProductId, setAdminVariantActive, updateAdminProduct, uploadProductImage } from "../../api/products/products.api";
+import type { AdminProductImage, AdminProductVariant, ProductInput, ProductStatus } from "../../types/products/products.types";
 import { fetchAdminCategories } from "../../api/products/categories.api";
 import { AdminSelect } from "../../components/shared/AdminSelect";
 import { ProductColorPicker } from "../../components/products/ProductColorPicker";
 import { ProductSizePicker } from "../../components/products/ProductSizePicker";
 import { ImageColorSelect } from "../../components/products/ImageColorSelect";
 import { ImageSkuSelect } from "../../components/products/ImageSkuSelect";
-import { parseProductCodes } from "../../productCodes";
+import { parseProductCodes } from "../../lib/productCodes";
 
 function ProductFieldIcon({ kind }: { kind: number }) {
   const paths = [

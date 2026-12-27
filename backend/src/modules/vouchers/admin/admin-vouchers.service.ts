@@ -14,8 +14,8 @@ import {
 } from '../../../common/services/idempotency.service';
 import { POSITIVE_INT32_ID_PATTERN } from '../../../common/validators/positive-int32-id';
 import { PrismaService } from '../../prisma/prisma.service';
-import { toVoucherResponse, VOUCHER_SORT_COLUMNS } from '../voucher.rules';
-import type { VoucherStatus } from '../voucher.rules';
+import { toVoucherResponse, VOUCHER_SORT_COLUMNS } from '../rules/voucher.rules';
+import type { VoucherStatus } from '../rules/voucher.rules';
 import type {
   VoucherCreateDto,
   VoucherListQueryDto,
@@ -187,6 +187,8 @@ export class AdminVouchersService {
       startsAt: new Date(input.startsAt),
       endsAt: new Date(input.endsAt),
       isActive: input.isActive,
+      showAtCheckout: input.showAtCheckout,
+      showInWallet: input.showInWallet,
     };
     checkTerms(input.percent, data.startsAt, data.endsAt);
 
@@ -222,6 +224,8 @@ export class AdminVouchersService {
         input.startsAt === undefined ? undefined : new Date(input.startsAt),
       endsAt: input.endsAt === undefined ? undefined : new Date(input.endsAt),
       isActive: input.isActive,
+      showAtCheckout: input.showAtCheckout,
+      showInWallet: input.showInWallet,
     };
     if (Object.values(changes).every((value) => value === undefined)) {
       throw invalid(

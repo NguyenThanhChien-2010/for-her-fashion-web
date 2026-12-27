@@ -1,8 +1,9 @@
 import type { ReactElement } from "react";
 import { CustomerOrders } from "../components/CustomerOrders";
+import { VoucherList } from "@/features/shopping/vouchers/components/VoucherList";
 import { TailoringHistory } from "@/features/tailoring/components/TailoringHistory";
 import { AddressBook } from "../components/AddressBook";
-import { sectionLabels } from "@/features/customer-account/sectionLabels";
+import { sectionLabels } from "@/features/customer-account/config/sectionLabels";
 import { AccountMenu } from "../components/AccountMenu";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -10,12 +11,8 @@ import { HomeHeader } from "@/features/home/components/HomeHeader";
 import { SiteFooter } from "@/features/home/components/SiteFooter";
 import { clearAuthSession, getAuthAccount } from "@/features/auth/model/auth.session";
 import { formatCurrency } from "@/shared/lib/formatCurrency";
-import {
-  fetchMyAccount,
-  fetchMyMembership,
-  type AccountDetail,
-  type Membership,
-} from "../api/customer-account.api";
+import { fetchMyAccount, fetchMyMembership } from "../api/customer-account.api";
+import type { AccountDetail, Membership } from "../types/customer-account.types";
 
 const tierLabels: Record<string, string> = {
   UNRANKED: "Thành viên mới",
@@ -45,7 +42,7 @@ function QueryState({ loading, error, onRetry }: { loading: boolean; error: bool
 export function CustomerAccountPage({ wishlist }: Readonly<{ wishlist?: ReactElement }>) {
   const [params] = useSearchParams();
   const requested = params.get("section");
-  const section = wishlist ? "wishlist" : requested === "orders" || requested === "addresses" || requested === "membership" || requested === "tailoring" ? requested : "profile";
+  const section = wishlist ? "wishlist" : requested === "orders" || requested === "addresses" || requested === "membership" || requested === "tailoring" || requested === "vouchers" ? requested : "profile";
   const authAccount = getAuthAccount();
   const accountQuery = useQuery({ queryKey: ["customer-account", authAccount?.id, "profile"], queryFn: fetchMyAccount });
   const membershipQuery = useQuery({ queryKey: ["customer-account", authAccount?.id, "membership"], queryFn: fetchMyMembership, enabled: section === "membership" });
@@ -94,6 +91,7 @@ export function CustomerAccountPage({ wishlist }: Readonly<{ wishlist?: ReactEle
             {section === "orders" && <CustomerOrders key={authAccount.id} userId={authAccount.id} />}
             {section === "addresses" && <AddressBook key={authAccount.id} userId={authAccount.id} />}
             {section === "membership" && <MembershipPanel membershipQuery={membershipQuery} />}
+            {section === "vouchers" && <VoucherList />}
           </section>
         </div>
       </main>

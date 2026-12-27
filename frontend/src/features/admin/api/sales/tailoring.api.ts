@@ -1,25 +1,6 @@
 import { httpClient } from "@/shared/api/httpClient";
-import type { Ticket } from "@/features/tailoring/model/tailoring.types";
+import type { Status, AdminTicket, HistoryEntry, Page } from "../../types/sales/tailoring.types";
 
-export type Status = Ticket["status"];
-export type AdminTicket = Omit<Ticket, "size" | "measurements" | "note"> & {
-  size: string | null;
-  note: string | null;
-  measurements: Record<string, number | null>;
-  accountId: string;
-  version: number;
-  kiotOrderCode: string | null;
-  kiotLinkedAt: string | null;
-  kiotLinkStatus: "LINKED" | "NOT_LINKED";
-};
-type HistoryEntry = Pick<Ticket, "id" | "status" | "quoteResult" | "consultationContent"> & {
-  action: string;
-  fromStatus: Status | null;
-  actorName: string;
-  occurredAt: string;
-  description: string;
-};
-type Page<T> = { items: T[]; pagination: { page: number; limit: number; total: number } };
 type Envelope<T> = { data: T };
 const url = "/admin/tailoring-requests";
 const itemUrl = (id: string) => url + "/" + encodeURIComponent(id);

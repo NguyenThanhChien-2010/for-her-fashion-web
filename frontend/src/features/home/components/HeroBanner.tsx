@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
-import type { HomeBanner } from "../model/home.types";
+import type { HomeBanner } from "../types/home.types";
 import { CroppedBannerImage } from "./CroppedBannerImage";
 
 const AUTO_PLAY_DELAY = 5_000;

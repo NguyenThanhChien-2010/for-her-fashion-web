@@ -1,0 +1,3 @@
+ALTER TABLE `vouchers`
+  ADD COLUMN `showAtCheckout` BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN `showInWallet` BOOLEAN NOT NULL DEFAULT false;

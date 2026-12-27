@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios";
 import { httpClient } from "@/shared/api/httpClient";
+import type { BannerPosition, AdminBanner, BannerInput, AdminBannerPage, UploadedBannerFile } from "../../types/content/banners.types";
 
 export const BANNER_POSITIONS = [
   "HOME_HERO",
@@ -8,48 +9,8 @@ export const BANNER_POSITIONS = [
   "ABOUT",
 ] as const;
 
-export type BannerPosition = (typeof BANNER_POSITIONS)[number];
-
-export interface AdminBanner {
-  id: string;
-  fileId: string;
-  imageUrl: string;
-  buttonText: string | null;
-  linkUrl: string | null;
-  position: BannerPosition;
-  sortOrder: number;
-  isActive: boolean;
-  cropX: number;
-  cropY: number;
-  cropZoom: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface BannerInput {
-  fileId?: string;
-  buttonText: string | null;
-  linkUrl?: string | null;
-  position: BannerPosition;
-  sortOrder: number;
-  isActive: boolean;
-  cropX: number;
-  cropY: number;
-  cropZoom: number;
-}
-
 interface ApiEnvelope<T> {
   data: T;
-}
-
-interface AdminBannerPage {
-  items: AdminBanner[];
-  pagination: { page: number; limit: number; total: number };
-}
-
-interface UploadedBannerFile {
-  id: string;
-  url: string;
 }
 
 export const BANNER_POSITION_LABELS: Record<BannerPosition, string> = {

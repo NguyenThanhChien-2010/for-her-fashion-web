@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { dropdownPosition } from "./dropdownPosition";
+import { dropdownPosition } from "../../lib/dropdownPosition";
 import {
   useEffect,
   useRef,

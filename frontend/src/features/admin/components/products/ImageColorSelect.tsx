@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { dropdownPosition } from "../shared/dropdownPosition";
-import type { AdminColor } from "../../api/products/products.api";
+import { dropdownPosition } from "../../lib/dropdownPosition";
+import type { AdminColor } from "../../types/products/products.types";
 import { resolveProductColor } from "@/shared/lib/productColor";
 
 const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").toLowerCase();

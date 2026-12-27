@@ -7,14 +7,8 @@ import { formatCurrency } from "@/shared/lib/formatCurrency";
 import { paymentStates, orderStatuses } from "@/shared/lib/orderLabels";
 import { AdminSelect } from "../../components/shared/AdminSelect";
 import { OrderDateFilter, Pager } from "../../components/shared/ListControls";
-import {
-  listPayments,
-  methods,
-  sources,
-  states,
-  type PaymentRow,
-  type PaymentSource,
-} from "../../api/sales/payments.api";
+import { listPayments, methods, sources, states } from "../../api/sales/payments.api";
+import type { PaymentRow, PaymentSource } from "../../types/sales/payments.types";
 
 const labels = { ...states, ...paymentStates };
 const dateTime = new Intl.DateTimeFormat("vi-VN", {

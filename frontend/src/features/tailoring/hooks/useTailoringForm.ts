@@ -3,8 +3,8 @@ import { useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import type { AuthAccount } from "@/features/auth/model/auth.session";
 import { submitTicket, tailoringErrorMessage, uploadReferenceImage } from "../api/tailoring.api";
-import type { Fit, ImageKind } from "../model/tailoring.types";
-import { buildTailoringRequest, measurementFields, validReferenceImage } from "../model/tailoringForm";
+import type { Fit, ImageKind } from "../types/tailoring.types";
+import { buildTailoringRequest, measurementFields, validReferenceImage } from "../lib/tailoringForm";
 import { tailoringHistoryKey } from "./useTailoringHistory";
 
 export const MAX_IMAGES_PER_KIND = 5;

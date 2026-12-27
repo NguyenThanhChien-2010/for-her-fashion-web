@@ -5,15 +5,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { formatCurrency } from "@/shared/lib/formatCurrency";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
-import {
-  deleteAdminProduct,
-  setAdminProductVisibility,
-  fetchAdminProducts,
-  type AdminProductListItem,
-  type ProductStatus,
-} from "../../api/products/products.api";
+import { deleteAdminProduct, setAdminProductVisibility, fetchAdminProducts } from "../../api/products/products.api";
+import type { AdminProductListItem, ProductStatus } from "../../types/products/products.types";
 import { fetchAdminCategories } from "../../api/products/categories.api";
-import { productCodes } from "../../productCodes";
+import { productCodes } from "../../lib/productCodes";
 import { AdminSelect, type AdminSelectOption } from "../../components/shared/AdminSelect";
 
 type StockFilter = "" | "IN_STOCK" | "OUT_OF_STOCK";

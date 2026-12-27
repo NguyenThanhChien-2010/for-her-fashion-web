@@ -8,9 +8,12 @@
   .vouchers-page .voucher-create {
     background: #b31f29;
     color: white;
-    border-color: #b31f29;
+    border-color: transparent;
     min-height: 44px;
     opacity: 1;
+  }
+  .vouchers-page .voucher-create:enabled:is(:hover, :active) {
+    background-color: #951625;
   }
   .voucher-filters {
     --order-filter-columns: minmax(160px, 1fr) minmax(205px, 1.1fr) auto;
@@ -61,6 +64,22 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+      .voucher-visibility::details-content {
+        interpolate-size: allow-keywords;
+        overflow: clip;
+        height: 0;
+        opacity: 0;
+        transition: height 240ms ease-in-out, opacity 180ms ease,
+          content-visibility 240ms allow-discrete;
+      }
+      .voucher-visibility[open]::details-content {
+        height: auto;
+        opacity: 1;
+      }
+    }
   }
   .account-editor .voucher-enabled {
     display: flex;

@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { ticketStatuses } from "@/features/tailoring/model/tailoring.constants";
+import { ticketStatuses } from "@/features/tailoring/config/tailoring.constants";
 import { tailoringErrorMessage } from "@/features/tailoring/api/tailoring.api";
 import { tailoringHistoryKey } from "@/features/tailoring/hooks/useTailoringHistory";
-import { linkOrder, updateRequest, type AdminTicket, type Status } from "../../api/sales/tailoring.api";
+import { linkOrder, updateRequest } from "../../api/sales/tailoring.api";
+import type { AdminTicket, Status } from "../../types/sales/tailoring.types";
 import { AdminToast } from "../shared/AdminToast";
 import { AdminSelect } from "../shared/AdminSelect";
 

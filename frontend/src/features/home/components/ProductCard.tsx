@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { httpClient } from "@/shared/api/httpClient";
 import { useEffect, useRef, useState } from "react";
-import { CartSuccessDialog } from "@/features/cart/components/CartSuccessDialog";
-import { useCartAccess } from "@/features/cart/model/useCartAccess";
+import { CartSuccessDialog } from "@/features/shopping/cart/components/CartSuccessDialog";
+import { useCartAccess } from "@/features/shopping/cart/hooks/useCartAccess";
 import { formatCurrency } from "@/shared/lib/formatCurrency";
 import { resolveProductColor } from "@/shared/lib/productColor";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
-import type { HomeProduct } from "../model/home.types";
+import type { HomeProduct } from "../types/home.types";
 import { BagIcon, HeartIcon } from "./home.icons";
+import { fetchQuickSizes } from "../api/quick-sizes.api";
 
 const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
@@ -29,7 +29,7 @@ export function ProductCard({ product, wishlist = false }: ProductCardProps) {
   const detail = useQuery({
     queryKey: ["quick-sizes", product.id],
     enabled: !product.variants && sizePickerOpen,
-    queryFn: async () => (await httpClient.get<{data: HomeProduct}>("/products/" + product.id)).data.data,
+    queryFn: () => fetchQuickSizes(product.id),
   });
   const variants = product.variants ?? detail.data?.variants;
   const imageColorOrder = new Map<string, number>();

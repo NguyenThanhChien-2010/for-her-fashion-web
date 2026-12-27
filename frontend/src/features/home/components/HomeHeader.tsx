@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Breadcrumb } from "./Breadcrumb";
 import { getCategories } from "../api/home.api";
-import { useCart } from "@/features/cart/model/cart.store";
+import { useCart } from "@/features/shopping/cart/hooks/useCart";
 import {
   BagIcon,
   CloseIcon,

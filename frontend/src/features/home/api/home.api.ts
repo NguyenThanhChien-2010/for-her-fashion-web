@@ -7,7 +7,7 @@ import type {
   HomeData,
   HomeProduct,
   PaginatedResponse,
-} from "../model/home.types";
+} from "../types/home.types";
 
 const HOME_PRODUCT_LIMIT = 15;
 

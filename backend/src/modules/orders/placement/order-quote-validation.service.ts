@@ -12,7 +12,7 @@ import { apiErrorPayload, ErrorCode } from "../../../common/errors/api-error";
 
 import { POSITIVE_INT32_ID_PATTERN } from "../../../common/validators/positive-int32-id";
 
-import { MAX_VND_AMOUNT } from "../../vouchers/voucher.rules";
+import { MAX_VND_AMOUNT } from "../../vouchers/rules/voucher.rules";
 
 import type { OrderCreateDto } from "./dto/order-create.dto";
 

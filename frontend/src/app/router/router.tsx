@@ -28,9 +28,9 @@ import {
 } from "@/features/admin";
 import { AccountPage, ForgotPasswordPage, VerifyEmailPage } from "@/features/auth";
 import { CareersPage } from "@/features/careers/pages/CareersPage";
-import { CartPage } from "@/features/cart/pages/CartPage";
-import { CheckoutPage } from "@/features/checkout/pages/CheckoutPage";
-import { PaymentResultPage } from "@/features/checkout/pages/PaymentResultPage";
+import { CartPage } from "@/features/shopping/cart/pages/CartPage";
+import { CheckoutPage } from "@/features/shopping/checkout/pages/CheckoutPage";
+import { PaymentResultPage } from "@/features/shopping/checkout/pages/PaymentResultPage";
 import { HomePage } from "@/features/home";
 import { PrivacyPolicyPage } from "@/features/policies/pages/PrivacyPolicyPage";
 import { WarrantyPolicyPage } from "@/features/policies/pages/WarrantyPolicyPage";
@@ -41,9 +41,9 @@ import { BenefitsPolicyPage } from "@/features/policies/pages/BenefitsPolicyPage
 import { TermsPolicyPage } from "@/features/policies/pages/TermsPolicyPage";
 import { PricingPolicyPage } from "@/features/policies/pages/PricingPolicyPage";
 import { UsageTermsPage } from "@/features/policies/pages/UsageTermsPage";
-import { ProductDetailPage } from "@/features/products/pages/ProductDetailPage";
+import { ProductDetailPage } from "@/features/shopping/products/pages/ProductDetailPage";
 import { RouteLayout } from "./RouteLayout";
-import { paymentMenuItems } from "@/features/admin/paymentMenu";
+import { paymentMenuItems } from "@/features/admin/config/paymentMenu";
 import { AdminPaymentsPage } from "@/features/admin/pages/sales/AdminPaymentsPage";
 import { AdminVouchersPage } from "@/features/admin/pages/sales/AdminVouchersPage";
 
@@ -144,7 +144,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "/wishlist",
-        lazy: () => import("@/features/cart/pages/WishlistPage"),
+        lazy: () => import("@/features/shopping/cart/pages/WishlistPage"),
       },
       {
         path: "/cart",
@@ -204,7 +204,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "/products",
-        lazy: () => import("@/features/products/pages/CollectionPage"),
+        lazy: () => import("@/features/shopping/products/pages/CollectionPage"),
       },
       {
         path: "/products/:slug",

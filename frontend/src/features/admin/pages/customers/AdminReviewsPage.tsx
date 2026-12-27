@@ -16,13 +16,8 @@ import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
 import { AdminSelect } from "../../components/shared/AdminSelect";
 import { AdminToast } from "../../components/shared/AdminToast";
 import { AccountDialog } from "../../components/shared/AccountDialog";
-import {
-  fetchAdminReviews,
-  fetchAdminReview,
-  moderateReview,
-  deleteReview,
-  type ReviewStatus,
-} from "../../api/customers/reviews.api";
+import { fetchAdminReviews, fetchAdminReview, moderateReview, deleteReview } from "../../api/customers/reviews.api";
+import type { ReviewStatus } from "../../types/customers/reviews.types";
 const labels: Record<ReviewStatus, string> = {
   PENDING: "Chờ duyệt",
   APPROVED: "Đã duyệt",

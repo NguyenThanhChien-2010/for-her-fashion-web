@@ -1,11 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { HomeHeader } from "@/features/home/components/HomeHeader";
 import { SiteFooter } from "@/features/home/components/SiteFooter";
-import { checkPasswordReset, getAuthErrorMessage, resetPassword } from "../api/auth.api";
+import { getAuthErrorMessage, resetPassword } from "../api/auth.api";
+import { useResetLinkStatus } from "../hooks/useResetLinkStatus";
 import { PasswordField } from "../components/PasswordField";
 import { resetPasswordSchema, type ResetPasswordValues } from "../model/auth.schemas";
 import { clearAuthSession } from "../model/auth.session";
@@ -31,19 +31,7 @@ export function Component() {
 }
 
 function ResetLink({ token }: { token: string }) {
-  const [status, setStatus] = useState<"checking" | "valid" | "invalid" | "error">("checking");
-  useEffect(() => {
-    if (!/^[a-f0-9]{64}$/.test(token)) {
-      setStatus("invalid");
-      return;
-    }
-    const controller = new AbortController();
-    checkPasswordReset(token, controller.signal).then(
-      valid => { if (!controller.signal.aborted) setStatus(valid ? "valid" : "invalid"); },
-      () => { if (!controller.signal.aborted) setStatus("error"); },
-    );
-    return () => controller.abort();
-  }, [token]);
+  const status = useResetLinkStatus(token);
 
   if (status === "checking") return <p role="status">Đang kiểm tra liên kết…</p>;
   if (status === "error") return <p role="alert">Chưa thể kiểm tra liên kết. Vui lòng tải lại trang.</p>;

@@ -1,25 +1,7 @@
 import { isAxiosError } from "axios";
 import { httpClient } from "@/shared/api/httpClient";
-import type {
-  ForgotPasswordFormValues,
-  LoginFormValues,
-  RegisterFormValues,
-  ResetPasswordValues,
-} from "../model/auth.schemas";
-import type { AuthAccount } from "../model/auth.session";
-
-export interface ActionResult {
-  status: string;
-  message: string;
-}
-
-export interface AuthResult {
-  accessToken: string;
-  refreshToken: string;
-  tokenType: "Bearer";
-  expiresIn: number;
-  account: AuthAccount;
-}
+import type { ForgotPasswordFormValues, LoginFormValues, RegisterFormValues, ResetPasswordValues } from "../model/auth.schemas";
+import type { ActionResult, AuthResult } from "../types/auth.types";
 
 interface ApiEnvelope<T> {
   data: T;

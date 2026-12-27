@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { ProductCarousel } from "./ProductCarousel";
-import type { HomeBanner, HomeProduct } from "../model/home.types";
+import type { HomeBanner, HomeProduct } from "../types/home.types";
 import { CroppedBannerImage } from "./CroppedBannerImage";
 
 interface AoDaiFeatureProps {
