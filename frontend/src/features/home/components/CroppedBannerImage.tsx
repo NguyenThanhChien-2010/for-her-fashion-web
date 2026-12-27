@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
-import type { HomeBanner } from "../model/home.types";
+import type { HomeBanner } from "../types/home.types";
 
 interface CroppedBannerImageProps {
   banner: HomeBanner;

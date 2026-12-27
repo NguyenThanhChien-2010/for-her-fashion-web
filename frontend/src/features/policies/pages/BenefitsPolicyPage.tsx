@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { httpClient } from "@/shared/api/httpClient";
 import { HomeHeader } from "@/features/home/components/HomeHeader";
 import { SiteFooter } from "@/features/home/components/SiteFooter";
 import { PolicySidebar } from "@/features/policies/components/PolicySidebar";
+import { fetchPolicy } from "../api/membership-policy.api";
 
 function RuleList({ items }: { items: string[] }) {
   return (
@@ -16,16 +16,8 @@ function RuleList({ items }: { items: string[] }) {
     </ul>
   );
 }
-
-interface PublicPolicy {
-  version: number;
-  tiers: { displayName?: string; tier: string; threshold: number; regularDiscountPercent: number; birthdayDiscountPercent: number }[];
-  inactivityDowngradeEnabled: boolean; inactivityDowngradeMonths: number;
-  birthdayWindowDaysBefore: number; birthdayWindowDaysAfter: number;
-  unrankedBirthdayThreshold: number; unrankedBirthdayDiscountPercent: number;
-}
 export function BenefitsPolicyPage() {
-  const policy = useQuery({ queryKey: ["public", "membership-policy"], queryFn: async () => (await httpClient.get<{ data: PublicPolicy }>("/membership-policy")).data.data, staleTime: 0, refetchInterval: 30000 });
+  const policy = useQuery({ queryKey: ["public", "membership-policy"], queryFn: fetchPolicy, staleTime: 0, refetchInterval: 30000 });
   const data = policy.data;
   const labels: Record<string, string> = { LOYAL: "KH Thân thiết", VIP: "KH VIP", SUPER_VIP: "KH Super VIP" };
   const membershipTiers = data?.tiers.map((tier) => ({ name: tier.displayName ?? labels[tier.tier] ?? tier.tier, spending: `${tier.threshold.toLocaleString("vi-VN")}₫`, discount: `${tier.regularDiscountPercent}%`, birthday: `${tier.birthdayDiscountPercent}%` })) ?? [];

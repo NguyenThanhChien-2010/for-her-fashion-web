@@ -1,35 +1,9 @@
 import { isAxiosError } from "axios";
 import { httpClient } from "@/shared/api/httpClient";
+import type { AdminCategory, CategoryRow, AdminCategoryPage, CategoryInput } from "../../types/products/categories.types";
 
 interface ApiEnvelope<T> {
   data: T;
-}
-
-export interface AdminCategory {
-  id: string;
-  name: string;
-  slug: string;
-  parentId: string | null;
-  isVisible: boolean;
-  version: number;
-}
-
-export interface CategoryRow extends AdminCategory {
-  productCount: number;
-  sortOrder: number;
-}
-
-interface AdminCategoryPage {
-  items: CategoryRow[];
-  pagination: { page: number; limit: number; total: number };
-}
-
-export interface CategoryInput {
-  sortOrder: number;
-  name: string;
-  slug: string;
-  parentId: string | null;
-  isVisible: boolean;
 }
 
 export async function fetchAdminCategories(): Promise<CategoryRow[]> {

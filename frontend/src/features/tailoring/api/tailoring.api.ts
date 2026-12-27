@@ -1,12 +1,10 @@
 import { isAxiosError } from "axios";
 import { httpClient } from "@/shared/api/httpClient";
-import type { RequestData, Ticket } from "../model/tailoring.types";
+import type { PaymentMethod, RequestData, Ticket } from "../types/tailoring.types";
 
 export const ticketsPerPage = 5;
 const endpoint = "/me/tailoring-requests";
 type Envelope<T> = { data: T };
-
-export type PaymentMethod = "MOMO" | "VNPAY";
 export async function paymentMethods() {
   type Methods = Record<PaymentMethod, boolean> & { vnpayDemoUrl: string | null };
   return (await httpClient.get<Envelope<Methods>>(endpoint + "/payments/methods")).data.data;

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { guideVideos, saveGuide, type GuideFit } from "@/features/tailoring/api/guideVideos";
 import { tailoringErrorMessage } from "@/features/tailoring/api/tailoring.api";
 import { GuideVideo } from "@/features/tailoring/components/GuideVideo";
-import { fitLabels } from "@/features/tailoring/model/tailoring.constants";
+import { fitLabels } from "@/features/tailoring/config/tailoring.constants";
 import { AdminToast } from "../shared/AdminToast";
 
 function youtubeId(link: string) {

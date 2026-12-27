@@ -6,13 +6,9 @@ import { formatCurrency } from "@/shared/lib/formatCurrency";
 import { AdminSelect } from "../../components/shared/AdminSelect";
 import { AdminToast } from "../../components/shared/AdminToast";
 import { OrderDateFilter, Pager } from "../../components/shared/ListControls";
-import {
-  listVouchers,
-  voucherError,
-  voucherStatuses,
-  type Voucher,
-} from "../../api/sales/vouchers.api";
-import { VoucherDialog, type VoucherAction } from "./VoucherDialog";
+import { listVouchers, voucherError, voucherStatuses } from "../../api/sales/vouchers.api";
+import type { Voucher } from "../../types/sales/vouchers.types";
+import { VoucherDialog, type VoucherAction } from "../../components/sales/VoucherDialog";
 
 const sorts = {
   "createdAt:desc": "Mới nhất",

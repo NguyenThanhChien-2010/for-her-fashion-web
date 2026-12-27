@@ -3,7 +3,7 @@ import { UnprocessableEntityException } from "@nestjs/common";
 import { PromotionType } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 
-import { VoucherDiscountService } from "../../vouchers/voucher-discount.service";
+import { VoucherDiscountService } from "../../vouchers/discount/voucher-discount.service";
 
 import { MembershipBenefitsService } from "../../membership/benefits/membership-benefits.service";
 

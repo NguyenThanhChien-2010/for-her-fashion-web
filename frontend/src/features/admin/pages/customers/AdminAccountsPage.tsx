@@ -6,8 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { getAuthAccount } from "@/features/auth/model/auth.session";
 import { AdminSelect } from "../../components/shared/AdminSelect";
 import { AdminToast } from "../../components/shared/AdminToast";
-import { createInternalAccount, fetchAccounts, updateAccountRole, updateAccountStatus,
-  type AdminAccount, type AccountFilters, type AccountRole, type AccountStatus } from "../../api/customers/accounts.api";
+import { createInternalAccount, fetchAccounts, updateAccountRole, updateAccountStatus } from "../../api/customers/accounts.api";
+import type { AdminAccount, AccountFilters, AccountRole, AccountStatus } from "../../types/customers/accounts.types";
 
 const LIMIT = 10;
 const roles: Record<AccountRole, string> = { CUSTOMER: "Khách hàng", STAFF: "Nhân viên", ADMIN: "Admin" };

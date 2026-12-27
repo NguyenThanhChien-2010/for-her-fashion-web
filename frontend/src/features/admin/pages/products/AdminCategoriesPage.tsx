@@ -1,16 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAuthAccount } from "@/features/auth/model/auth.session";
-import {
-  createAdminCategory,
-  deleteAdminCategory,
-  fetchAdminCategories,
-  getCategoryAdminErrorMessage,
-  updateAdminCategory,
-  type AdminCategory,
-  type CategoryRow,
-  type CategoryInput,
-} from "../../api/products/categories.api";
+import { createAdminCategory, deleteAdminCategory, fetchAdminCategories, getCategoryAdminErrorMessage, updateAdminCategory } from "../../api/products/categories.api";
+import type { AdminCategory, CategoryRow, CategoryInput } from "../../types/products/categories.types";
 import { AdminSelect, type AdminSelectOption } from "../../components/shared/AdminSelect";
 
 type VisibilityFilter = "ALL" | "VISIBLE" | "HIDDEN";

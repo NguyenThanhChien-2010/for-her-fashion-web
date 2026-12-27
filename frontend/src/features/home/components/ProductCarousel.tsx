@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { HomeProduct } from "../model/home.types";
+import type { HomeProduct } from "../types/home.types";
 import { CarouselArrows } from "./CarouselArrows";
 import { ProductCard } from "./ProductCard";
 

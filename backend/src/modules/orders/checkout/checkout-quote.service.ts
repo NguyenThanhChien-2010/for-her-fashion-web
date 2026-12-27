@@ -20,7 +20,7 @@ import { POSITIVE_INT32_ID_PATTERN } from "../../../common/validators/positive-i
 
 import { cartVariantSelect, toCartItem } from "../../shopping/cart/cart-item.mapper";
 
-import { MAX_VND_AMOUNT } from "../../vouchers/voucher.rules";
+import { MAX_VND_AMOUNT } from "../../vouchers/rules/voucher.rules";
 
 export const CHECKOUT_INNER_CITY_SHIPPING_FEE = 25_000;
 export const CHECKOUT_OUTER_CITY_SHIPPING_FEE = 30_000;
@@ -75,9 +75,9 @@ function isHoChiMinhCity(province: string): boolean {
 
 export function calculateShippingFee(
   destination: ShippingDestination | undefined,
-  merchandisePayable: number,
+  merchandiseSubtotal: number,
 ): number {
-  if (merchandisePayable > CHECKOUT_FREE_SHIPPING_THRESHOLD) {
+  if (merchandiseSubtotal > CHECKOUT_FREE_SHIPPING_THRESHOLD) {
     return 0;
   }
 
@@ -149,7 +149,7 @@ export function calculateQuoteTotals(
   const discountAmount = subtotal - merchandiseSubtotal + promotionDiscount;
 
   const merchandisePayable = merchandiseSubtotal - promotionDiscount;
-  const shippingFee = calculateShippingFee(destination, merchandisePayable);
+  const shippingFee = calculateShippingFee(destination, merchandiseSubtotal);
   const totalAmount = merchandisePayable + shippingFee;
 
   if (totalAmount > MAX_VND_AMOUNT) {

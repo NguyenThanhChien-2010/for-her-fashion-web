@@ -1,18 +1,6 @@
 import { httpClient } from "@/shared/api/httpClient";
+import type { SizeChartInput, SizeChart } from "../../types/products/size-charts.types";
 
-export interface SizeChartInput {
-  name: string;
-  scopeType: "PRODUCT" | "GROUP";
-  scopeId?: string | null;
-  unit: "cm";
-  instructions: string;
-  rows: { sizeCode: string; measurements: Record<string, number> }[];
-}
-export interface SizeChart extends SizeChartInput {
-  id: string;
-  version: number;
-  sharedScope?: boolean;
-}
 export async function listSizeCharts(): Promise<SizeChart[]> {
   const items: SizeChart[] = [];
   for (let page = 1; ; page++) {

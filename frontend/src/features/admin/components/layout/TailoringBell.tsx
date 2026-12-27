@@ -1,29 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { httpClient } from "@/shared/api/httpClient";
-
-type Notice = { id: string; title: string; message: string; refId: string; createdAt: string };
-type Inbox = { data: { items: Notice[]; pagination: { total: number } } };
-const endpoint = "/admin/in-app-notifications";
+import { useTailoringNotices } from "../../hooks/useTailoringNotices";
 
 export function TailoringBell({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const client = useQueryClient();
-  const queryKey = ["admin", "tailoring-notices", userId];
-  const inbox = useQuery({
-    queryKey,
-    queryFn: async () => (await httpClient.get<Inbox>(endpoint, {
-      params: { type: "TAILORING_REQUESTED", readStatus: "UNREAD", limit: 10 },
-    })).data.data,
-    refetchInterval: 15000,
-    refetchOnWindowFocus: "always",
-  });
-  const read = useMutation({
-    mutationFn: (id: string) => httpClient.patch(endpoint + "/" + id + "/read"),
-    onSuccess: () => client.invalidateQueries({ queryKey }),
-  });
+  const { inbox, markRead } = useTailoringNotices(userId);
   useEffect(() => {
     if (!open) return;
     function outside(event: PointerEvent) {
@@ -53,9 +35,8 @@ export function TailoringBell({ userId }: { userId: string }) {
         inbox.data.items.map(item => <Link key={item.id} to={"/admin/tailoring-requests/" + item.refId}
           className="block border-t border-neutral-100 p-4 hover:bg-neutral-50"
           onClick={() => {
-            read.mutate(item.id);
+            markRead(item.id);
             setOpen(false);
-            void client.invalidateQueries({ queryKey: ["admin", "tailoring"] });
           }}>
           {item.title}
           <p className="mt-1 font-normal text-neutral-700">{item.message}</p>

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { imageLabels } from "@/features/tailoring/model/tailoring.constants";
+import { imageLabels } from "@/features/tailoring/config/tailoring.constants";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
-import { ticketStatuses } from "@/features/tailoring/model/tailoring.constants";
-import { measurementFields } from "@/features/tailoring/model/tailoringForm";
+import { ticketStatuses } from "@/features/tailoring/config/tailoring.constants";
+import { measurementFields } from "@/features/tailoring/lib/tailoringForm";
 import { tailoringErrorMessage } from "@/features/tailoring/api/tailoring.api";
-import { getHistory, getRequest, listRequests, type Status, type AdminTicket } from "../../api/sales/tailoring.api";
+import { getHistory, getRequest, listRequests } from "../../api/sales/tailoring.api";
+import type { Status, AdminTicket } from "../../types/sales/tailoring.types";
 import { AdminSelect } from "../../components/shared/AdminSelect";
 import { TailoringConsultation } from "../../components/sales/TailoringConsultation";
 import { TailoringPriceEditor } from "../../components/sales/TailoringPriceEditor";

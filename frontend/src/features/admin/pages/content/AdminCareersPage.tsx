@@ -3,13 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { Link } from "react-router-dom";
 import { getAuthAccount } from "@/features/auth/model/auth.session";
-import {
-  changeCareer,
-  displayPhone,
-  fetchCareers,
-  type Career,
-  type CareerChange,
-} from "@/features/careers/careers.api";
+import { changeCareer, displayPhone, fetchCareers } from "@/features/careers/api/careers.api";
+import type { Career, CareerChange } from "@/features/careers/types/careers.types";
 import { AdminSelect } from "../../components/shared/AdminSelect";
 import { AdminToast } from "../../components/shared/AdminToast";
 import { AccountDialog } from "../../components/shared/AccountDialog";

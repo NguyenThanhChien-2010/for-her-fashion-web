@@ -3,15 +3,22 @@ import { Link } from "react-router-dom";
 import { clearAuthSession } from "@/features/auth/model/auth.session";
 import { BagIcon, CrownIcon, HangerIcon, HeartIcon, MapPinIcon, UserIcon } from "@/features/home/components/home.icons";
 
-import { sectionLabels } from "../sectionLabels";
+import { sectionLabels } from "../config/sectionLabels";
 
 type AccountSection = keyof typeof sectionLabels;
+
+function TicketIcon({ className }: { className: string }) {
+  return <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM9 15l6-6M9 9h.1M15 15h.1" />
+  </svg>;
+}
 
 const links = [
   { key: "profile", to: "/account", icon: UserIcon },
   { key: "addresses", to: "/account?section=addresses", icon: MapPinIcon },
   { key: "orders", to: "/account?section=orders", icon: BagIcon },
   { key: "membership", to: "/account?section=membership", icon: CrownIcon },
+  { key: "vouchers", to: "/account?section=vouchers", icon: TicketIcon },
   { key: "wishlist", to: "/wishlist", icon: HeartIcon },
   { key: "tailoring", to: "/account?section=tailoring", icon: HangerIcon },
 ] as const;

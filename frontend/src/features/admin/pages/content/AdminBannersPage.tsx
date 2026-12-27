@@ -13,19 +13,8 @@ import {
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAuthAccount } from "@/features/auth/model/auth.session";
-import {
-  BANNER_POSITIONS,
-  BANNER_POSITION_LABELS,
-  createBanner,
-  deleteBanner,
-  fetchAdminBanners,
-  getBannerErrorMessage,
-  updateBanner,
-  uploadBannerImage,
-  type AdminBanner,
-  type BannerInput,
-  type BannerPosition,
-} from "../../api/content/banners.api";
+import { BANNER_POSITIONS, BANNER_POSITION_LABELS, createBanner, deleteBanner, fetchAdminBanners, getBannerErrorMessage, updateBanner, uploadBannerImage } from "../../api/content/banners.api";
+import type { AdminBanner, BannerInput, BannerPosition } from "../../types/content/banners.types";
 import { AdminToast } from "../../components/shared/AdminToast";
 import { CroppedBannerImage } from "@/features/home/components/CroppedBannerImage";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";

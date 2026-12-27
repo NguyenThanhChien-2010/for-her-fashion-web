@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import type { Pagination } from "../../api/sales/orders.api";
+import type { Pagination } from "../../types/sales/orders.types";
 
 export function OrderDateFilter({
   title = "Ngày đặt hàng",

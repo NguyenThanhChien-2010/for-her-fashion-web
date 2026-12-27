@@ -4,7 +4,7 @@ import { AdminSelect } from "@/features/admin/components/shared/AdminSelect";
 import { Link } from "react-router-dom";
 import type { AuthAccount } from "@/features/auth/model/auth.session";
 import { MAX_IMAGES_PER_KIND, useTailoringForm } from "../hooks/useTailoringForm";
-import { basicMeasurements, fitLabels, imageLabels } from "../model/tailoring.constants";
+import { basicMeasurements, fitLabels, imageLabels } from "../config/tailoring.constants";
 import { MeasurementGuide } from "./MeasurementGuide";
 
 export function TailoringForm({ user }: { user: AuthAccount | null }) {

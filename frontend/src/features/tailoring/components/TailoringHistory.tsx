@@ -2,9 +2,9 @@ import { PaymentButton } from "./TailoringPayment";
 import { Link } from "react-router-dom";
 import { tailoringErrorMessage, ticketsPerPage } from "../api/tailoring.api";
 import { useTailoringHistory } from "../hooks/useTailoringHistory";
-import { fitLabels, imageLabels, ticketStatuses } from "../model/tailoring.constants";
-import { measurementFields } from "../model/tailoringForm";
-import type { Ticket } from "../model/tailoring.types";
+import { fitLabels, imageLabels, ticketStatuses } from "../config/tailoring.constants";
+import { measurementFields } from "../lib/tailoringForm";
+import type { Ticket } from "../types/tailoring.types";
 import "../styles/history.css";
 
 const date = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });

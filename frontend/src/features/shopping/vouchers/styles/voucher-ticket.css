@@ -1,0 +1,92 @@
+.voucher-ticket {
+  --edge: #dfe3ea;
+  display: flex;
+  width: 100%;
+  max-width: 500px;
+  container-type: inline-size;
+  text-align: left;
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  box-shadow: 0 2px 4px rgb(15 23 42 / 6%);
+}
+
+.voucher-ticket-action {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 160px;
+  padding: 12px;
+  border-left: 1px dashed var(--edge);
+}
+
+.voucher-ticket-action::before,
+.voucher-ticket-action::after {
+  content: "";
+  position: absolute;
+  left: -9px;
+  width: 17px;
+  height: 9px;
+  background: white;
+  border: 1px solid var(--edge);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+}
+
+.voucher-ticket-action::before { top: -1px; }
+.voucher-ticket-action::after { bottom: -1px; transform: rotate(180deg); }
+
+.voucher-choice .voucher-ticket-action {
+  flex-basis: clamp(40px, 15cqi, 76px);
+  padding: 6px;
+}
+
+.voucher-choice:has(:checked) {
+  border-color: #171717;
+}
+
+.voucher-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+}
+
+@container (width < 365px) {
+  .voucher-choice .voucher-info { padding: 10px 8px; }
+  .voucher-heading { column-gap: 5px; }
+  .voucher-heading strong { gap: 4px; font-size: 13px; }
+  .voucher-heading svg { width: 16px; }
+  .voucher-heading > span { font-size: 12px; }
+}
+
+@container (width < 285px) {
+  .voucher-heading svg { display: none; }
+  .voucher-heading > span { font-size: 11px; }
+}
+
+.voucher-ticket-action button {
+  white-space: nowrap;
+  padding-inline: 10px;
+  width: 100%;
+}
+
+@container (width < 390px) {
+  .voucher-ticket-action {
+    flex-basis: 124px;
+    padding: 8px;
+  }
+  .voucher-ticket-action button {
+    gap: 4px;
+    padding-inline: 2px;
+  }
+}
+
+@container (width < 330px) {
+  .voucher-ticket-action {
+    flex-basis: 104px;
+  }
+  .voucher-ticket-action svg {
+    display: none;
+  }
+}

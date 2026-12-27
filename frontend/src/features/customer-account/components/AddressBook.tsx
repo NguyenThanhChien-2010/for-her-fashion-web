@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { shopError } from "@/features/cart/model/customer";
-import { changeAddress, fetchMyAddresses, type UserAddress } from "../api/customer-account.api";
+import { shopError } from "@/features/shopping/cart/api/customer.api";
+import { changeAddress, fetchMyAddresses } from "../api/customer-account.api";
+import type { UserAddress } from "../types/customer-account.types";
 
 const primary = "min-h-11 rounded-bl-2xl rounded-tr-2xl border border-neutral-900 bg-neutral-900 px-5 font-semibold text-white hover:bg-white hover:text-neutral-900 disabled:opacity-50";
 const inputStyle = "mt-2 block min-h-11 w-full rounded-lg border border-neutral-300 bg-white px-3 font-normal focus:border-black focus-visible:outline-none";

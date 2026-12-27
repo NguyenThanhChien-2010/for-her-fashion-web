@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import type { HomeBanner } from "../model/home.types";
+import type { HomeBanner } from "../types/home.types";
 import { CroppedBannerImage } from "./CroppedBannerImage";
 import { GalleryArrows } from "./GalleryArrows";
 

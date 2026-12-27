@@ -1,4 +1,4 @@
-import type { AdminProductImage } from "../../api/products/products.api";
+import type { AdminProductImage } from "../../types/products/products.types";
 import { AdminSelect } from "../shared/AdminSelect";
 
 interface Props {

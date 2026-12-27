@@ -4,7 +4,8 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { formatCurrency } from "@/shared/lib/formatCurrency";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
 import { orderStatuses, paymentMethods } from "@/shared/lib/orderLabels";
-import { fetchMyOrder, fetchMyOrderHistory, fetchMyOrders, type CustomerOrder } from "../api/customer-account.api";
+import { fetchMyOrder, fetchMyOrderHistory, fetchMyOrders } from "../api/customer-account.api";
+import type { CustomerOrder } from "../types/customer-account.types";
 import { AccountPagination } from "./AccountPagination";
 
 function label(labels: Record<string, string>, value: string) {

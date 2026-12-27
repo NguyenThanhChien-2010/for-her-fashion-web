@@ -13,7 +13,7 @@ import {
   getAuthAccount,
 } from "@/features/auth/model/auth.session";
 
-import { paymentMenuItems } from "../../paymentMenu";
+import { paymentMenuItems } from "../../config/paymentMenu";
 
 interface AdminMenuItem {
   number: string;

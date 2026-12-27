@@ -1,6 +1,7 @@
 import { getAdminErrorMessage } from "../../api/shared/adminError";
 import { useState } from "react";
-import { createAdminSize, type AdminSize } from "../../api/products/products.api";
+import { createAdminSize } from "../../api/products/products.api";
+import type { AdminSize } from "../../types/products/products.types";
 
 const filters = ["Tất cả", "Quần áo / Chữ", "Số / Giày", "Freesize"];
 function sizeGroup(size: AdminSize) {

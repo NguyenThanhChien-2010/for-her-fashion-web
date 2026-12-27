@@ -1,8 +1,8 @@
 import { useId, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { confirmDemoPayment, paymentMethods, startPayment, tailoringErrorMessage, type PaymentMethod } from "../api/tailoring.api";
+import { confirmDemoPayment, paymentMethods, startPayment, tailoringErrorMessage } from "../api/tailoring.api";
+import type { PaymentMethod, Ticket } from "../types/tailoring.types";
 import { PaymentLogo } from "@/shared/components/PaymentLogo";
-import type { Ticket } from "../model/tailoring.types";
 
 const providers = { MOMO: "MoMo", VNPAY: "VNPay" } as const;
 const money = (amount: number) => amount.toLocaleString("vi-VN") + " đ";

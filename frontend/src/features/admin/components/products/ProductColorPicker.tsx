@@ -1,6 +1,7 @@
 import { getAdminErrorMessage } from "../../api/shared/adminError";
 import { useEffect, useRef, useState } from "react";
-import { createAdminColor, type AdminColor } from "../../api/products/products.api";
+import { createAdminColor } from "../../api/products/products.api";
+import type { AdminColor } from "../../types/products/products.types";
 import { resolveProductColor } from "@/shared/lib/productColor";
 
 function swatch(color: AdminColor): string {

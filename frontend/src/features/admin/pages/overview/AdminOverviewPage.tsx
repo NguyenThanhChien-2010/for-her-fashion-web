@@ -1,5 +1,5 @@
-import { Icon, Stat } from "./Stat";
-import { TopProducts } from "./TopProducts";
+import { Icon, Stat } from "../../components/overview/Stat";
+import { TopProducts } from "../../components/overview/TopProducts";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -7,16 +7,9 @@ import { getAuthAccount } from "@/features/auth/model/auth.session";
 import { formatCurrency } from "@/shared/lib/formatCurrency";
 import { listOrders, orderStatuses } from "../../api/sales/orders.api";
 import { AdminSelect } from "../../components/shared/AdminSelect";
-import {
-  exportReport,
-  loadReport,
-  orderDate,
-  period,
-  shortDate,
-  todayVN,
-  type Report,
-} from "./overview";
-import { RevenueChart } from "./RevenueChart";
+import { exportReport, loadReport, orderDate, period, shortDate, todayVN } from "../../api/overview/overview.api";
+import type { Report } from "../../types/overview/overview.types";
+import { RevenueChart } from "../../components/overview/RevenueChart";
 
 const number = (n: number) =>
   n.toLocaleString("vi-VN", { maximumFractionDigits: 1 });

@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { getAuthAccount } from "@/features/auth/model/auth.session";
 import { HomeHeader } from "@/features/home/components/HomeHeader";
 import { SiteFooter } from "@/features/home/components/SiteFooter";
-import { displayPhone, fetchCareers } from "../careers.api";
+import { displayPhone, fetchCareers } from "../api/careers.api";
 
 function HiringPoster({ label, phone }: { label: string; phone: string }) {
   return (

@@ -1,9 +1,5 @@
 import { httpClient } from "@/shared/api/httpClient";
-
-export interface PriceSheet {
-  url: string | null;
-  version: number;
-}
+import type { PriceSheet } from "../types/priceSheet.types";
 
 export const defaultPriceSheet = "/assets/bang-gia-dat-may.png";
 export const priceSheetQuery = {

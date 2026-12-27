@@ -11,18 +11,8 @@ import { formatCurrency } from "@/shared/lib/formatCurrency";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
 import { OrderDateFilter, Pager } from "../../components/shared/ListControls";
 import { AdminSelect } from "../../components/shared/AdminSelect";
-import {
-  deliveryStates,
-  fetchOrder,
-  fetchOrderHistory,
-  listOrders,
-  orderStatuses,
-  paymentMethods,
-  paymentStates,
-  syncStates,
-  type OrderFilters,
-  type OrderSummary,
-} from "../../api/sales/orders.api";
+import { deliveryStates, fetchOrder, fetchOrderHistory, listOrders, orderStatuses, paymentMethods, paymentStates, syncStates } from "../../api/sales/orders.api";
+import type { OrderFilters, OrderSummary } from "../../types/sales/orders.types";
 
 const dateFormatter = new Intl.DateTimeFormat("vi-VN", {
   timeZone: "Asia/Ho_Chi_Minh",

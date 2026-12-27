@@ -11,7 +11,7 @@ import { ProductStatus, SyncState } from "@prisma/client";
 
 import type { Prisma } from "@prisma/client";
 
-import { VoucherDiscountService } from "../../vouchers/voucher-discount.service";
+import { VoucherDiscountService } from "../../vouchers/discount/voucher-discount.service";
 
 import { MembershipBenefitsService } from "../../membership/benefits/membership-benefits.service";
 
@@ -250,11 +250,25 @@ describe("M06 calculateQuoteTotals", () => {
     },
   );
 
-  it("08 grants free shipping only when payable merchandise exceeds 1,000,000 VND", () => {
+  it("08 grants free shipping only when merchandise before promotion exceeds 1,000,000 VND", () => {
     const destination = { province: "Hậu Giang", district: "Vị Thanh" };
 
     expect(calculateShippingFee(destination, 1_000_000)).toBe(30_000);
     expect(calculateShippingFee(destination, 1_000_001)).toBe(0);
+  });
+
+  it.each([
+    [520_000, 52_000, 30_000, 498_000],
+    [520_000, 520_000, 30_000, 30_000],
+    [1_050_000, 105_000, 0, 945_000],
+  ])("keeps shipping unchanged for %i VND with a %i VND discount", (price, discount, shippingFee, totalAmount) => {
+    const items = [{ originalUnitPrice: price, unitPrice: price, quantity: 1 }];
+    expect(calculateQuoteTotals(items).shippingFee).toBe(shippingFee);
+    expect(calculateQuoteTotals(items, discount)).toMatchObject({
+      discountAmount: discount,
+      shippingFee,
+      totalAmount,
+    });
   });
 });
 
