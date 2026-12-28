@@ -95,7 +95,7 @@
       "ts"
     ],
     "rootDir": ".",
-    "testRegex": ".*\\.spec\\.ts$",
+    "testRegex": "/tests/.*\\.spec\\.ts$",
     "roots": [
       "<rootDir>/src",
       "<rootDir>/tests"

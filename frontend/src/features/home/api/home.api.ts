@@ -30,10 +30,12 @@ export async function getCategories(): Promise<Category[]> {
 
 export async function getProductPage(
   params: Record<string, string | number | boolean | string[]>,
+  signal?: AbortSignal,
 ): Promise<PaginatedResponse<HomeProduct>> {
   const response = await httpClient.get<
     ApiEnvelope<PaginatedResponse<HomeProduct>>
   >("/products", {
+    signal,
     params: { page: 1, limit: HOME_PRODUCT_LIMIT, ...params },
     paramsSerializer: { indexes: null },
   });

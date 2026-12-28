@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import {
   productImagesQuery,
   toProductImage,
-} from "../../products/product-image.mapper";
+} from "../../products/shared/mappers/product-image.mapper";
 
 import type { PersistedOrder } from "../persistence/order-persistence.service";
 

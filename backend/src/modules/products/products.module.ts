@@ -1,29 +1,29 @@
 import { Module } from "@nestjs/common";
-import { ProductsService } from "./catalog/products.service";
-import { AdminProductsController } from "./admin/admin-products.controller";
-import { PublicProductsService } from "./catalog/public-products.service";
-import { PublicProductsController } from "./catalog/public-products.controller";
+import { ProductsService } from "./catalog/services/products.service";
+import { AdminProductsController } from "./catalog/admin/admin-products.controller";
+import { PublicProductsService } from "./catalog/public/public-products.service";
+import { PublicProductsController } from "./catalog/public/public-products.controller";
 
-import { PublicProductsFiltersService } from "./catalog/public-products-filters.service";
-import { PublicProductVariantsController } from "./variants/public-product-variants.controller";
-import { PublicProductVariantsService } from "./variants/public-product-variants.service";
+import { PublicProductsFiltersService } from "./search/public-products-filters.service";
+import { PublicProductVariantsController } from "./variants/public/public-product-variants.controller";
+import { PublicProductVariantsService } from "./variants/public/public-product-variants.service";
 import { RecentlyViewedProductsController } from "./recently-viewed/recently-viewed-products.controller";
 import { RecentlyViewedProductsService } from "./recently-viewed/recently-viewed-products.service";
-import { ProductOptionsService } from "./options/product-options.service";
+import { ProductOptionsService } from "./options/services/product-options.service";
 import {
   AdminColorsController,
   AdminSizesController,
-} from "./admin/admin-product-options.controller";
-import { ProductVariantsService } from "./variants/product-variants.service";
-import { AdminProductVariantsController } from "./admin/admin-product-variants.controller";
-import { AdminVariantsController } from "./admin/admin-variants.controller";
-import { VariantPatchService } from "./variants/variant-patch.service";
-import { SizeChartsService } from "./size-charts/size-charts.service";
-import { AdminSizeChartsController } from "./admin/admin-size-charts.controller";
-import { PublicSizeChartService } from "./size-charts/public-size-chart.service";
-import { PublicSizeChartController } from "./size-charts/public-size-chart.controller";
+} from "./options/admin/admin-product-options.controller";
+import { ProductVariantsService } from "./variants/services/product-variants.service";
+import { AdminProductVariantsController } from "./variants/admin/admin-product-variants.controller";
+import { AdminVariantsController } from "./variants/admin/admin-variants.controller";
+import { VariantPatchService } from "./variants/services/variant-patch.service";
+import { SizeChartsService } from "./size-charts/services/size-charts.service";
+import { AdminSizeChartsController } from "./size-charts/admin/admin-size-charts.controller";
+import { PublicSizeChartService } from "./size-charts/public/public-size-chart.service";
+import { PublicSizeChartController } from "./size-charts/public/public-size-chart.controller";
 import { KiotVietCatalogModule } from "../kiotviet/catalog/kiotviet-catalog.module";
-import { ProductKiotVietSyncService } from "./integrations/product-kiotviet-sync.service";
+import { ProductKiotVietSyncService } from "./integrations/kiotviet/services/product-kiotviet-sync.service";
 @Module({
   imports: [KiotVietCatalogModule],
   controllers: [

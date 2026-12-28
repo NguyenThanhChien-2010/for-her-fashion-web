@@ -4,7 +4,7 @@ module.exports = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: '.',
   testRegex: String.raw`\.e2e-spec\.ts$`,
-  roots: ['<rootDir>/tests'],
+  roots: ['<rootDir>/tests/e2e'],
   transform: {
     '^.+\\.(t|j)s$': ['ts-jest', { tsconfig: 'tsconfig.json' }],
   },
