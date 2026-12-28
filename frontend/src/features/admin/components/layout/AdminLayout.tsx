@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminBrand, AdminLoginIntro } from "./AdminLoginIntro";
-import { TailoringBell } from "./TailoringBell";
+import { AdminNotificationBell } from "./AdminNotificationBell";
 import {
   Navigate,
   NavLink,
@@ -299,7 +299,7 @@ export function AdminLayout() {
 
       <div className="admin-workspace">
         <header className="admin-topbar">
-          <TailoringBell key={account.id} userId={account.id} />
+          <AdminNotificationBell key={account.id} userId={account.id} />
           <div className="admin-topbar-account">
             <div className="admin-topbar-trigger">
               <span>
