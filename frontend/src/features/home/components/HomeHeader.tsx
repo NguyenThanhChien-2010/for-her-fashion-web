@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Breadcrumb } from "./Breadcrumb";
+import { ProductSearch } from "./ProductSearch";
 import { getCategories } from "../api/home.api";
 import { useCart } from "@/features/shopping/cart/hooks/useCart";
 import {
@@ -25,7 +26,7 @@ const aboutLinks = [
 
 export function HomeHeader({ breadcrumb }: Readonly<{ breadcrumb?: string }>) {
   return <>
-    <SiteHeader />
+    <SiteHeader key={useLocation().key} />
     {breadcrumb && <Breadcrumb title={breadcrumb} />}
   </>;
 }
@@ -55,7 +56,7 @@ function SiteHeader() {
           className="icon-control lg:hidden"
           aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
           aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={() => { setSearchOpen(false); setMenuOpen(open => !open); }}
         >
           {menuOpen ? <CloseIcon className="size-6" /> : <MenuIcon className="size-6" />}
         </button>
@@ -96,17 +97,9 @@ function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-0.5">
-          <div className="relative hidden xl:block">
-            <label htmlFor="site-search" className="sr-only">Tìm kiếm sản phẩm</label>
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500" aria-hidden="true" />
-            <input
-              id="site-search"
-              type="search" maxLength={100}
-              placeholder="Tìm kiếm sản phẩm..."
-              className="h-9 w-[311px] rounded-full border border-neutral-300 bg-white pl-10 pr-4 text-[0.7rem] uppercase outline-none transition focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10"
-            />
-          </div>
-          <button type="button" className="icon-control xl:hidden" aria-label="Tìm kiếm" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
+          <ProductSearch />
+          <button type="button" className="icon-control xl:hidden" aria-label="Tìm kiếm" aria-expanded={searchOpen}
+            onClick={() => { setMenuOpen(false); setSearchOpen(open => !open); }}>
             <SearchIcon className="size-5" />
           </button>
           <Link to="/account" className="icon-control" aria-label="Tài khoản">
@@ -127,9 +120,7 @@ function SiteHeader() {
         <div className="content-logo-axis border-b border-neutral-200" />
       </div>
 
-      {searchOpen && <div className="flex border-b border-neutral-200 p-3 xl:hidden">
-        <input type="search" maxLength={100} aria-label="Tìm kiếm sản phẩm" placeholder="Tìm kiếm sản phẩm..." className="h-11 min-w-0 flex-1 rounded-md border border-neutral-300 px-3 text-sm" />
-      </div>}
+      {searchOpen && <ProductSearch mobile onClose={() => setSearchOpen(false)} />}
       {menuOpen && (
         <nav className="border-t border-neutral-200 bg-white px-5 py-3 lg:hidden" aria-label="Điều hướng di động">
           {navigation.map((item) => (

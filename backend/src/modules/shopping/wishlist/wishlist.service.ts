@@ -3,8 +3,8 @@ import { Prisma, ProductStatus, SyncState } from '@prisma/client';
 
 import { apiErrorPayload, ErrorCode } from '../../../common/errors/api-error';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { VariantAvailability } from '../../products/variants/variant.types';
-import { productImagesQuery, toProductImage } from '../../products/product-image.mapper';
+import type { VariantAvailability } from '../../products/shared/types/variant.types';
+import { productImagesQuery, toProductImage } from '../../products/shared/mappers/product-image.mapper';
 
 const productSelect = {
   id: true,

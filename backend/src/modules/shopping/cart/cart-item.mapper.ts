@@ -1,8 +1,8 @@
 import { ProductStatus, SyncState } from '@prisma/client';
 import type { Prisma } from '@prisma/client';
 
-import type { VariantAvailability } from '../../products/variants/variant.types';
-import { productImagesQuery, toProductImage } from '../../products/product-image.mapper';
+import type { VariantAvailability } from '../../products/shared/types/variant.types';
+import { productImagesQuery, toProductImage } from '../../products/shared/mappers/product-image.mapper';
 
 export const cartVariantSelect = {
   id: true,

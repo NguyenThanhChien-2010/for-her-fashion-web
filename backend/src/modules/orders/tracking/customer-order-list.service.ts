@@ -9,7 +9,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import {
   productImagesQuery,
   toProductImage,
-} from "../../products/product-image.mapper";
+} from "../../products/shared/mappers/product-image.mapper";
 import type { OrderCreationImage } from "../placement/order-creation-response.mapper";
 import type { CustomerOrderQueryDto } from "./dto/customer-order-query.dto";
 import { mapOrderReadResponse } from "./mapper/order-read.mapper";

@@ -94,6 +94,21 @@ npm test -- --runInBand
 npm run test:e2e
 ```
 
+### Tổ chức kiểm thử
+
+Đặt các bài kiểm thử trong `tests/`. Giữ đường dẫn theo module và chức năng để dễ tìm, ví dụ `src/modules/shopping/cart/cart.service.ts` có bài kiểm thử tại `tests/unit/shopping/cart/cart.service.spec.ts`.
+
+| Thư mục | Nội dung |
+| --- | --- |
+| `unit/` | Kiểm tra riêng từng service, hàm, DTO hoặc helper |
+| `integration/` | Kiểm tra cách NestJS ghép các provider, module và controller |
+| `boundary/` | Kiểm tra giá trị biên dùng chung giữa các module |
+| `contracts/` | Kiểm tra cấu trúc dữ liệu và đặc tả OpenAPI |
+| `e2e/` | Kiểm tra luồng HTTP theo nhóm chức năng |
+| `helpers/` | Dữ liệu mẫu và hàm hỗ trợ dùng chung |
+
+`npm test` chạy các tệp `*.spec.ts`. Dùng đuôi `*.e2e-spec.ts` trong `tests/e2e/` để chạy riêng bằng `npm run test:e2e`.
+
 ## Kiến trúc M01 & hạ tầng dùng chung
 
 ```

@@ -13,6 +13,8 @@ const fields = ["sort", "minPrice", "maxPrice", "minDiscountPercent", "inStock",
 export function Component() {
   const [params, setParams] = useSearchParams();
   const slug = params.get("category");
+  const keyword = params.get("q")?.trim().replace(/\s+/g, " ");
+  const defaultSort = keyword ? "RELEVANCE" : "NEWEST";
   const categories = useQuery({ queryKey: ["categories", "public"], queryFn: getCategories });
   const category = categories.data?.find(item => item.slug === slug);
   const categoryId = category?.id;
@@ -20,8 +22,9 @@ export function Component() {
     const value = params.get(key)?.trim();
     return value ? [[key, value]] : [];
   }));
-  if (criteria.sort !== "PRICE_ASC" && criteria.sort !== "PRICE_DESC") {
-    criteria.sort = "NEWEST";
+  if (keyword) criteria.q = keyword;
+  if (!["PRICE_ASC", "PRICE_DESC", "NEWEST"].includes(criteria.sort)) {
+    criteria.sort = defaultSort;
   }
   const colorIds = params.getAll("colorIds");
   const sizeCodes = params.getAll("sizeCodes");
@@ -29,15 +32,15 @@ export function Component() {
     queryKey: ["collection", slug, categoryId, criteria, colorIds, sizeCodes],
     enabled: !slug || !!category,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => getProductPage({
+    queryFn: ({ pageParam, signal }) => getProductPage({
       ...criteria, colorIds, sizeCodes,
       page: pageParam, ...(categoryId && { categoryId }),
-    }),
+    }, signal),
     getNextPageParam: ({ pagination: { page, limit, total } }) =>
       page * limit < total ? page + 1 : undefined,
   });
   const items = products.data?.pages.flatMap(page => page.items) ?? [];
-  const title = category?.name ?? "Bộ sưu tập";
+  const title = keyword ? "Kết quả tìm kiếm" : category?.name ?? "Bộ sưu tập";
   return <>
     <HomeHeader breadcrumb={title} />
     <main className="content-logo-axis site-shell site-gutter min-h-[55vh] pb-12 pt-12 sm:pt-[21px]">
@@ -45,7 +48,17 @@ export function Component() {
         <ProductFilters key={params.toString()} categoryId={categoryId} />
         <section aria-label="Danh sách sản phẩm" className="min-w-0">
           <div className="collection-toolbar mb-2.5 grid grid-cols-2 items-center gap-3 border-b border-neutral-300/65 pb-2.5 md:grid-cols-[minmax(0,1fr)_216px_158px]">
-            <h1 className="col-span-2 md:col-span-1 mr-auto min-w-0 text-[29px] font-bold uppercase wrap-anywhere">{title}</h1>
+            <div className="col-span-2 min-w-0 md:col-span-1">
+              <h1 className="text-[29px] font-bold uppercase wrap-anywhere">{title}</h1>
+              {keyword && <p className="mt-1 text-sm wrap-anywhere" aria-live="polite">
+                {products.data && products.data.pages[0].pagination.total + " sản phẩm cho "}“{keyword}”
+                <button className="ml-3 text-xs underline underline-offset-4 hover:text-[#b31f29]" onClick={() => {
+                  const next = new URLSearchParams(params);
+                  next.delete("q");
+                  setParams(next);
+                }}>Xóa tìm kiếm</button>
+              </p>}
+            </div>
             <AdminSelect
               id="collection-category"
               ariaLabel="Danh mục"
@@ -56,6 +69,8 @@ export function Component() {
               ]}
               onChange={value => {
                 const next = new URLSearchParams();
+                if (keyword) next.set("q", keyword);
+                if (criteria.sort !== defaultSort) next.set("sort", criteria.sort);
                 if (value) next.set("category", value);
                 setParams(next);
               }}
@@ -65,13 +80,14 @@ export function Component() {
               ariaLabel="Sắp xếp"
               value={criteria.sort}
               options={[
+                ...(keyword ? [{ value: "RELEVANCE", label: "Liên quan nhất" }] : []),
                 { value: "NEWEST", label: "Mới nhất" },
                 { value: "PRICE_ASC", label: "Giá tăng dần" },
                 { value: "PRICE_DESC", label: "Giá giảm dần" },
               ]}
               onChange={value => {
                 const next = new URLSearchParams(params);
-                if (value !== "NEWEST") next.set("sort", value);
+                if (value !== defaultSort) next.set("sort", value);
                 else next.delete("sort");
                 setParams(next);
               }}
