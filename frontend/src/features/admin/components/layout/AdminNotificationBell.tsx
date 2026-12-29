@@ -56,7 +56,7 @@ export function AdminNotificationBell({ userId }: { userId: string }) {
   }, [open]);
 
   return (
-    <div ref={root} className="relative mr-3"
+    <div ref={root} className="relative"
       onBlur={event => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}>
@@ -68,12 +68,13 @@ export function AdminNotificationBell({ userId }: { userId: string }) {
           if (!open) setType(undefined);
           setOpen(!open);
         }}>
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-          <path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 8H4c0-2 2-3 2-8ZM10 20a2.5 2.5 0 0 0 4 0" />
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 2v1.5M5.25 10.25a6.75 6.75 0 0 1 13.5 0c0 2.1.55 3.3 1.45 4.65.8 1.2.26 2.55-1.13 2.84a35 35 0 0 1-14.14 0C3.54 17.45 3 16.1 3.8 14.9c.9-1.35 1.45-2.55 1.45-4.65Z" />
+          <path d="M9.5 20.75a3.15 3.15 0 0 0 5 0" />
         </svg>
         {!!count && (
-          <span className="absolute -top-0.5 -right-1 min-w-4 rounded-full bg-brand px-1 text-[10px] leading-4 text-white ring-2 ring-white">
+          <span className="absolute top-0.5 left-[30px] grid h-4 min-w-4 -translate-x-1/2 place-items-center rounded-full bg-brand px-1 text-[10px] leading-none font-bold text-white tabular-nums ring-[1.5px] ring-white">
             {count > 99 ? "99+" : count}
           </span>
         )}

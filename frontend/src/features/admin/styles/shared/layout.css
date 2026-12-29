@@ -347,6 +347,7 @@
     height: 60px;
     align-items: center;
     justify-content: flex-end;
+    gap: 14px;
     border-bottom: 1px solid #e7e7e7;
     background: #fff;
     padding: 0 28px;
@@ -360,24 +361,24 @@
     display: flex;
     min-height: 44px;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     border: 0;
     border-radius: 9px;
     background: transparent;
-    padding: 6px 8px 6px 12px;
+    padding: 6px 0;
     color: #292929;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
   }
   .admin-topbar-avatar {
     display: grid;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     place-items: center;
     border-radius: 50%;
     background: #f5f5f5;
     color: #b31f29;
-    font-size: 9px;
+    font-size: 11px;
   }
   .admin-main {
     width: 100%;

@@ -386,8 +386,8 @@ function OrderHistory({ id }: { id: string }) {
         <>
           {query.data.items.length ? (
             <ol className="orders-events">
-              {query.data.items.map((event) => (
-                <li key={event.id}>
+              {query.data.items.map((event, index) => (
+                <li key={event.id} aria-current={page === 1 && index === 0 ? "step" : undefined}>
                   <strong>{orderStatuses[event.status]}</strong>
                   <small>
                     {date(event.occurredAt)} ·{" "}
@@ -427,7 +427,7 @@ export function AdminOrderDetailPage() {
         <Link
           className="account-back"
           to={{
-            pathname: "/admin/orders",
+            pathname: location.state?.from === "payments" ? "/admin/payments" : "/admin/orders",
             search: typeof listSearch === "string" ? listSearch : "",
           }}
           replace

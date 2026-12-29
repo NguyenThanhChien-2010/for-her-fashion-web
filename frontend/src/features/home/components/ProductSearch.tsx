@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { formatCurrency } from "@/shared/lib/formatCurrency";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
@@ -8,14 +8,40 @@ import { SearchIcon } from "./home.icons";
 
 export function ProductSearch({ mobile = false, onClose }: { mobile?: boolean; onClose?: () => void }) {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [value, setValue] = useState(params.get("q") ?? "");
+  const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState("");
+  const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const keyword = value.trim().replace(/\s+/g, " ");
   const show = open && keyword.length >= 2;
   const url = "/products?" + new URLSearchParams({ q: keyword });
+
+  function closeSearch() {
+    setOpen(false);
+    input.current?.blur();
+    onClose?.();
+  }
+
+  function finishSearch() {
+    setValue("");
+    setTerm("");
+    closeSearch();
+  }
+
+  useEffect(() => {
+    if (!show) return;
+    // Mobile browsers can blur the input before a tapped link receives its click.
+    function dismissOutside(event: Event) {
+      if (event.target instanceof Node && !form.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismissOutside, true);
+    document.addEventListener("focusin", dismissOutside, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside, true);
+      document.removeEventListener("focusin", dismissOutside, true);
+    };
+  }, [show]);
 
   useEffect(() => {
     if (!show) return;
@@ -30,21 +56,19 @@ export function ProductSearch({ mobile = false, onClose }: { mobile?: boolean; o
     retry: false,
   });
 
-  return <form role="search" className={mobile
+  return <form ref={form} role="search" className={mobile
     ? "relative border-b border-neutral-200 p-3 xl:hidden"
     : "relative hidden w-[311px] xl:block"}
-    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
     onKeyDown={event => {
       if (event.key === "Escape") {
         event.preventDefault();
-        setOpen(false);
-        input.current?.blur();
-        onClose?.();
+        closeSearch();
       }
     }}
     onSubmit={event => {
       event.preventDefault();
       if (!keyword) return input.current?.focus();
+      finishSearch();
       navigate(url);
       window.scrollTo(0, 0);
     }}>
@@ -63,7 +87,7 @@ export function ProductSearch({ mobile = false, onClose }: { mobile?: boolean; o
         : results.isError ? <p role="alert" className="p-4">Không tải được gợi ý. Nhấn Enter để tìm lại.</p>
         : !results.data.items.length ? <p role="status" className="p-4">Không tìm thấy sản phẩm phù hợp.</p>
         : <>
-          {results.data.items.map(product => <Link key={product.id} to={"/products/" + product.slug}
+          {results.data.items.map(product => <Link key={product.id} to={"/products/" + product.slug} onClick={finishSearch}
             className="flex items-center gap-3 border-b border-neutral-100 px-4 py-3 hover:bg-neutral-50 focus:bg-neutral-50">
             {product.images[0] && <img alt="" src={resolveAssetUrl(product.images[0].url)} className="h-16 w-12 shrink-0 object-cover" />}
             <span className="min-w-0">
@@ -71,7 +95,7 @@ export function ProductSearch({ mobile = false, onClose }: { mobile?: boolean; o
               <span className="mt-1 block text-xs">{formatCurrency(product.salePrice)}</span>
             </span>
           </Link>)}
-          <Link to={url} className="block py-3 text-center text-xs font-bold hover:text-[#b31f29]">
+          <Link to={url} onClick={finishSearch} className="block py-3 text-center text-xs font-bold hover:text-[#b31f29]">
             Xem tất cả {results.data.pagination.total} kết quả →
           </Link>
         </>}

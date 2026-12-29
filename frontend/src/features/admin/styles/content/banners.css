@@ -74,9 +74,32 @@
     width: 178px;
   }
   .banner-positions {
+    position: relative;
+    isolation: isolate;
     margin-right: auto;
     gap: 4px;
     flex-wrap: wrap;
+  }
+  .banner-positions::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 0;
+    pointer-events: none;
+    z-index: -1;
+    width: var(--tab-width, 0px);
+    height: var(--tab-height, 0px);
+    transform: translate(var(--tab-x, 0px), var(--tab-y, 0px));
+    background: #262628;
+    border-radius: 8px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .banner-positions::before {
+      transition: transform 300ms cubic-bezier(.22, 1, .36, 1), width 300ms cubic-bezier(.22, 1, .36, 1), height 300ms ease-out;
+    }
+    .banner-positions button,
+    .banner-positions button span {
+      transition: color 180ms ease, background-color 180ms ease;
+    }
   }
   .banner-positions button,
   .banner-views button {
@@ -102,14 +125,13 @@
     background: #e6e6e8;
     color: #58585c;
   }
-  .banner-positions button:hover,
+  .banner-positions button:where(:not([aria-pressed="true"])):hover,
   .banner-views button:hover,
   .banner-actions button:hover {
     background: var(--banner-hover);
     color: #17171a;
   }
   .banner-positions button[aria-pressed="true"] {
-    background: #262628;
     color: white;
   }
   .banner-positions [aria-pressed="true"] span {

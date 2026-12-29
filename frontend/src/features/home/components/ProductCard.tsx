@@ -1,3 +1,4 @@
+import { ProductImage } from "@/features/shopping/products/components/ProductImage";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { CartSuccessDialog } from "@/features/shopping/cart/components/CartSuccessDialog";
@@ -19,7 +20,6 @@ interface ProductCardProps {
 export function ProductCard({ product, wishlist = false }: ProductCardProps) {
   const [sizePickerOpen, setSizePickerOpen] = useState(false);
   const [cartDialogOpen, setCartDialogOpen] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
   const [selectedColorId, setSelectedColorId] = useState<string | null>(null);
   const sizePickerRef = useRef<HTMLDivElement>(null);
   const { canShop, addCartItem, cartError, wishlisted, toggleFavorite, favoritePending } = useCartAccess(product.id);
@@ -110,20 +110,14 @@ export function ProductCard({ product, wishlist = false }: ProductCardProps) {
   };
 
   return (
-    <article className={wishlist ? "group min-w-0 mt-8 grid row-span-6 grid-rows-subgrid" : "group min-w-0 max-md:grid max-md:row-span-6 max-md:grid-rows-subgrid"}>
+    <article className={`group grid min-w-0 row-span-6 grid-rows-subgrid ${wishlist ? "mt-8" : ""}`}>
       <div className="relative bg-[#f3f1ed]">
         <a
           href={`/products/${product.slug}`}
           className="block aspect-[3/4] overflow-hidden"
         >
-          {primaryImage && !imageFailed ? (
-            <img
-              src={resolveAssetUrl(primaryImage)}
-              alt={product.name}
-              loading="lazy"
-              className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02] motion-reduce:transform-none motion-reduce:transition-none"
-              onError={() => setImageFailed(true)}
-            />
+          {primaryImage ? (
+            <ProductImage src={resolveAssetUrl(primaryImage)} alt={product.name} />
           ) : (
             <span className="flex h-full w-full items-center justify-center px-4 text-center text-sm font-semibold text-neutral-500">
               Chưa có ảnh
@@ -148,7 +142,7 @@ export function ProductCard({ product, wishlist = false }: ProductCardProps) {
         </button>
       </div>
 
-      <div className={wishlist ? "grid row-span-4 grid-rows-subgrid pt-3" : "pt-3 max-md:pt-2 max-md:grid max-md:row-span-4 max-md:grid-rows-subgrid"}>
+      <div className={`grid row-span-4 grid-rows-subgrid pt-3 ${wishlist ? "" : "max-md:pt-2"}`}>
         <div
           className="mb-3 max-md:mb-2 flex min-h-6 items-center gap-1"
           aria-label={`Màu sắc: ${displayColors.map((color) => color.name).join(", ")}`}
@@ -163,7 +157,6 @@ export function ProductCard({ product, wishlist = false }: ProductCardProps) {
               aria-pressed={activeColorId === color.id}
               onClick={() => {
                 setSelectedColorId(color.id);
-                setImageFailed(false);
                 setSizePickerOpen(false);
               }}
             >

@@ -49,7 +49,7 @@ describe("M06 admin order history", () => {
     findMany.mockResolvedValue([row()]);
   });
 
-  it("queries any order history in one consistent snapshot", async () => {
+  it("queries order history newest first in one consistent snapshot", async () => {
     expect(await service.history("1", query)).toEqual({
       items: [
         {
@@ -80,7 +80,7 @@ describe("M06 admin order history", () => {
       where: { orderId: 1 },
       skip: 2,
       take: 2,
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
 
     expect(transaction).toHaveBeenCalledWith(expect.any(Function), {

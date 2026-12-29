@@ -1,7 +1,10 @@
+import { ProductImage } from "../components/ProductImage";
 import { ProductSizeGuide } from "../components/ProductSizeGuide";
 import { ProductReviews } from "@/features/customer-account/components/ProductReviews";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { flyToCart } from "@/features/shopping/cart/lib/flyToCart";
+import { useCartCount } from "@/features/shopping/cart/hooks/useCart";
 import { useCartAccess } from "@/features/shopping/cart/hooks/useCartAccess";
 import { CartSuccessDialog } from "@/features/shopping/cart/components/CartSuccessDialog";
 import { HomeHeader } from "@/features/home/components/HomeHeader";
@@ -70,11 +73,14 @@ function ProductDetail({ slug }: { slug: string }) {
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedColorId, setSelectedColorId] = useState<string | null>(null);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [previousImage, setPreviousImage] = useState<string | null>(null);
   const [activeProductTab, setActiveProductTab] = useState<ProductTabId>("description");
   const [productInfoExpanded, setProductInfoExpanded] = useState(false);
   const [sizeError, setSizeError] = useState("");
-  const [cartDialogOpen, setCartDialogOpen] = useState(false);
+  const [addedQuantity, setAddedQuantity] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const cartCount = useCartCount();
+  const [countBeforeFlight, setCountBeforeFlight] = useState<number>();
+  const cartButton = useRef<HTMLButtonElement>(null);
   const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const { canShop, addCartItem, cartError, wishlisted, toggleFavorite, favoritePending } = useCartAccess(productQuery.data?.id);
 
@@ -132,12 +138,16 @@ function ProductDetail({ slug }: { slug: string }) {
 
   useEffect(() => {
     const activeThumbnail = thumbnailRefs.current[selectedImageIndex];
-    if (!activeThumbnail) return;
+    const strip = activeThumbnail?.parentElement;
+    if (!activeThumbnail || !strip) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    activeThumbnail.scrollIntoView({
-      block: "nearest",
-      inline: "nearest",
+    // Keep the selected thumbnail visible without scrolling the product page.
+    const item = activeThumbnail.getBoundingClientRect();
+    const bounds = strip.getBoundingClientRect();
+    strip.scrollBy({
+      left: Math.min(0, item.left - bounds.left) + Math.max(0, item.right - bounds.right),
+      top: Math.min(0, item.top - bounds.top) + Math.max(0, item.bottom - bounds.bottom),
       behavior: reduceMotion ? "auto" : "smooth",
     });
   }, [selectedImageIndex]);
@@ -196,7 +206,6 @@ function ProductDetail({ slug }: { slug: string }) {
   const discounted = product.discountPercent > 0 && product.salePrice < product.price;
   const selectGalleryImage = (nextIndex: number) => {
     if (!selectedImage || nextIndex === selectedImageIndex) return;
-    setPreviousImage(selectedImage);
     setSelectedImageIndex(nextIndex);
   };
   const addToCart = async (buyNow = false) => {
@@ -214,51 +223,36 @@ function ProductDetail({ slug }: { slug: string }) {
       navigate("/checkout?variantId=" + selectedVariant.id + "&quantity=" + quantity);
       return;
     }
-    const added = await addCartItem({ variantId: selectedVariant.id, quantity });
-    setSizeError("");
-    if (added) setCartDialogOpen(true);
+    setAdding(true);
+    setCountBeforeFlight(cartCount);
+    try {
+      const added = await addCartItem({ variantId: selectedVariant.id, quantity });
+      setSizeError("");
+      if (!added || !cartButton.current) return;
+      await flyToCart(cartButton.current, selectedImage, () => setCountBeforeFlight(undefined));
+      setAddedQuantity(quantity);
+    } finally {
+      setCountBeforeFlight(undefined);
+      setAdding(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-white text-neutral-900">
       <a href="#product-detail" className="skip-link">Đi đến chi tiết sản phẩm</a>
-      <HomeHeader breadcrumb={product.name} />
+      <HomeHeader breadcrumb={product.name} cartCountOverride={countBeforeFlight} />
 
       <main id="product-detail" className="content-logo-axis site-shell site-gutter pb-16 pt-8 sm:pt-10">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,41.125rem)_minmax(22rem,1fr)] lg:gap-10 xl:gap-14">
           <section aria-label="Hình ảnh sản phẩm" className="min-w-0">
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7.5rem] sm:items-center">
-              <div className="relative w-full overflow-hidden">
+              <div className="relative w-full overflow-hidden lg:self-start">
                 {selectedImage ? (
-                  <img
-                    key={selectedImage}
-                    src={selectedImage}
-                    alt={`${product.name} - ảnh ${selectedImageIndex + 1}`}
-                    className="product-detail-image-enter block h-auto max-h-none w-full object-contain"
-                    fetchPriority="high"
-                    onError={(event) => {
-                      event.currentTarget.hidden = true;
-                    }}
-                  />
+                  <ProductImage src={selectedImage} alt={`${product.name} - ảnh ${selectedImageIndex + 1}`} detail />
                 ) : (
                   <div className="flex min-h-80 items-center justify-center bg-neutral-50 px-6 text-center text-sm text-neutral-500">
                     Sản phẩm chưa có hình ảnh.
                   </div>
-                )}
-                {previousImage && previousImage !== selectedImage && (
-                  <img
-                    key={previousImage}
-                    src={previousImage}
-                    alt=""
-                    aria-hidden="true"
-                    className="product-detail-image-exit pointer-events-none absolute inset-0 z-10 size-full object-contain"
-                    onAnimationEnd={() => {
-                      setPreviousImage((current) => current === previousImage ? null : current);
-                    }}
-                    onError={(event) => {
-                      event.currentTarget.hidden = true;
-                    }}
-                  />
                 )}
                 {galleryImages.length > 1 && (
                   <GalleryArrows
@@ -300,7 +294,7 @@ function ProductDetail({ slug }: { slug: string }) {
             </div>
           </section>
 
-          <section aria-labelledby="product-title" className="min-w-0 lg:pt-2">
+          <section aria-labelledby="product-title" className="min-w-0">
             <h1 id="product-title" className="text-2xl font-extrabold uppercase leading-tight sm:text-3xl">
               {product.name}
             </h1>
@@ -350,7 +344,6 @@ function ProductDetail({ slug }: { slug: string }) {
                       aria-pressed={selected}
                       onClick={() => {
                         if (color.id === selectedColor?.id) return;
-                        setPreviousImage(selectedImage ?? null);
                         setSelectedColorId(color.id);
                         const colorImageIndex = product.images.findIndex((image) => image.colorId === color.id);
                         if (colorImageIndex >= 0) setSelectedImageIndex(colorImageIndex);
@@ -435,7 +428,7 @@ function ProductDetail({ slug }: { slug: string }) {
 
             <div className="mt-8 flex flex-wrap gap-2">
               <button type="button" disabled={soldOut} className="disabled:opacity-50 disabled:cursor-not-allowed min-h-12 w-fit cursor-pointer whitespace-nowrap rounded-bl-[20px] rounded-tr-[20px] border border-neutral-900 bg-neutral-900 px-[10px] text-xs font-bold uppercase tracking-wide text-white transition-colors duration-200 hover:bg-white hover:text-neutral-900" onClick={() => addToCart(true)}>Mua ngay</button>
-              <button type="button" disabled={soldOut} className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex min-h-12 w-fit cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-bl-[20px] rounded-tr-[20px] border border-neutral-900 bg-white px-[10px] text-xs font-bold uppercase tracking-wide text-neutral-900 transition-colors duration-200 hover:bg-neutral-900 hover:text-white" onClick={() => addToCart()}>
+              <button ref={cartButton} type="button" disabled={soldOut || adding} aria-busy={adding} className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex min-h-12 w-fit cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-bl-[20px] rounded-tr-[20px] border border-neutral-900 bg-white px-[10px] text-xs font-bold uppercase tracking-wide text-neutral-900 transition-colors duration-200 hover:bg-neutral-900 hover:text-white" onClick={() => addToCart()}>
                 <BagIcon className="size-5" /> Thêm vào giỏ
               </button>
               <button
@@ -449,10 +442,10 @@ function ProductDetail({ slug }: { slug: string }) {
                 <span>Yêu thích</span>
               </button>
             </div>
-            <CartSuccessDialog open={cartDialogOpen} quantity={quantity} onClose={() => setCartDialogOpen(false)} />
+            <CartSuccessDialog open={addedQuantity > 0} quantity={addedQuantity} onClose={() => setAddedQuantity(0)} />
 
             <div className="relative mt-9 border-y border-neutral-200">
-              <div className="grid grid-cols-3 border-b border-neutral-200" role="tablist" aria-label="Thông tin sản phẩm">
+              <div className="relative grid grid-cols-3 border-b border-neutral-200" role="tablist" aria-label="Thông tin sản phẩm">
                 {productTabs.map((tab) => {
                   const active = activeProductTab === tab.id;
                   return (
@@ -463,7 +456,7 @@ function ProductDetail({ slug }: { slug: string }) {
                       id={`product-tab-${tab.id}`}
                       aria-selected={active}
                       aria-controls={`product-panel-${tab.id}`}
-                      className={`relative min-h-12 cursor-pointer px-2 text-center text-xs font-bold sm:text-sm ${active ? "text-neutral-900 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-neutral-900" : "text-neutral-600"}`}
+                      className="min-h-12 cursor-pointer px-2 text-center text-xs font-bold text-neutral-600 transition-colors duration-200 aria-selected:text-neutral-900 motion-reduce:transition-none sm:text-sm"
                       onClick={() => {
                         setActiveProductTab(tab.id);
                         setProductInfoExpanded(true);
@@ -473,40 +466,50 @@ function ProductDetail({ slug }: { slug: string }) {
                     </button>
                   );
                 })}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0 left-0 h-0.5 w-1/3 bg-neutral-900 transition-transform duration-300 ease-out motion-reduce:transition-none"
+                  style={{ transform: `translateX(${productTabs.findIndex((tab) => tab.id === activeProductTab) * 100}%)` }}
+                />
               </div>
 
-              {productInfoExpanded && (
-                <div
-                  id={`product-panel-${activeProductTab}`}
-                  role="tabpanel"
-                  aria-labelledby={`product-tab-${activeProductTab}`}
-                  className="min-h-28 px-1 py-6 text-sm leading-7 text-neutral-600"
-                >
-                  {activeProductTab === "description" && (
-                    <p className="whitespace-pre-line">{product.description?.trim() || "Sản phẩm chưa có mô tả."}</p>
-                  )}
-                  {activeProductTab === "details" && (
-                    <div className="space-y-4">
-                      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
-                        <dt className="font-semibold text-neutral-900">SKU</dt>
-                        <dd>{displayedSku}</dd>
-                        <dt className="font-semibold text-neutral-900">Size</dt>
-                        <dd>{productSizes.join(", ") || "Chưa cập nhật"}</dd>
-                        <dt className="font-semibold text-neutral-900">Màu sắc</dt>
-                        <dd>{productColors.map((color) => color.name).join(", ") || "Chưa cập nhật"}</dd>
-                      </dl>
-                      {product.productDetails?.trim() && (
-                        <p className="whitespace-pre-line">{product.productDetails}</p>
-                      )}
-                    </div>
-                  )}
-                  {activeProductTab === "reviews" && (
-                    <ProductReviews key={product.id} productId={product.id} productName={product.name} variantIds={product.variants.map((variant) => variant.id)} />
-                  )}
+              <div
+                inert={!productInfoExpanded}
+                className={`grid overflow-hidden motion-safe:transition-[grid-template-rows,padding-bottom,opacity] motion-safe:duration-350 motion-safe:ease-in-out ${productInfoExpanded ? "grid-rows-[1fr] pb-0 opacity-100" : "grid-rows-[0fr] pb-8 opacity-0"}`}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <div
+                    key={activeProductTab}
+                    id={`product-panel-${activeProductTab}`}
+                    role="tabpanel"
+                    aria-labelledby={`product-tab-${activeProductTab}`}
+                    className="min-h-28 px-1 py-6 text-sm leading-7 text-neutral-600 motion-safe:transition-opacity motion-safe:duration-200 motion-safe:starting:opacity-0"
+                  >
+                    {activeProductTab === "description" && (
+                      <p className="whitespace-pre-line">{product.description?.trim() || "Sản phẩm chưa có mô tả."}</p>
+                    )}
+                    {activeProductTab === "details" && (
+                      <div className="space-y-4">
+                        <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
+                          <dt className="font-semibold text-neutral-900">SKU</dt>
+                          <dd>{displayedSku}</dd>
+                          <dt className="font-semibold text-neutral-900">Size</dt>
+                          <dd>{productSizes.join(", ") || "Chưa cập nhật"}</dd>
+                          <dt className="font-semibold text-neutral-900">Màu sắc</dt>
+                          <dd>{productColors.map((color) => color.name).join(", ") || "Chưa cập nhật"}</dd>
+                        </dl>
+                        {product.productDetails?.trim() && (
+                          <p className="whitespace-pre-line">{product.productDetails}</p>
+                        )}
+                      </div>
+                    )}
+                    {activeProductTab === "reviews" && (
+                      <ProductReviews key={product.id} productId={product.id} productName={product.name} variantIds={product.variants.map((variant) => variant.id)} />
+                    )}
+                  </div>
                 </div>
-              )}
+              </div>
 
-              {!productInfoExpanded && <div className="h-8" aria-hidden="true" />}
               <button
                 type="button"
                 className="absolute bottom-0 left-1/2 flex size-10 -translate-x-1/2 translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-neutral-300 bg-white text-neutral-900"
@@ -514,7 +517,7 @@ function ProductDetail({ slug }: { slug: string }) {
                 aria-expanded={productInfoExpanded}
                 onClick={() => setProductInfoExpanded((value) => !value)}
               >
-                <ChevronRightIcon className={`size-5 transition-transform duration-200 ${productInfoExpanded ? "-rotate-90" : "rotate-90"}`} aria-hidden="true" />
+                <ChevronRightIcon className={`size-5 motion-safe:transition-transform motion-safe:duration-350 motion-safe:ease-in-out ${productInfoExpanded ? "-rotate-90" : "rotate-90"}`} aria-hidden="true" />
               </button>
             </div>
           </section>

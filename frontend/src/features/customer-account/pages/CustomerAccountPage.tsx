@@ -71,7 +71,7 @@ export function CustomerAccountPage({ wishlist }: Readonly<{ wishlist?: ReactEle
       <a href="#customer-account-content" className="skip-link">Đi đến nội dung tài khoản</a>
       <HomeHeader breadcrumb={sectionLabels[section]} />
       <main id="customer-account-content" className="content-logo-axis site-shell site-gutter pb-8 pt-[5px] sm:pb-12 sm:pt-[21px]">
-        <h1 className="mb-[19px] text-[27px] leading-9 font-bold tracking-tight sm:mb-[27px] sm:text-[33px] sm:leading-10">Xin chào, {displayName}</h1>
+        <h1 className="mb-[19px] text-[26px] leading-9 font-bold tracking-tight sm:mb-[27px] sm:text-[32px] sm:leading-10">Xin chào, {displayName}</h1>
 
         <div className="grid items-start gap-5 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-8">
           <AccountMenu active={section} />

@@ -49,8 +49,9 @@
     margin-right: -5px;
     padding-right: 5px;
     grid-auto-flow: column;
+    grid-template-rows: repeat(6, auto);
     grid-auto-columns: calc((100% - 0.75rem) / 2);
-    gap: 0.75rem;
+    column-gap: 0.75rem;
     overflow-x: auto;
     overscroll-behavior-inline: contain;
     scroll-behavior: smooth;
@@ -213,11 +214,6 @@
     }
   }
 
-  .product-carousel {
-    grid-template-rows: repeat(6, auto);
-    row-gap: 0;
-  }
-
   .product-ribbon {
     font-size: 10px;
   }
@@ -248,12 +244,12 @@
 
   .product-carousel {
     grid-auto-columns: calc((100% - 2.5rem) / 3);
-    gap: 1.25rem;
+    column-gap: 1.25rem;
   }
 
   .product-carousel--compact {
     grid-auto-columns: calc((100% - 1rem) / 2);
-    gap: 1rem;
+    column-gap: 1rem;
   }
 
   .blog-carousel {
@@ -270,7 +266,7 @@
 
   .product-carousel {
     grid-auto-columns: calc((100% - 3rem) / 4);
-    gap: 1rem;
+    column-gap: 1rem;
   }
 
   .product-carousel--compact {
