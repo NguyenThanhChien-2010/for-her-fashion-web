@@ -97,7 +97,7 @@ export function Component() {
             : slug && categories.isSuccess && !category ? <p>Không tìm thấy danh mục.</p>
             : products.isPending ? <p role="status">Đang tải sản phẩm…</p>
             : !items.length && <p role="status" className="grid min-h-[40svh] place-items-center text-center">Không tìm thấy sản phẩm phù hợp.</p>}
-          <div className="grid grid-cols-2 gap-x-3 max-md:-mt-9 max-md:[&>article]:mt-9 md:gap-y-9 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
+          <div className="-mt-9 grid grid-cols-2 gap-x-3 [&>article]:mt-9 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
             {items.map(product => <ProductCard key={product.id} product={product} />)}
           </div>
           {products.hasNextPage && <div className="mt-8 text-center">

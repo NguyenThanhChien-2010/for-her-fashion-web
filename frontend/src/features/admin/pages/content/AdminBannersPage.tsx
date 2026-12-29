@@ -2,6 +2,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -735,6 +736,26 @@ export function AdminBannersPage() {
   const queryClient = useQueryClient();
   const account = getAuthAccount();
   const [filter, setFilter] = useState<PositionFilter>("ALL");
+  const positionsRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const group = positionsRef.current;
+    const active = group?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+    if (!group || !active) return;
+
+    const alignIndicator = () => {
+      group.style.setProperty("--tab-x", `${active.offsetLeft}px`);
+      group.style.setProperty("--tab-y", `${active.offsetTop}px`);
+      group.style.setProperty("--tab-width", `${active.offsetWidth}px`);
+      group.style.setProperty("--tab-height", `${active.offsetHeight}px`);
+    };
+
+    alignIndicator();
+    const observer = new ResizeObserver(alignIndicator);
+    observer.observe(group);
+    group.querySelectorAll("button").forEach(button => observer.observe(button));
+    return () => observer.disconnect();
+  }, [filter]);
   const [formBanner, setFormBanner] = useState<
     AdminBanner | null | undefined
   >();
@@ -821,6 +842,7 @@ export function AdminBannersPage() {
 
       <div className="banner-tools">
         <div
+          ref={positionsRef}
           className="banner-positions"
           role="group"
           aria-label="Vị trí banner"

@@ -205,9 +205,16 @@
     color: #888;
     font-size: 11px;
   }
+  .account-name-with-badge {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    overflow-wrap: anywhere;
+  }
   .account-self {
-    display: inline-block;
-    margin-left: 8px;
+    flex: none;
+    white-space: nowrap;
     padding: 2px 6px;
     border-radius: 4px;
     background: #b31f29;

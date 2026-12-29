@@ -150,7 +150,13 @@ export function AdminAccountsPage() {
         <tbody>{list.isPending ? <tr><td colSpan={7} className="accounts-state" role="status">Đang tải tài khoản...</td></tr> : list.isError ? <tr><td colSpan={7} className="accounts-state"><p>Không thể tải danh sách tài khoản.</p><button type="button" onClick={() => void list.refetch()}>Thử lại</button></td></tr>
           : !list.data?.items.length ? <tr><td colSpan={7} className="accounts-state">{filtered ? "Không tìm thấy tài khoản phù hợp." : "Chưa có tài khoản."}</td></tr>
             : list.data.items.map((account) => <tr key={account.id}>
-              <td data-label="Họ và tên"><strong>{account.fullName}</strong>{ownId === account.id && <small className="account-self">Bạn</small>}</td><td data-label="Email">{account.email}</td><td data-label="SĐT" className={!account.phone ? "is-muted" : ""}>{account.phone || "Chưa cập nhật"}</td><td data-label="Vai trò">{roles[account.role]}</td><td data-label="Trạng thái"><StatusBadge account={account} /></td>
+              <td data-label="Họ và tên">
+                <span className="account-name-with-badge">
+                  <strong>{account.fullName}</strong>
+                  {ownId === account.id && <small className="account-self">Bạn</small>}
+                </span>
+              </td>
+              <td data-label="Email">{account.email}</td><td data-label="SĐT" className={!account.phone ? "is-muted" : ""}>{account.phone || "Chưa cập nhật"}</td><td data-label="Vai trò">{roles[account.role]}</td><td data-label="Trạng thái"><StatusBadge account={account} /></td>
               <td data-label="KiotViet">
                 {account.role === "CUSTOMER" ? (
                   <span className={account.kiotSynced ? "account-status account-status--active" : "account-status account-status--pending_verification"}>

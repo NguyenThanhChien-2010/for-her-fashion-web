@@ -70,17 +70,19 @@ export function SuccessDialog({ open, message, title, icon, onClose, durationMs 
       }}
     >
       <section className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <header className="flex min-h-20 items-center gap-3 border-b border-neutral-200 px-5 sm:px-7">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+        <header className={`flex min-h-20 items-center gap-3 border-b border-neutral-200 px-5 sm:px-7 ${icon === "bag" ? "max-sm:gap-1 max-sm:pl-3 max-sm:pr-1" : ""}`}>
+          <span className={`flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white ${icon === "bag" ? "max-sm:size-7" : ""}`}>
             <CheckIcon className="size-5" />
           </span>
-          <p className="min-w-0 flex-1 text-base font-semibold sm:text-lg">{message}</p>
+          <div className="@container min-w-0 flex-1">
+            <p className={`font-semibold sm:text-lg ${icon === "bag" ? "text-[clamp(11px,5.45cqi,1rem)] max-[360px]:tracking-tight" : "text-base"}`}>{message}</p>
+          </div>
           <button ref={closeButtonRef} type="button" className="flex size-11 shrink-0 cursor-pointer items-center justify-center text-3xl font-light text-neutral-500 transition-colors hover:text-neutral-900" aria-label="Đóng thông báo" onClick={onClose}>×</button>
         </header>
 
-        <div className="px-5 pb-7 pt-8 text-center sm:px-10 sm:pb-9">
+        <div className={`@container pb-7 pt-8 text-center sm:px-10 sm:pb-9 ${icon === "bag" ? "px-3" : "px-5"}`}>
           <SuccessIcon icon={icon} />
-          <h2 id={titleId} className="mt-6 text-xl font-bold uppercase tracking-wide sm:text-2xl">{title}</h2>
+          <h2 id={titleId} className={`mt-6 font-bold uppercase sm:text-2xl sm:tracking-wide ${icon === "bag" ? "text-[min(1.25rem,5cqi)]" : "text-xl tracking-wide"}`}>{title}</h2>
         </div>
       </section>
     </div>,

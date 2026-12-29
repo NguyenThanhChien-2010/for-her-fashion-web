@@ -14,6 +14,10 @@ export function useCart() {
   });
 }
 
+export function useCartCount() {
+  return useCart().data?.items.reduce((total, item) => total + item.quantity, 0) ?? 0;
+}
+
 export function useAddItem() {
   const id = useCustomerId();
   const client = useQueryClient();

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { getAuthAccount } from "@/features/auth/model/auth.session";
@@ -38,6 +38,7 @@ function PaymentDetail({
   close,
 }: Readonly<{ item: PaymentRow; source: PaymentSource; close: () => void }>) {
   const ref = useRef<HTMLDialogElement>(null);
+  const { search } = useLocation();
   useEffect(() => {
     const node = ref.current!;
     node.showModal();
@@ -102,6 +103,7 @@ function PaymentDetail({
         </button>
         <Link
           className="orders-button"
+          state={tailoring ? undefined : { from: "payments", listSearch: search }}
           to={
             (tailoring ? "/admin/tailoring-requests/" : "/admin/orders/") +
             item.targetId

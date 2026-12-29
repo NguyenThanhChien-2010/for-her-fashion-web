@@ -321,7 +321,7 @@
     background: #ccc;
     border-radius: 50%;
   }
-  .orders-events li:last-child::before {
+  .orders-events li[aria-current="step"]::before {
     background: #b31f29;
   }
   @container workspace (width < 1100px) {

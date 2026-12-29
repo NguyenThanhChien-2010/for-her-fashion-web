@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Breadcrumb } from "./Breadcrumb";
 import { ProductSearch } from "./ProductSearch";
 import { getCategories } from "../api/home.api";
-import { useCart } from "@/features/shopping/cart/hooks/useCart";
+import { useCartCount } from "@/features/shopping/cart/hooks/useCart";
 import {
   BagIcon,
   CloseIcon,
@@ -24,14 +24,14 @@ const aboutLinks = [
   { label: "Tuyển Dụng", href: "/careers" },
 ];
 
-export function HomeHeader({ breadcrumb }: Readonly<{ breadcrumb?: string }>) {
+export function HomeHeader({ breadcrumb, cartCountOverride }: Readonly<{ breadcrumb?: string; cartCountOverride?: number }>) {
   return <>
-    <SiteHeader key={useLocation().key} />
+    <SiteHeader key={useLocation().key} cartCountOverride={cartCountOverride} />
     {breadcrumb && <Breadcrumb title={breadcrumb} />}
   </>;
 }
 
-function SiteHeader() {
+function SiteHeader({ cartCountOverride }: { cartCountOverride?: number }) {
   const { pathname, hash } = useLocation();
   const section = "/" + pathname.split("/")[1];
   const activeHref = section === "/careers" || hash === "#about" ? "/about"
@@ -46,7 +46,8 @@ function SiteHeader() {
   }));
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const cartCount = useCart().data?.items.reduce((total, item) => total + item.quantity, 0) ?? 0;
+  const currentCount = useCartCount();
+  const cartCount = cartCountOverride ?? currentCount;
 
   return (
     <header className="sticky top-0 z-50 bg-white">
@@ -105,7 +106,7 @@ function SiteHeader() {
           <Link to="/account" className="icon-control" aria-label="Tài khoản">
             <UserIcon className="size-5" />
           </Link>
-          <Link to="/cart" className="icon-control relative" aria-label={`Giỏ hàng${cartCount ? `, ${cartCount} sản phẩm` : ""}`}>
+          <Link to="/cart" data-cart-target className="icon-control relative" aria-label={`Giỏ hàng${cartCount ? `, ${cartCount} sản phẩm` : ""}`}>
             <BagIcon className="size-5" />
             {cartCount > 0 && (
               <span className="absolute right-0.5 top-0.5 flex min-w-4 items-center justify-center rounded-full bg-[#b31f29] px-1 text-[0.6rem] font-bold leading-4 text-white" aria-hidden="true">
