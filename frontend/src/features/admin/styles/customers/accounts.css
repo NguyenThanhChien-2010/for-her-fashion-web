@@ -562,8 +562,7 @@
     cursor: pointer;
   }
   .account-back,
-  .account-section button,
-  .account-history-content button {
+  .account-section button {
     min-height: 36px;
     padding: 9px 18px;
     border: 1px solid #ddd;
@@ -582,8 +581,7 @@
     white-space: nowrap;
   }
   .account-back:hover,
-  .account-section button:hover,
-  .account-history-content button:hover {
+  .account-section button:hover {
     background: #292929;
     color: white;
     border-color: #292929;
@@ -735,20 +733,6 @@
   .account-orders td:last-child {
     text-align: center;
   }
-  .account-order-status {
-    display: inline-block;
-    background: #f4f4f4;
-    border: 1px solid #ddd;
-    border-radius: 20px;
-    padding: 8px 10px;
-    font-size: 11px;
-    white-space: nowrap;
-  }
-  .account-order-status.is-delivered {
-    color: #23804c;
-    background: #dcfce7;
-    border-color: #98dcb3;
-  }
   .account-membership {
     display: flex;
     align-items: center;
@@ -761,29 +745,45 @@
   .account-membership > button {
     min-width: 210px;
   }
-  .account-history-content {
-    padding: 24px;
-    font-size: 12px;
-    line-height: 1.7;
+  .account-order-dialog {
+    --order-padding: clamp(16px, 4vw, 24px);
+    padding: 0 var(--order-padding) var(--order-padding);
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
   }
-  .account-loyalty-list {
-    margin-top: 20px;
+  .account-order-dialog > header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin-bottom: 16px;
+    padding-block: 12px;
+    background: white;
+    border-bottom: 1px solid #e5e5e5;
   }
-  .account-loyalty-list li {
+  .account-order-dialog h2 {
     display: flex;
-    justify-content: space-between;
-    gap: 20px;
-    padding: 16px 0;
-    border-bottom: 1px solid #e6e6e6;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-size: clamp(17px, 4vw, 21px);
   }
-  .account-loyalty-list small {
-    display: block;
-    color: #777;
-    font-size: 11px;
+  .account-order-dialog > header > button {
+    flex: none;
   }
-  .account-order-total {
-    text-align: right;
-    margin-top: 20px;
+  .account-order-dialog > header > button:hover {
+    background: #f5f5f5;
+  }
+  .account-order-dialog h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .account-order-dialog h3 svg {
+    width: 21px;
+    height: 21px;
+    color: var(--color-brand);
   }
   @media (max-width: 800px) {
     .account-overview-grid {

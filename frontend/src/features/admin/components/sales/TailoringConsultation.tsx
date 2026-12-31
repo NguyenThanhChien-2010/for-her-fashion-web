@@ -152,7 +152,7 @@ export function TailoringConsultation({ ticket, reload }: { ticket: AdminTicket;
       </h2>
       {ticket.quoteAmount != null && <dl className="tailoring-payment-summary border-b border-[#ececec]">
         <div><dt>Tổng tiền</dt><dd>{ticket.quoteAmount.toLocaleString("vi-VN")} đ</dd></div>
-        <div><dt>{ticket.simulated ? "VNPay giả lập" : "Đã thu trực tuyến"}</dt><dd>{ticket.paidAmount.toLocaleString("vi-VN")} đ</dd></div>
+        <div><dt>{ticket.simulated ? "VNPay" : "Đã thu trực tuyến"}</dt><dd>{ticket.paidAmount.toLocaleString("vi-VN")} đ</dd></div>
       </dl>}
       {readonly(ticket.status) || !editing ? <dl>
         <div><dt>Trạng thái</dt><dd>{ticketStatuses[ticket.status]}</dd></div>

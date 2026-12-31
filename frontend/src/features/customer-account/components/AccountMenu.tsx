@@ -50,7 +50,8 @@ export function AccountMenu({ active }: Readonly<{ active: AccountSection }>) {
   }, [open]);
 
   return (
-    <nav ref={menu} aria-labelledby="account-menu-title" className="relative min-w-0 rounded-bl-[20px] rounded-tr-[20px] border border-neutral-200 bg-white p-2 lg:p-3">
+    <nav ref={menu} aria-labelledby="account-menu-title"
+      className="relative min-w-0 rounded-bl-[20px] rounded-tr-[20px] border border-neutral-200 bg-white p-2 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto lg:p-3">
       <h2 id="account-menu-title" className="max-lg:sr-only mb-3 border-b border-neutral-200 pt-2 pb-3 text-center text-base font-bold">
         Quản Lý Tài Khoản
       </h2>

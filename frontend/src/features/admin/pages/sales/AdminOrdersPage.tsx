@@ -11,6 +11,7 @@ import { formatCurrency } from "@/shared/lib/formatCurrency";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
 import { OrderDateFilter, Pager } from "../../components/shared/ListControls";
 import { AdminSelect } from "../../components/shared/AdminSelect";
+import { OrderStatusBadge } from "../../components/shared/OrderStatusBadge";
 import { deliveryStates, fetchOrder, fetchOrderHistory, listOrders, orderStatuses, paymentMethods, paymentStates, syncStates } from "../../api/sales/orders.api";
 import type { OrderFilters, OrderSummary } from "../../types/sales/orders.types";
 
@@ -185,13 +186,6 @@ function SyncBadge({ status }: Readonly<{ status: OrderSummary["syncStatus"] }>)
   );
 }
 
-function Status({ status }: { status: OrderSummary["status"] }) {
-  return (
-    <span className="orders-badge" data-status={status}>
-      {orderStatuses[status]}
-    </span>
-  );
-}
 function LoadError({ error, retry }: { error: unknown; retry: () => void }) {
   const status = isAxiosError(error) ? error.response?.status : undefined;
   return (
@@ -305,7 +299,7 @@ export function AdminOrdersPage() {
                             </small>
                           </td>
                           <td data-label="Trạng thái đơn">
-                            <Status status={o.status} />
+                            <OrderStatusBadge status={o.status} />
                           </td>
                           <td data-label="KiotViet">
                             <SyncBadge status={o.syncStatus} />
@@ -445,7 +439,7 @@ export function AdminOrderDetailPage() {
             <div>
               <section className="orders-panel">
                 <h2>
-                  Sản phẩm <Status status={o.status} />
+                  Sản phẩm <OrderStatusBadge status={o.status} />
                 </h2>
                 <ul className="orders-items">
                   {o.items.map((item) => (

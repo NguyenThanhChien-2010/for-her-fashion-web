@@ -21,6 +21,7 @@ function RequestCard({ ticket }: { ticket: Ticket }) {
   const measurements = Object.entries(measurementFields(ticket.fitType))
     .filter(([key]) => ticket.measurements[key] != null);
   const expectedDate = ticket.status !== "CANCELLED" && ticket.expectedCompletionDate;
+  const paidPercent = ticket.quoteAmount ? Math.floor(ticket.paidAmount * 100 / ticket.quoteAmount) : null;
   const reply = ticket.consultationContent || ticket.quoteResult || ticket.quoteAmount || expectedDate;
 
   return <article className="request-card">
@@ -49,7 +50,10 @@ function RequestCard({ ticket }: { ticket: Ticket }) {
         {ticket.quoteAmount && <div><h3>Tổng tiền:</h3><p>{ticket.quoteAmount.toLocaleString("vi-VN")} đ</p></div>}
         {expectedDate && <div><h3>Ngày dự kiến hoàn thành:</h3><time dateTime={expectedDate}>{expectedDate.split("-").reverse().join("/")}</time></div>}
       </div>}
-      {ticket.paidAmount > 0 && <div><h3>{ticket.simulated ? "Thanh toán giả lập:" : "Đã thanh toán trực tuyến:"}</h3><p>{ticket.paidAmount.toLocaleString("vi-VN")} đ</p></div>}
+      {ticket.paidAmount > 0 && <div>
+        <h3>Đã thanh toán{paidPercent !== null && ` ${paidPercent}%`}:</h3>
+        <p>{ticket.paidAmount.toLocaleString("vi-VN")} đ</p>
+      </div>}
     </section>}
     {(ticket.status === "QUOTED" || (ticket.status === "DEPOSITED" && ticket.paidAmount > 0)) && <PaymentButton key={ticket.version} ticket={ticket} />}
     {(measurements.length > 0 || ticket.address || ticket.note || ticket.referenceImages.length > 0) && (
