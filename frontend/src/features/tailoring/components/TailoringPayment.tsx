@@ -54,9 +54,8 @@ export function PaymentButton({ ticket }: { ticket: Ticket }) {
         <p className="payment-guide">VNPay · {plan === "DEPOSIT" ? "Đặt cọc 50%" : ticket.paidAmount ? "Còn lại" : "Toàn bộ"} · <strong>
           {money(plan === "DEPOSIT" ? Math.ceil(total / 2) : total - ticket.paidAmount)}
         </strong></p>
-        <p>Chỉ dùng để thử nghiệm. Xác nhận sẽ cập nhật trạng thái và thông báo cho quản trị viên. Không thu tiền thật.</p>
-        <button type="button" onClick={() => demo.mutate()}>{demo.isPending ? "Đang xác nhận…" : "Xác nhận thanh toán giả lập"}</button>
-        <button type="button" onClick={() => { setDemoKey(""); demo.reset(); }}>Quay lại</button>
+        <p>Chỉ dùng để thử nghiệm. Xác nhận sẽ cập nhật trạng thái và thông báo cho quản trị viên.</p>
+        <button type="button" onClick={() => demo.mutate()}>{demo.isPending ? "Đang xác nhận…" : "Xác nhận thanh toán"}</button>
         {demo.isError && <p role="alert">{tailoringErrorMessage(demo.error)}</p>}
       </fieldset> : <fieldset disabled={busy}>
         {!ticket.paidAmount && <p className="payment-guide">Bạn có thể đặt cọc tối thiểu 50% hoặc thanh toán toàn bộ.</p>}
