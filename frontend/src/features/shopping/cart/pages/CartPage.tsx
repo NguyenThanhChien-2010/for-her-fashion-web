@@ -3,6 +3,7 @@ import { shopError } from "../api/customer.api";
 import { useCustomerId } from "../hooks/useCustomerId";
 import { useCartEditor } from "@/features/shopping/cart/hooks/useCart";
 import { HomeHeader } from "@/features/home/components/HomeHeader";
+import { BagIcon } from "@/features/home/components/home.icons";
 import { SiteFooter } from "@/features/home/components/SiteFooter";
 import { formatCurrency } from "@/shared/lib/formatCurrency";
 import { resolveAssetUrl } from "@/shared/lib/resolveAssetUrl";
@@ -30,12 +31,27 @@ export function CartPage() {
       <main id="cart-main" className="content-logo-axis site-shell site-gutter pb-16 pt-[5px] sm:pt-[21px]">
         <header>
           <h1 className="text-[25px] font-bold tracking-[-0.02em] sm:text-[31px]">Giỏ hàng</h1>
-          <p className="mt-2 text-sm text-neutral-500">Chọn những sản phẩm bạn muốn thanh toán.</p>
+          {customer && <p className="mt-2 text-sm text-neutral-500">Chọn những sản phẩm bạn muốn thanh toán.</p>}
         </header>
 
         {error && <p role="alert" className="my-5 text-sm text-red-700">{shopError(error)} <button onClick={() => void retry()} className="underline">Tải lại</button></p>}
-        {!customer ? <Link className="my-6 block underline" to="/account" state={{cartReturnTo:"/cart"}}>Đăng nhập để xem giỏ hàng</Link>
-          : loading ? <p role="status">Đang tải giỏ hàng…</p> : error && !items.length ? null : items.length === 0 ? (
+        {!customer ? (
+          <div className="mt-5 flex flex-col gap-4 rounded-lg bg-[#f6f6f6] p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-5">
+            <div className="flex items-center gap-3.5">
+              <BagIcon className="size-6 shrink-0" aria-hidden="true" />
+              <p className="text-[13px] leading-[1.6] font-semibold text-[#505050] sm:text-sm">
+                Đăng nhập để xem giỏ hàng và tiếp tục thanh toán.
+              </p>
+            </div>
+            <Link
+              to="/account"
+              state={{ cartReturnTo: "/cart" }}
+              className="flex min-h-11 shrink-0 items-center justify-center rounded-tr-[18px] rounded-bl-[18px] bg-[#222] px-[30px] text-[13px] font-bold text-white inset-ring inset-ring-[#222] transition-colors duration-200 hover:bg-white hover:text-[#222] focus-visible:bg-white focus-visible:text-[#222]"
+            >
+              Đăng nhập
+            </Link>
+          </div>
+        ) : loading ? <p role="status">Đang tải giỏ hàng…</p> : error && !items.length ? null : items.length === 0 ? (
           <section className="mt-10 border-y border-neutral-200 py-16 text-center" aria-label="Giỏ hàng trống">
             <h2 className="text-xl font-bold">Giỏ hàng đang trống</h2>
             <p className="mt-3 text-sm text-neutral-500">Hãy thêm sản phẩm bạn yêu thích vào giỏ hàng.</p>
